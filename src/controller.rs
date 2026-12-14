@@ -534,10 +534,11 @@ impl<'a> InvokeRequest<'a> {
 
 /// Authenticated virtual connection can be used to send commands to device.
 ///
-/// Every message awaited by the methods below is bounded: if the device goes
-/// silent the call fails with [RequestTimeout] instead of hanging. The deadline
-/// restarts on each received message, so multi-message transactions (chunked
-/// reports, subscribe priming) are not cut short while they make progress. It
+/// Every message awaited by the methods below is bounded. An expired deadline
+/// returns [RequestTimeout]. If the exchange ends first (e.g. MRP gives up),
+/// the call returns [`transport::ExchangeLost`]. The deadline restarts on each
+/// received message, so multi-message transactions (chunked reports, subscribe
+/// priming) are not cut short while they make progress. It
 /// defaults to the peer's worst-case MRP transmission time plus a processing
 /// allowance. Precedence of the overrides, narrowest first:
 /// [InvokeRequest::response_timeout], then [Connection::set_response_timeout],
@@ -715,6 +716,9 @@ impl Connection {
     }
 
     /// Write attribute value and check the status in the write response.
+    ///
+    /// A negative WriteResponse is not an [`transport::ExchangeLost`] error.
+    /// On exchange loss or [RequestTimeout], the peer may have applied the write.
     pub async fn write_request(
         &self,
         endpoint: u16,
@@ -1605,6 +1609,106 @@ mod tests {
         task.await.unwrap();
     }
 
+    // Basic Information / NodeLabel.
+    fn node_label_payload() -> Vec<u8> {
+        let mut t = tlv::TlvBuffer::new();
+        t.write_string(2, "lamp").unwrap();
+        t.data
+    }
+
+    fn node_label_response(write: &Message, status: u8) -> Vec<u8> {
+        let header = ProtocolMessageHeader {
+            exchange_flags: ProtocolMessageHeader::FLAG_ACK,
+            opcode: ProtocolMessageHeader::INTERACTION_OPCODE_WRITE_RESP,
+            exchange_id: write.protocol_header.exchange_id,
+            protocol_id: ProtocolMessageHeader::PROTOCOL_ID_INTERACTION,
+            ack_counter: write.message_header.message_counter,
+        };
+        let mut t = tlv::TlvBuffer::from_vec(header.encode().unwrap());
+        t.write_anon_struct().unwrap();
+        t.write_array(0).unwrap();
+        t.write_anon_struct().unwrap();
+        t.write_list(0).unwrap(); // AttributePathIB
+        t.write_uint16(2, 0).unwrap();
+        t.write_uint32(3, 0x28).unwrap();
+        t.write_uint32(4, 5).unwrap();
+        t.write_struct_end().unwrap();
+        t.write_struct(1).unwrap(); // StatusIB
+        t.write_uint8(0, status).unwrap();
+        t.write_struct_end().unwrap();
+        t.write_struct_end().unwrap();
+        t.write_struct_end().unwrap();
+        t.write_uint8(0xff, 10).unwrap();
+        t.write_struct_end().unwrap();
+        t.data
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn attribute_write_mrp_exhaustion_is_exchange_loss() {
+        let (conn, mut device) = mock_pair_unreliable(Default::default());
+        let err = conn
+            .write_request(0, 0x28, 5, &node_label_payload())
+            .await
+            .unwrap_err();
+        assert!(err.is::<transport::ExchangeLost>(), "got: {}", err);
+
+        let first = device.rx.try_recv().expect("initial write");
+        let write = Message::decode(&first).unwrap();
+        assert_eq!(
+            write.protocol_header.opcode,
+            ProtocolMessageHeader::INTERACTION_OPCODE_WRITE_REQ
+        );
+        for _ in 1..crate::mrp::MRP_MAX_TRANSMISSIONS {
+            assert_eq!(device.rx.try_recv().expect("MRP retransmission"), first);
+        }
+        assert!(device.rx.try_recv().is_err());
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn attribute_write_ack_without_response_times_out() {
+        let (conn, mut device) = mock_pair_unreliable(Default::default());
+        let payload = node_label_payload();
+        let ack_only = async {
+            let write = device.recv().await;
+            let exchange = write.protocol_header.exchange_id;
+            let ack = messages::ack(exchange, write.message_header.message_counter as i64).unwrap();
+            device.send(&ack).await;
+            exchange
+        };
+        let (result, exchange) = tokio::join!(conn.write_request(0, 0x28, 5, &payload), ack_only);
+        let err = result.unwrap_err();
+        let timeout = err
+            .downcast_ref::<RequestTimeout>()
+            .expect("response deadline");
+        assert_eq!(timeout.exchange_id, exchange);
+        assert_eq!(timeout.waited, DEFAULT_DEADLINE);
+        assert!(
+            device.rx.try_recv().is_err(),
+            "unexpected retransmission after ACK"
+        );
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn attribute_write_peer_status_is_not_exchange_loss() {
+        let (conn, mut device) = mock_pair_unreliable(Default::default());
+        let payload = node_label_payload();
+        for status in [0, 0x88] {
+            let respond = async {
+                let write = device.recv().await;
+                device.send(&node_label_response(&write, status)).await;
+            };
+            let (result, ()) = tokio::join!(conn.write_request(0, 0x28, 5, &payload), respond);
+            if status == 0 {
+                result.unwrap();
+            } else {
+                let err = result.unwrap_err();
+                assert!(!err.is::<transport::ExchangeLost>());
+                assert!(!err.is::<RequestTimeout>());
+                assert!(err.to_string().contains("0x88"), "got: {}", err);
+            }
+        }
+    }
+
     #[tokio::test(start_paused = true)]
     async fn test_retransmit_schedule_and_give_up() {
         let mrp = crate::mrp::MrpParameters::from_txt_ms(Some(5000), None, None);
@@ -1636,8 +1740,8 @@ mod tests {
         }
 
         // after the final backoff period the exchange is dropped and the request fails
-        let res = req.await.unwrap();
-        assert!(res.is_err(), "request should fail after give-up");
+        let err = req.await.unwrap().unwrap_err();
+        assert!(err.is::<transport::ExchangeLost>(), "got: {}", err);
         assert!(
             device.recv_within(Duration::from_secs(120)).await.is_none(),
             "no transmissions expected after give-up"

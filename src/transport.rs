@@ -18,6 +18,22 @@ impl std::fmt::Display for ConnectionClosed {
 
 impl std::error::Error for ConnectionClosed {}
 
+/// A pending exchange ended before its next response arrived, for example
+/// when MRP exhausted its retransmissions. Unlike a peer status response,
+/// this does not tell the caller whether the peer applied the request.
+/// If the response deadline expires first, the error is instead
+/// [`crate::controller::RequestTimeout`].
+#[derive(Debug)]
+pub struct ExchangeLost;
+
+impl std::fmt::Display for ExchangeLost {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("channel closed while waiting for response")
+    }
+}
+
+impl std::error::Error for ExchangeLost {}
+
 use anyhow::{Context, Result};
 use std::{
     collections::HashMap,
