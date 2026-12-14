@@ -29,6 +29,46 @@ pub(crate) fn load_config(base: &str) -> Result<ManagerConfig> {
 pub(crate) fn save_config(base: &str, config: &ManagerConfig) -> Result<()> {
     let path = config_path(base);
     let data = serde_json::to_string_pretty(config)?;
-    std::fs::write(&path, data).context(format!("writing config to {}", path))
+    crate::util::fileutil::write_atomically(&path, data.as_bytes())
+        .with_context(|| format!("writing config to {}", path))
 }
 
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+
+    #[test]
+    fn config_replaces_the_file_without_truncating_the_previous_version() {
+        let dir = std::env::temp_dir().join(format!("matc-config-{}", std::process::id()));
+        fs::create_dir(&dir).unwrap();
+        let base = dir.to_str().unwrap();
+        let path = dir.join("config.json");
+        let mut config = ManagerConfig {
+            fabric_id: 1,
+            controller_id: 2,
+            local_address: "[::1]:0".into(),
+        };
+        save_config(base, &config).unwrap();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            assert_eq!(
+                fs::metadata(&path).unwrap().permissions().mode() & 0o777,
+                0o600
+            );
+        }
+        let previous = fs::File::open(&path).unwrap();
+        config.controller_id = 3;
+        save_config(base, &config).unwrap();
+
+        let old: ManagerConfig = serde_json::from_reader(previous).unwrap();
+        assert_eq!(old.controller_id, 2);
+        assert_eq!(load_config(base).unwrap().controller_id, 3);
+        assert_eq!(
+            fs::read(path).unwrap(),
+            serde_json::to_vec_pretty(&config).unwrap()
+        );
+        fs::remove_dir_all(dir).unwrap();
+    }
+}

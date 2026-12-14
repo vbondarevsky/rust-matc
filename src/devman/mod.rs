@@ -54,9 +54,11 @@
 //! # }
 //! ```
 
+mod commissioning;
 mod config;
 mod device;
 
+pub use crate::util::fileutil::DurabilityUnconfirmed;
 pub use config::ManagerConfig;
 pub use device::Device;
 
@@ -138,41 +140,39 @@ impl DeviceManager {
         node_id: u64,
         name: &str,
     ) -> Result<controller::Connection> {
-        self.commission_at(address, pin, node_id, name, (None, None, None)).await
+        let device = Device {
+            node_id,
+            address: address.to_owned(),
+            name: name.to_owned(),
+            ..Device::default()
+        };
+        let connection = self
+            .commission_at(address, pin, node_id, device.mrp_params())
+            .await?;
+        self.register_device(device)?;
+        Ok(connection)
     }
 
-    /// Commission at a known address with optional advertised MRP intervals
-    /// (SII/SAI/SAT milliseconds), which are applied to the connection and
-    /// persisted in the registry.
+    /// Only the controller operation belongs in the address retry loop.
     async fn commission_at(
         &self,
         address: &str,
         pin: u32,
         node_id: u64,
-        name: &str,
-        mrp_ms: (Option<u32>, Option<u32>, Option<u32>),
+        mrp: crate::mrp::MrpParameters,
     ) -> Result<controller::Connection> {
         let conn = self.transport.create_connection(address).await;
-        conn.set_mrp_params(crate::mrp::MrpParameters::from_txt_ms(mrp_ms.0, mrp_ms.1, mrp_ms.2));
-        let connection = self
-            .controller
+        conn.set_mrp_params(mrp);
+        self.controller
             .commission(&conn, pin, node_id, self.config.controller_id)
-            .await?;
+            .await
+    }
 
-        let device = Device {
-            node_id,
-            address: address.to_owned(),
-            name: name.to_owned(),
-            sii_ms: mrp_ms.0,
-            sai_ms: mrp_ms.1,
-            sat_ms: mrp_ms.2,
-        };
+    fn register_device(&self, device: Device) -> Result<()> {
         self.registry
             .lock()
             .map_err(|e| anyhow::anyhow!("registry lock: {}", e))?
-            .add(device)?;
-
-        Ok(connection)
+            .add(device)
     }
 
     /// Connect to a previously commissioned device by node ID.
@@ -371,31 +371,30 @@ impl DeviceManager {
             },
         ).await.context(format!("discovering device with discriminator {}", discriminator))?;
 
-        let mrp_ms = (
-            matter_info.session_idle_interval_ms,
-            matter_info.session_active_interval_ms,
-            matter_info.session_active_threshold_ms,
-        );
-        let scope_id = matter_info.scope_id;
-        let ips = matter_info.ips;
+        let device = Device {
+            node_id,
+            name: name.to_owned(),
+            sii_ms: matter_info.session_idle_interval_ms,
+            sai_ms: matter_info.session_active_interval_ms,
+            sat_ms: matter_info.session_active_threshold_ms,
+            ..Device::default()
+        };
         let port = matter_info.port.unwrap_or(5540);
-
-        if ips.is_empty() {
-            anyhow::bail!("discovered device with discriminator {} but no IPs returned", discriminator);
-        }
-
-        let mut last_err = anyhow::anyhow!("no IPs to try");
-        for ip in &ips {
-            let address = crate::discover::addr_string(ip, port, scope_id);
-            match self.commission_at(&address, passcode, node_id, name, mrp_ms).await {
-                Ok(conn) => return Ok(conn),
-                Err(e) => {
-                    log::debug!("Commission attempt at {} failed: {}", address, e);
-                    last_err = e;
-                }
-            }
-        }
-        Err(last_err).context(format!("commissioning failed on all IPs for discriminator {}", discriminator))
+        let scope_id = matter_info.scope_id;
+        let addresses = matter_info
+            .ips
+            .into_iter()
+            .map(move |ip| discover::addr_string(&ip, port, scope_id));
+        commissioning::commission_discovered(
+            device,
+            addresses,
+            discriminator,
+            move |address, mrp| async move {
+                self.commission_at(&address, passcode, node_id, mrp).await
+            },
+            move |record| self.register_device(record),
+        )
+        .await
     }
 
     /// Commission a device that is currently advertising over BLE.
@@ -440,11 +439,7 @@ impl DeviceManager {
             name: name.to_owned(),
             ..Default::default()
         };
-        self.registry
-            .lock()
-            .map_err(|e| anyhow::anyhow!("registry lock: {}", e))?
-            .add(device)?;
-
+        self.register_device(device)?;
         Ok(connection)
     }
 
