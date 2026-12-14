@@ -36,6 +36,8 @@ fn create_temp(path: &str) -> io::Result<(String, File)> {
     for _ in 0..100 {
         let id = NEXT_ID.fetch_add(1, Ordering::Relaxed);
         let tmp = format!("{path}.tmp{}-{id}", std::process::id());
+        #[cfg(test)]
+        tests::before_temp_open(&tmp);
         match options.open(&tmp) {
             Ok(file) => return Ok((tmp, file)),
             Err(e) if e.kind() == io::ErrorKind::AlreadyExists => continue,
@@ -214,20 +216,75 @@ mod tests {
         fs::remove_dir_all(dir).unwrap();
     }
 
+    // Occupy actual candidates on the calling thread only. The global id
+    // counter may advance at any time in a parallel test or writer.
+    thread_local! {
+        static OPEN_ATTEMPTS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+        static OCCUPY_FIRST: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    }
+
+    pub(super) fn before_temp_open(path: &str) {
+        let attempt = OPEN_ATTEMPTS.get() + 1;
+        OPEN_ATTEMPTS.set(attempt);
+        if attempt <= OCCUPY_FIRST.get() {
+            File::create_new(path)
+                .unwrap()
+                .write_all(b"unrelated")
+                .unwrap();
+        }
+    }
+
+    #[cfg(unix)]
     #[test]
-    fn does_not_overwrite_or_clean_up_an_existing_temp_file() {
-        let dir = std::env::temp_dir().join(format!("matc-atomic-fail-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
-        let path = dir.join("state.json");
-        let path = path.to_str().unwrap();
-        write_atomically(path, b"original").unwrap();
+    fn invalid_temp_path_is_not_retried() {
+        let dir = std::env::temp_dir();
+        let path = dir.join("state\0.json");
+        OPEN_ATTEMPTS.set(0);
+        let err = write_atomically(path.to_str().unwrap(), b"new").unwrap_err();
+        assert_eq!(
+            err.downcast_ref::<io::Error>().unwrap().kind(),
+            io::ErrorKind::InvalidInput
+        );
+        assert_eq!(OPEN_ATTEMPTS.get(), 1);
+    }
 
-        let tmp_path = format!("{}.tmp{}", path, std::process::id());
-        std::fs::write(&tmp_path, b"unrelated").unwrap();
-        write_atomically(path, b"replacement").unwrap();
-        assert_eq!(std::fs::read(path).unwrap(), b"replacement");
-        assert_eq!(std::fs::read(tmp_path).unwrap(), b"unrelated");
+    #[test]
+    fn retries_occupied_candidates_without_touching_other_files() {
+        for occupied in [1, 2, 100] {
+            let dir = std::env::temp_dir()
+                .join(format!("matc-collision-{}-{occupied}", std::process::id()));
+            fs::create_dir(&dir).unwrap();
+            let path = dir.join("state.json");
+            fs::write(&path, b"original").unwrap();
 
-        std::fs::remove_dir_all(&dir).unwrap();
+            OPEN_ATTEMPTS.set(0);
+            OCCUPY_FIRST.set(occupied);
+            let result = write_atomically(path.to_str().unwrap(), b"replacement");
+            OCCUPY_FIRST.set(0);
+
+            if occupied == 100 {
+                let err = result.unwrap_err();
+                assert_eq!(
+                    err.downcast_ref::<io::Error>().unwrap().kind(),
+                    io::ErrorKind::AlreadyExists
+                );
+                assert_eq!(OPEN_ATTEMPTS.get(), 100);
+                assert_eq!(fs::read(&path).unwrap(), b"original");
+            } else {
+                result.unwrap();
+                assert_eq!(OPEN_ATTEMPTS.get(), occupied + 1);
+                assert_eq!(fs::read(&path).unwrap(), b"replacement");
+            }
+            let mut untouched = 0;
+            for entry in fs::read_dir(&dir).unwrap() {
+                let sibling = entry.unwrap().path();
+                if sibling != path {
+                    assert_eq!(fs::read(sibling).unwrap(), b"unrelated");
+                    untouched += 1;
+                }
+            }
+            assert_eq!(untouched, occupied);
+            fs::remove_dir_all(dir).unwrap();
+        }
     }
 }
