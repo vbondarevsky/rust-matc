@@ -57,6 +57,7 @@
 mod config;
 mod device;
 
+pub use crate::util::fileutil::DurabilityUnconfirmed;
 pub use config::ManagerConfig;
 pub use device::Device;
 

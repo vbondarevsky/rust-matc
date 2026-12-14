@@ -147,6 +147,75 @@ mod tests {
         assert_eq!(reg2.get_by_name("switch").unwrap().node_id, 2);
     }
 
+    fn saved_registry(path: &str) -> DeviceRegistry {
+        let mut registry = DeviceRegistry::load(path).unwrap();
+        registry
+            .add(Device {
+                node_id: 1,
+                name: "before".into(),
+                ..Device::default()
+            })
+            .unwrap();
+        registry
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn registry_is_private_on_creation_and_replacement() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let path = test_path("reg_private");
+        let mode = || std::fs::metadata(&path).unwrap().permissions().mode() & 0o777;
+        let mut registry = saved_registry(&path);
+        assert_eq!(mode(), 0o600);
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o644)).unwrap();
+        registry.rename(1, "lamp").unwrap();
+        assert_eq!(mode(), 0o600);
+        assert_eq!(
+            DeviceRegistry::load(&path).unwrap().get(1).unwrap().name,
+            "lamp"
+        );
+    }
+
+    #[test]
+    fn file_sync_failure_preserves_the_previous_registry() {
+        use crate::util::fileutil::{SyncTarget, FAIL_SYNC};
+
+        let path = test_path("reg_file_sync");
+        let mut registry = saved_registry(&path);
+        let old = std::fs::read(&path).unwrap();
+        FAIL_SYNC.set(Some(SyncTarget::File));
+        let err = registry.rename(1, "after").unwrap_err();
+        assert!(err.is::<std::io::Error>());
+        assert!(!err.is::<crate::devman::DurabilityUnconfirmed>());
+        assert_eq!(std::fs::read(&path).unwrap(), old);
+        assert_eq!(
+            DeviceRegistry::load(&path).unwrap().get(1).unwrap().name,
+            "before"
+        );
+        let dir = std::path::Path::new(&path).parent().unwrap();
+        assert_eq!(std::fs::read_dir(dir).unwrap().count(), 1);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn directory_sync_failure_reports_replacement_through_registry_context() {
+        use crate::util::fileutil::{SyncTarget, FAIL_SYNC};
+
+        let path = test_path("reg_dir_sync");
+        let mut registry = saved_registry(&path);
+        FAIL_SYNC.set(Some(SyncTarget::Directory));
+        let err = registry.rename(1, "after").unwrap_err();
+        assert!(err.is::<crate::devman::DurabilityUnconfirmed>());
+        assert!(err.is::<std::io::Error>());
+        assert_eq!(
+            DeviceRegistry::load(&path).unwrap().get(1).unwrap().name,
+            "after"
+        );
+        let dir = std::path::Path::new(&path).parent().unwrap();
+        assert_eq!(std::fs::read_dir(dir).unwrap().count(), 1);
+    }
+
     #[test]
     fn registry_replace_by_node_id() {
         let path = test_path("reg_replace");
