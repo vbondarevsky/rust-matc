@@ -3,16 +3,16 @@
 //!
 //! Every message awaited on an exchange is bounded by an idle deadline: the
 //! timer is reset whenever a message arrives, so a multi-message transaction
-//! (chunked report, subscribe priming + SubscribeResponse) can run arbitrarily
-//! long as long as the device keeps making progress, while genuine silence
-//! fails with [`RequestTimeout`]. The deadline defaults to the worst-case MRP
-//! transmission time of the peer ([`mrp::max_transmission_time`]) plus an
+//! (chunked report, subscribe priming + SubscribeResponse) can continue while
+//! the device makes progress. Expiry returns [`RequestTimeout`]; losing the
+//! exchange first returns [`ExchangeLost`]. The deadline defaults to the
+//! peer's worst-case MRP transmission time ([`mrp::max_transmission_time`]) plus an
 //! allowance for device-side processing, which keeps sleepy devices (large
 //! advertised SII) from being cut off early. It can be overridden for the whole
 //! connection ([`ActiveConnection::set_response_timeout`]) or for a single
 //! exchange ([`ActiveConnection::open_exchange_with`]), the latter winning.
 
-use anyhow::{Context, Result};
+use anyhow::Result;
 use std::{
     collections::HashMap,
     sync::{
@@ -25,7 +25,13 @@ use tokio::sync::{mpsc, Mutex};
 use tokio::task::JoinHandle;
 use tokio_util::sync::CancellationToken;
 
-use crate::{im, messages::{self, Message, ProtocolMessageHeader}, mrp, session::Session, transport::ConnectionTrait};
+use crate::{
+    im,
+    messages::{self, Message, ProtocolMessageHeader},
+    mrp,
+    session::Session,
+    transport::{ConnectionTrait, ExchangeLost},
+};
 
 const RECEIVE_TIMEOUT: Duration = Duration::from_secs(1);
 const EXCHANGE_CHANNEL_CAPACITY: usize = 8;
@@ -362,7 +368,8 @@ impl Exchange<'_> {
             .response_timeout
             .unwrap_or_else(|| self.conn.response_wait());
         match tokio::time::timeout(waited, self.rx.recv()).await {
-            Ok(msg) => msg.context("channel closed while waiting for response"),
+            Ok(Some(msg)) => Ok(msg),
+            Ok(None) => Err(ExchangeLost.into()),
             Err(_) => Err(RequestTimeout { exchange_id: self.id, waited }.into()),
         }
     }
