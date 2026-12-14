@@ -81,17 +81,19 @@ pub struct DeviceManager {
 }
 
 impl DeviceManager {
-    /// First-time setup: creates directory structure, bootstraps CA,
-    /// creates controller user, and saves config.
+    /// First-time setup in a new or empty directory. Use [`Self::load`] for
+    /// existing managers. A non-empty directory, including a partial setup,
+    /// is never reinitialized. A failed setup may leave files to inspect.
     pub async fn create(base_path: &str, config: ManagerConfig) -> Result<Self> {
-        std::fs::create_dir_all(base_path)
-            .context(format!("creating base directory {}", base_path))?;
-        config::save_config(base_path, &config)?;
+        config::prepare_empty_directory(base_path)?;
 
         let pem = config::pem_path(base_path);
         let cm = certmanager::FileCertManager::new(config.fabric_id, &pem);
+        // Two callers can both observe an empty directory. Only the one that
+        // exclusively creates pem/ in bootstrap may publish the config.
         cm.bootstrap()?;
         cm.create_user(config.controller_id)?;
+        config::save_config(base_path, &config)?;
 
         let cm: Arc<dyn certmanager::CertManager> = certmanager::FileCertManager::load(&pem)?;
         let transport = transport::Transport::new(&config.local_address).await?;
