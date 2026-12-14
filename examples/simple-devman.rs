@@ -1,7 +1,8 @@
-use matc::{clusters::codec::descriptor_cluster, devman::{DeviceManager, ManagerConfig}};
+#[path = "support/manager.rs"]
+mod manager;
+
 use anyhow::Result;
-
-
+use matc::{clusters::codec::descriptor_cluster, devman::ManagerConfig};
 
 #[tokio::main]
 async fn main() -> Result<()> {
@@ -19,20 +20,12 @@ async fn main() -> Result<()> {
     const LOCAL_ADDRESS: &str = "0.0.0.0:5555";
     const DATA_DIR: &str = "./matter-data";
 
-    let devman = {
-        let devman = DeviceManager::load(DATA_DIR).await;
-        if devman.is_ok() {
-            devman
-        } else {
-            println!("No existing config found, performing first-time setup...");
-            let config = ManagerConfig {
-                fabric_id: FABRIC_ID,
-                controller_id: CONTROLLER_ID,
-                local_address: LOCAL_ADDRESS.to_string(),
-            };
-            DeviceManager::create(DATA_DIR, config).await
-        }
-    }?;
+    let defaults = ManagerConfig {
+        fabric_id: FABRIC_ID,
+        controller_id: CONTROLLER_ID,
+        local_address: LOCAL_ADDRESS.to_string(),
+    };
+    let devman = manager::open(DATA_DIR, Some(defaults)).await?;
 
     let conn = devman.commission("192.168.1.21:5540", 123456, NODE_ID, NAME).await?;
     let endpoints = descriptor_cluster::read_parts_list(&conn, 0).await?;

@@ -8,7 +8,7 @@
 //!
 //! First-time setup:
 //! ```
-//! cargo run --example shell -- --data-dir ./matter-data init
+//! cargo run --example shell -- --data-dir ./matter-data --run init
 //! ```
 //!
 //! Start the shell (loads an existing device manager):
@@ -17,6 +17,9 @@
 //! ```
 //!
 //! Type `help` at the prompt for a list of commands.
+
+#[path = "support/manager.rs"]
+mod manager;
 
 use anyhow::Result;
 use matc::{
@@ -45,7 +48,11 @@ const DISCOVER_TIMEOUT_SECS: u64 = 5;
 const COMMANDS: &[&str] = &[
     "help", "quit", "exit",
     "list", "status",
-    "init", "commission", "commission-discover", "commission-ble-wifi", "commission-ble-thread", "discover",
+    "commission",
+    "commission-discover",
+    "commission-ble-wifi",
+    "commission-ble-thread",
+    "discover",
     "connect", "connect-all", "disconnect",
     "on", "off", "toggle", "level", "hue",
     "read", "read-all", "clusters", "parts", "invoke",
@@ -344,8 +351,6 @@ Matter Interactive Shell — available commands:
     remove <device>                       Remove device from registry
 
   Commissioning:
-    init [--fabric-id N] [--controller-id N] [--local-addr ADDR]
-                                          First-time setup (creates CA & controller certs)
     commission <addr> <node_id> <pin> <name>
                                           Commission device at known address
     commission-discover <pairing_code> <node_id> <name>
@@ -428,7 +433,7 @@ async fn cmd_init(args: &[String], data_dir: &str) -> Result<()> {
         i += 1;
     }
     let config = ManagerConfig { fabric_id, controller_id, local_address };
-    DeviceManager::create(data_dir, config).await?;
+    manager::initialize(data_dir, config).await?;
     println!("Device manager initialized in '{}'.", data_dir);
     Ok(())
 }
@@ -1152,8 +1157,6 @@ async fn dispatch(shell: &mut Shell, tokens: &[String]) -> Result<bool> {
         "help" | "?" => print_help(),
         "quit" | "exit" | "q" => return Ok(false),
 
-        "init" => cmd_init(args, shell.dm.base_path()).await?,
-
         "commission" => cmd_commission(shell, args).await?,
         "commission-discover" => cmd_commission_discover(shell, args).await?,
         "commission-ble-wifi" => cmd_commission_ble_wifi(shell, args).await?,
@@ -1224,14 +1227,7 @@ async fn main() -> Result<()> {
         }
     }
 
-    // Load DeviceManager
-    let dm = DeviceManager::load(&data_dir).await.map_err(|e| {
-        anyhow::anyhow!(
-            "Failed to load device manager from '{}': {}\n\
-             Run 'cargo run --example shell -- --data-dir {} init' first.",
-            data_dir, e, data_dir
-        )
-    })?;
+    let dm = manager::open(&data_dir, None).await?;
 
     let mut shell = Shell::new(dm);
 

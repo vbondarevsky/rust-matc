@@ -168,8 +168,8 @@ do the same thing.
 
 ### [`simple-devman.rs`](simple-devman.rs) - Minimal Device Manager Usage
 
-The shortest path to using the high-level `DeviceManager` API from code: load or create a manager,
-commission a device, and read its descriptor. Uses hardcoded values for simplicity.
+Load a manager, commission a device, and read its descriptor. The example uses hardcoded
+defaults only when creating a new data directory. It never retries a failed load as setup.
 
 
 ### [`color.rs`](color.rs) - Color Control CLI
@@ -193,14 +193,16 @@ CASE authentication every subsequent command is dispatched instantly.
 This is example for long-running controllers. Demonstrates event/attribute subscriptions.
 
 ```bash
-# First-time setup
-cargo run --example shell -- --data-dir ./matter-data init
+# First-time setup in a new directory (not an interactive command)
+cargo run --example shell -- --data-dir ./matter-data --run init
 
 # Start the shell (loads an existing device manager)
 cargo run --example shell -- --data-dir ./matter-data
 ```
 
-Type `help` at the prompt for the list of commands.
+To customize first-time setup, pass the whole command as one argument:
+`--run "init --fabric-id 1000 --controller-id 100 --local-addr 0.0.0.0:5555"`.
+Do not run setup to recover from a load error. Type `help` at the prompt for the list of commands.
 
 
 ### [`discover.rs`](discover.rs) - Continuous discovery of Matter devices
