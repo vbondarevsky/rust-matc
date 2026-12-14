@@ -6,35 +6,40 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
-
 
 env:
   CARGO_TERM_COLOR: always
 
-
 jobs:
   build:
     name: build-doc
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: cargo doc --no-deps
+      - name: Prepare Pages site
+        if: github.repository == 'tom-code/rust-matc'
+        run: |
+          echo '<meta http-equiv="refresh" content="0;url=matc">' > target/doc/index.html
+          rm -f target/doc/.lock
+      - name: Upload Pages artifact
+        if: github.repository == 'tom-code/rust-matc'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: target/doc
+
+  deploy:
+    if: github.repository == 'tom-code/rust-matc'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
-      url: https://tom-code.github.io/rust-matc
-
-    runs-on: ubuntu-latest
-
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
-    - uses: actions/checkout@v4
-    - name: Build
-      run: cargo doc --no-deps
-    - name: redirect
-      run: echo '<meta http-equiv="refresh" content="0;url=matc">' > target/doc/index.html
-    - name: Remove lock file
-      run: rm target/doc/.lock
-    - name: Upload artifact
-      uses: actions/upload-pages-artifact@v3
-      with:
-        path: target/doc
-    - name: Deploy to GitHub Pages
-      id: deployment
-      uses: actions/deploy-pages@v4
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
