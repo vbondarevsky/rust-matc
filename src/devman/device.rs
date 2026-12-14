@@ -1,5 +1,7 @@
+use crate::util::fileutil::{write_atomically, DurabilityUnconfirmed};
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
+use std::io::ErrorKind;
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct Device {
@@ -30,11 +32,21 @@ pub(crate) struct DeviceRegistry {
     devices: Vec<Device>,
 }
 
+// NotFound also covers a missing parent directory or a dangling symlink.
+// Only the registry file itself may be absent before the first registration.
+fn missing_registry_file(path: &str) -> bool {
+    let path = std::path::Path::new(path);
+    path.parent()
+        .is_some_and(|dir| dir.as_os_str().is_empty() || dir.is_dir())
+        && matches!(path.symlink_metadata(), Err(e) if e.kind() == ErrorKind::NotFound)
+}
+
 impl DeviceRegistry {
     pub fn load(path: &str) -> Result<Self> {
         let devices = match std::fs::read_to_string(path) {
             Ok(data) => serde_json::from_str(&data).context("parsing devices.json")?,
-            Err(_) => Vec::new(),
+            Err(e) if e.kind() == ErrorKind::NotFound && missing_registry_file(path) => Vec::new(),
+            Err(e) => return Err(e).with_context(|| format!("reading devices from {path}")),
         };
         Ok(Self {
             path: path.to_owned(),
@@ -42,31 +54,57 @@ impl DeviceRegistry {
         })
     }
 
-    fn save(&self) -> Result<()> {
-        let data = serde_json::to_string_pretty(&self.devices)?;
-        crate::util::fileutil::write_atomically(&self.path, data.as_bytes())
-            .context(format!("writing devices to {}", self.path))
+    fn change(&mut self, edit: impl FnOnce(&mut Vec<Device>)) -> Result<()> {
+        let mut candidate = self.devices.clone();
+        edit(&mut candidate);
+        let data = serde_json::to_vec_pretty(&candidate)?;
+        let result = write_atomically(&self.path, &data)
+            .with_context(|| format!("writing devices to {}", self.path));
+
+        // A failed directory sync still leaves the replacement visible to readers.
+        let replaced = match &result {
+            Ok(()) => true,
+            Err(err) => err.is::<DurabilityUnconfirmed>(),
+        };
+        if replaced {
+            self.devices = candidate;
+        }
+        result
+    }
+
+    fn update_device(&mut self, node_id: u64, edit: impl FnOnce(&mut Device)) -> Result<()> {
+        let pos = self
+            .devices
+            .iter()
+            .position(|d| d.node_id == node_id)
+            .with_context(|| format!("device {node_id} not found"))?;
+        self.change(|devices| edit(&mut devices[pos]))
+    }
+
+    fn check_name(&self, node_id: u64, name: &str) -> Result<()> {
+        if let Some(existing) = self.get_by_name(name) {
+            anyhow::ensure!(
+                existing.node_id == node_id,
+                "device name '{name}' already in use by node {}",
+                existing.node_id
+            );
+        }
+        Ok(())
     }
 
     pub fn add(&mut self, device: Device) -> Result<()> {
-        // Check for duplicate name on a different node_id
-        if let Some(existing) = self.devices.iter().find(|d| d.name == device.name) {
-            if existing.node_id != device.node_id {
-                anyhow::bail!("device name '{}' already in use by node {}", device.name, existing.node_id);
+        self.check_name(device.node_id, &device.name)?;
+        self.change(|devices| {
+            if let Some(existing) = devices.iter_mut().find(|d| d.node_id == device.node_id) {
+                *existing = device;
+            } else {
+                devices.push(device);
             }
-        }
-        // Replace if same node_id, otherwise push
-        if let Some(pos) = self.devices.iter().position(|d| d.node_id == device.node_id) {
-            self.devices[pos] = device;
-        } else {
-            self.devices.push(device);
-        }
-        self.save()
+        })
     }
 
     pub fn remove(&mut self, node_id: u64) -> Result<()> {
-        self.devices.retain(|d| d.node_id != node_id);
-        self.save()
+        self.change(|devices| devices.retain(|d| d.node_id != node_id))
     }
 
     pub fn get(&self, node_id: u64) -> Option<&Device> {
@@ -82,10 +120,7 @@ impl DeviceRegistry {
     }
 
     pub fn update_address(&mut self, node_id: u64, address: &str) -> Result<()> {
-        let dev = self.devices.iter_mut().find(|d| d.node_id == node_id)
-            .context(format!("device {} not found", node_id))?;
-        dev.address = address.to_owned();
-        self.save()
+        self.update_device(node_id, |dev| dev.address = address.to_owned())
     }
 
     pub fn update_mrp(
@@ -95,25 +130,16 @@ impl DeviceRegistry {
         sai_ms: Option<u32>,
         sat_ms: Option<u32>,
     ) -> Result<()> {
-        let dev = self.devices.iter_mut().find(|d| d.node_id == node_id)
-            .context(format!("device {} not found", node_id))?;
-        dev.sii_ms = sii_ms;
-        dev.sai_ms = sai_ms;
-        dev.sat_ms = sat_ms;
-        self.save()
+        self.update_device(node_id, |dev| {
+            dev.sii_ms = sii_ms;
+            dev.sai_ms = sai_ms;
+            dev.sat_ms = sat_ms;
+        })
     }
 
     pub fn rename(&mut self, node_id: u64, name: &str) -> Result<()> {
-        // Check for duplicate name
-        if let Some(existing) = self.devices.iter().find(|d| d.name == name) {
-            if existing.node_id != node_id {
-                anyhow::bail!("device name '{}' already in use by node {}", name, existing.node_id);
-            }
-        }
-        let dev = self.devices.iter_mut().find(|d| d.node_id == node_id)
-            .context(format!("device {} not found", node_id))?;
-        dev.name = name.to_owned();
-        self.save()
+        self.check_name(node_id, name)?;
+        self.update_device(node_id, |dev| dev.name = name.to_owned())
     }
 }
 
@@ -178,42 +204,241 @@ mod tests {
     }
 
     #[test]
-    fn file_sync_failure_preserves_the_previous_registry() {
-        use crate::util::fileutil::{SyncTarget, FAIL_SYNC};
+    fn missing_registry_stays_absent_and_legacy_records_still_load() {
+        let path = test_path("reg_load");
+        assert!(DeviceRegistry::load(&path).unwrap().list().is_empty());
+        assert!(!std::path::Path::new(&path).exists());
 
-        let path = test_path("reg_file_sync");
-        let mut registry = saved_registry(&path);
-        let old = std::fs::read(&path).unwrap();
-        FAIL_SYNC.set(Some(SyncTarget::File));
-        let err = registry.rename(1, "after").unwrap_err();
-        assert!(err.is::<std::io::Error>());
-        assert!(!err.is::<crate::devman::DurabilityUnconfirmed>());
-        assert_eq!(std::fs::read(&path).unwrap(), old);
+        let data = br#"[{"node_id":1,"name":"lamp","address":"[::1]:5540"}]"#;
+        std::fs::write(&path, data).unwrap();
+        let registry = DeviceRegistry::load(&path).unwrap();
+        let device = registry.get_by_name("lamp").unwrap();
+        assert_eq!(device.node_id, 1);
         assert_eq!(
-            DeviceRegistry::load(&path).unwrap().get(1).unwrap().name,
-            "before"
+            (device.sii_ms, device.sai_ms, device.sat_ms),
+            (None, None, None)
         );
-        let dir = std::path::Path::new(&path).parent().unwrap();
-        assert_eq!(std::fs::read_dir(dir).unwrap().count(), 1);
+        assert_eq!(std::fs::read(path).unwrap(), data);
+    }
+
+    #[test]
+    fn invalid_registry_contents_are_not_an_empty_registry() {
+        let path = test_path("reg_invalid");
+        for data in [b"".as_slice(), b"[{", b"\xff"] {
+            std::fs::write(&path, data).unwrap();
+            let err = DeviceRegistry::load(&path).err().expect("invalid data");
+            if data == b"\xff" {
+                assert_eq!(
+                    err.downcast_ref::<std::io::Error>().unwrap().kind(),
+                    std::io::ErrorKind::InvalidData
+                );
+            } else {
+                assert!(err.is::<serde_json::Error>());
+            }
+            assert_eq!(std::fs::read(&path).unwrap(), data);
+        }
+    }
+
+    #[test]
+    fn missing_parent_is_not_a_missing_registry_file() {
+        let path = test_path("reg_no_parent");
+        let nested = format!("{path}/devices.json");
+        let err = DeviceRegistry::load(&nested).err().expect("missing parent");
+        assert_eq!(
+            err.downcast_ref::<std::io::Error>().unwrap().kind(),
+            std::io::ErrorKind::NotFound
+        );
     }
 
     #[cfg(unix)]
     #[test]
-    fn directory_sync_failure_reports_replacement_through_registry_context() {
+    fn unreadable_registry_is_not_an_empty_registry() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let path = test_path("reg_unreadable");
+        let original = saved_registry(&path);
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o000)).unwrap();
+        let read = std::fs::read(&path);
+        let result = DeviceRegistry::load(&path);
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600)).unwrap();
+        match read {
+            // Privileged test processes may still read mode 000.
+            Ok(_) => assert_registry(&path, &result.unwrap(), original.list()),
+            Err(error) => {
+                assert_eq!(error.kind(), std::io::ErrorKind::PermissionDenied);
+                let err = result.err().expect("permission denied");
+                assert_eq!(
+                    err.downcast_ref::<std::io::Error>().unwrap().kind(),
+                    error.kind()
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn directory_is_not_an_empty_registry() {
+        let path = test_path("reg_directory");
+        std::fs::create_dir(&path).unwrap();
+        let err = DeviceRegistry::load(&path).err().expect("directory");
+        assert!(err.is::<std::io::Error>());
+        assert!(err.to_string().contains(&path));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn dangling_symlink_is_not_a_missing_registry() {
+        let path = test_path("reg_dangling");
+        std::os::unix::fs::symlink("missing.json", &path).unwrap();
+        let err = DeviceRegistry::load(&path).err().expect("dangling link");
+        assert_eq!(
+            err.downcast_ref::<std::io::Error>().unwrap().kind(),
+            std::io::ErrorKind::NotFound
+        );
+    }
+
+    fn device(node_id: u64, name: &str) -> Device {
+        Device {
+            node_id,
+            name: name.into(),
+            ..Device::default()
+        }
+    }
+
+    fn assert_registry(path: &str, live: &DeviceRegistry, expected: &[Device]) {
+        let reopened = DeviceRegistry::load(path).unwrap();
+        let expected = serde_json::to_value(expected).unwrap();
+        assert_eq!(serde_json::to_value(live.list()).unwrap(), expected, "live");
+        assert_eq!(
+            serde_json::to_value(reopened.list()).unwrap(),
+            expected,
+            "disk"
+        );
+    }
+
+    fn check_change(
+        case: &str,
+        change: impl Fn(&mut DeviceRegistry) -> Result<()>,
+        after: &[Device],
+    ) {
         use crate::util::fileutil::{SyncTarget, FAIL_SYNC};
 
-        let path = test_path("reg_dir_sync");
-        let mut registry = saved_registry(&path);
-        FAIL_SYNC.set(Some(SyncTarget::Directory));
-        let err = registry.rename(1, "after").unwrap_err();
-        assert!(err.is::<crate::devman::DurabilityUnconfirmed>());
-        assert!(err.is::<std::io::Error>());
-        assert_eq!(
-            DeviceRegistry::load(&path).unwrap().get(1).unwrap().name,
-            "after"
+        for (stage, fault, replaced) in [
+            ("success", None, true),
+            ("file", Some(SyncTarget::File), false),
+            #[cfg(unix)]
+            ("directory", Some(SyncTarget::Directory), true),
+        ] {
+            let path = test_path(&format!("reg_{case}_{stage}"));
+            let mut registry = DeviceRegistry::load(&path).unwrap();
+            let mut expected = vec![device(2, "other"), device(1, "before")];
+            for record in &expected {
+                registry.add(record.clone()).unwrap();
+            }
+            let old = std::fs::read(&path).unwrap();
+
+            FAIL_SYNC.set(fault);
+            let result = change(&mut registry);
+            if fault.is_some() {
+                let err = result.unwrap_err();
+                assert!(err.is::<std::io::Error>());
+                assert_eq!(err.is::<crate::devman::DurabilityUnconfirmed>(), replaced);
+            } else {
+                result.unwrap();
+            }
+            if !replaced {
+                assert_eq!(std::fs::read(&path).unwrap(), old);
+            }
+            let dir = std::path::Path::new(&path).parent().unwrap();
+            assert_eq!(std::fs::read_dir(dir).unwrap().count(), 1);
+
+            if replaced {
+                expected.truncate(1);
+                expected.extend_from_slice(after);
+            }
+            assert_registry(&path, &registry, &expected);
+
+            // A later save must neither resurrect a rejected change nor undo a replacement.
+            registry.rename(2, "updated").unwrap();
+            expected[0].name = "updated".into();
+            assert_registry(&path, &registry, &expected);
+        }
+    }
+
+    #[test]
+    fn add_tracks_file_replacement() {
+        check_change(
+            "add",
+            |r| r.add(device(3, "new")),
+            &[device(1, "before"), device(3, "new")],
         );
-        let dir = std::path::Path::new(&path).parent().unwrap();
-        assert_eq!(std::fs::read_dir(dir).unwrap().count(), 1);
+    }
+
+    #[test]
+    fn replace_by_node_id_tracks_file_replacement() {
+        check_change("replace", |r| r.add(device(1, "new")), &[device(1, "new")]);
+    }
+
+    #[test]
+    fn remove_tracks_file_replacement() {
+        check_change("remove", |r| r.remove(1), &[]);
+    }
+
+    #[test]
+    fn update_address_tracks_file_replacement() {
+        let mut updated = device(1, "before");
+        updated.address = "[::1]:5540".into();
+        check_change("address", |r| r.update_address(1, "[::1]:5540"), &[updated]);
+    }
+
+    #[test]
+    fn update_mrp_tracks_file_replacement() {
+        let mut updated = device(1, "before");
+        updated.sii_ms = Some(500);
+        updated.sai_ms = Some(300);
+        updated.sat_ms = Some(4000);
+        check_change(
+            "mrp",
+            |r| r.update_mrp(1, Some(500), Some(300), Some(4000)),
+            &[updated],
+        );
+    }
+
+    #[test]
+    fn rename_tracks_file_replacement() {
+        check_change("rename", |r| r.rename(1, "after"), &[device(1, "after")]);
+    }
+
+    #[test]
+    fn failed_rename_of_temporary_file_preserves_live_registry() {
+        let path = test_path("reg_blocked");
+        let mut registry = DeviceRegistry::load(&path).unwrap();
+        std::fs::create_dir(&path).unwrap();
+        let err = registry.add(device(1, "lamp")).unwrap_err();
+        assert!(err.is::<std::io::Error>());
+        assert!(!err.is::<crate::devman::DurabilityUnconfirmed>());
+        assert!(registry.list().is_empty());
+        std::fs::remove_dir(&path).unwrap();
+        registry.add(device(2, "other")).unwrap();
+        assert_registry(&path, &registry, &[device(2, "other")]);
+    }
+
+    #[test]
+    fn rejected_changes_do_not_write_or_modify_the_registry() {
+        use crate::util::fileutil::{SyncTarget, FAIL_SYNC};
+
+        let path = test_path("reg_rejected");
+        let mut registry = saved_registry(&path);
+        registry.add(device(2, "other")).unwrap();
+        let before = registry.list().to_vec();
+
+        FAIL_SYNC.set(Some(SyncTarget::File));
+        assert!(registry.add(device(1, "other")).is_err());
+        assert!(registry.rename(1, "other").is_err());
+        assert!(registry.rename(3, "missing").is_err());
+        assert!(registry.update_address(3, "missing").is_err());
+        assert!(registry.update_mrp(3, None, None, None).is_err());
+        assert!(FAIL_SYNC.take().is_some());
+        assert_registry(&path, &registry, &before);
     }
 
     #[test]
