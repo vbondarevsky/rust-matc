@@ -30,7 +30,7 @@ use crate::{
     messages::{self, Message, ProtocolMessageHeader},
     mrp,
     session::Session,
-    transport::{ConnectionTrait, ExchangeLost},
+    transport::{ConnectionClosed, ConnectionTrait, ExchangeLost},
 };
 
 const RECEIVE_TIMEOUT: Duration = Duration::from_secs(1);
@@ -94,6 +94,7 @@ struct ReadLoopState {
 
 // Shared state handed to the background read loop task.
 struct ReadLoopCtx {
+    shutdown: CancellationToken,
     transport_conn: Arc<dyn ConnectionTrait>,
     session: Arc<Session>,
     pending_exchanges: Arc<std::sync::Mutex<HashMap<u16, mpsc::Sender<Message>>>>,
@@ -131,7 +132,7 @@ pub struct ActiveConnection {
     // Overrides the MRP-derived response deadline when set.
     response_timeout: std::sync::Mutex<Option<Duration>>,
 
-    // Fired by Drop to permanently shut down the read loop.
+    // Permanent shutdown on Drop or terminal route closure, never on a reauth pause.
     cancel: CancellationToken,
     // Current read loop task; replaced on each reauth.
     read_loop_state: Mutex<Option<ReadLoopState>>,
@@ -154,6 +155,7 @@ impl ActiveConnection {
         let pause = cancel.child_token();
         let handle = tokio::spawn(connection_read_loop(
             ReadLoopCtx {
+                shutdown: cancel.clone(),
                 transport_conn: conn.clone(),
                 session: session_arc,
                 pending_exchanges: pending_exchanges.clone(),
@@ -180,7 +182,14 @@ impl ActiveConnection {
         }
     }
 
-    pub(crate) async fn pause_read_loop(&self) {
+    fn ensure_open(&self) -> Result<()> {
+        if self.cancel.is_cancelled() {
+            return Err(ConnectionClosed.into());
+        }
+        Ok(())
+    }
+
+    pub(crate) async fn pause_read_loop(&self) -> Result<()> {
         let old_state = {
             let mut state = self.read_loop_state.lock().await;
             state.take()
@@ -189,11 +198,13 @@ impl ActiveConnection {
             s.pause.cancel();
             let _ = s.handle.await;
         }
+        // A terminally closed route cannot be reused for CASE.
+        self.ensure_open()
     }
 
     pub async fn reauth_with_session(&self, new_session: Session) -> Result<()> {
         // Stop the current read loop and wait for it to exit (no-op if already paused).
-        self.pause_read_loop().await;
+        self.pause_read_loop().await?;
 
         // Discard any pending exchanges from the old session.
         self.pending_exchanges.lock().unwrap().clear();
@@ -211,6 +222,7 @@ impl ActiveConnection {
         let new_pause = self.cancel.child_token();
         let handle = tokio::spawn(connection_read_loop(
             ReadLoopCtx {
+                shutdown: self.cancel.clone(),
                 transport_conn: self.transport_conn.clone(),
                 session: new_session_arc,
                 pending_exchanges: self.pending_exchanges.clone(),
@@ -227,9 +239,10 @@ impl ActiveConnection {
     }
 
     async fn send_internal(&self, exchange_id: u16, data: &[u8]) -> Result<()> {
+        self.ensure_open()?;
         let session = self.session_holder.lock().unwrap().clone();
         let encoded = session.encode_message(data)?;
-        self.track_sent(&encoded, Some(exchange_id)).await;
+        self.track_sent(&encoded, Some(exchange_id)).await?;
         if let Err(e) = self.transport_conn.send(&encoded).await {
             log::debug!("error sending message on exchange {}: {:?}", exchange_id, e);
             if let Ok((header, _)) = messages::MessageHeader::decode(&encoded) {
@@ -255,7 +268,10 @@ impl ActiveConnection {
         response_timeout: Option<Duration>,
     ) -> Exchange<'_> {
         let (tx, rx) = mpsc::channel(EXCHANGE_CHANNEL_CAPACITY);
-        self.pending_exchanges.lock().unwrap().insert(exchange_id, tx);
+        let mut pending = self.pending_exchanges.lock().unwrap();
+        if !self.cancel.is_cancelled() {
+            pending.insert(exchange_id, tx);
+        }
         Exchange { conn: self, id: exchange_id, rx, response_timeout }
     }
 
@@ -278,7 +294,10 @@ impl ActiveConnection {
     /// returned receiver instead of the raw event channel.
     pub(crate) fn register_subscription(&self, id: u32) -> mpsc::Receiver<im::ReportUpdate> {
         let (tx, rx) = mpsc::channel(SUBSCRIPTION_CHANNEL_CAPACITY);
-        self.subscriptions.lock().unwrap().insert(id, tx);
+        let mut subscriptions = self.subscriptions.lock().unwrap();
+        if !self.cancel.is_cancelled() {
+            subscriptions.insert(id, tx);
+        }
         rx
     }
 
@@ -312,7 +331,12 @@ impl ActiveConnection {
 
     pub async fn recv_event(&self) -> Option<Message> {
         let mut rx = self.event_rx.lock().await;
-        rx.recv().await
+        // Drain queued messages first. We retain a sender across reauth pauses.
+        tokio::select! {
+            biased;
+            message = rx.recv() => message,
+            _ = self.cancel.cancelled() => None,
+        }
     }
 
     pub fn try_recv_event(&self) -> Option<Message> {
@@ -322,12 +346,14 @@ impl ActiveConnection {
         }
     }
 
-    async fn track_sent(&self, encoded: &[u8], exchange_id: Option<u16>) {
+    async fn track_sent(&self, encoded: &[u8], exchange_id: Option<u16>) -> Result<()> {
         if self.transport_conn.is_reliable() {
-            return;
+            return Ok(());
         }
         if let Ok((header, _)) = messages::MessageHeader::decode(encoded) {
             let mut unacked = self.unacked.lock().await;
+            // Shutdown may have drained the map while we waited for the lock.
+            self.ensure_open()?;
             unacked.insert(header.message_counter, UnackedMessage {
                 data: encoded.to_vec(),
                 transmissions: 1,
@@ -336,6 +362,7 @@ impl ActiveConnection {
             });
             log::trace!("tracking sent message counter:{}", header.message_counter);
         }
+        Ok(())
     }
 }
 
@@ -408,6 +435,15 @@ async fn connection_read_loop(ctx: ReadLoopCtx, cancel: CancellationToken) {
                         if let Err(e) = process_incoming(&data, &ctx, &mut partial_reports).await {
                             log::debug!("error processing incoming message: {:?}", e);
                         }
+                    }
+                    Err(e) if e.is::<ConnectionClosed>() => {
+                        // This route will never receive again. Wake its waiters
+                        // even if the caller retains the old connection.
+                        ctx.shutdown.cancel();
+                        ctx.pending_exchanges.lock().unwrap().clear();
+                        ctx.subscriptions.lock().unwrap().clear();
+                        ctx.unacked.lock().await.clear();
+                        break;
                     }
                     Err(_) => {
                         partial_reports.retain(|exchange, partial| {
@@ -665,5 +701,72 @@ async fn check_retransmit(
         if let Err(e) = transport_conn.send(&data).await {
             log::debug!("retransmit failed: {:?}", e);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::transport::Transport;
+
+    #[tokio::test]
+    async fn replacing_udp_route_stops_only_the_old_reader() {
+        let peer = tokio::net::UdpSocket::bind("127.0.0.1:0").await.unwrap();
+        let addr = peer.local_addr().unwrap().to_string();
+        let transport = Transport::new("127.0.0.1:0").await.unwrap();
+        let route = transport.create_connection(&addr).await;
+        // Keep MRP and the response deadline outside the test's time budget.
+        route.set_mrp_params(mrp::MrpParameters::from_txt_ms(Some(60_000), None, None));
+        let old = ActiveConnection::new(route, Session::new());
+
+        tokio::time::timeout(Duration::from_secs(5), async {
+            let exchange = 1;
+            let msg = messages::im_read_request(1, 6, 0, exchange).unwrap();
+            let mut sub = old.register_subscription(1);
+            let replace = async {
+                let mut buf = [0; 512];
+                // Wait for a real pending request, not a scheduling delay.
+                let (_, local) = peer.recv_from(&mut buf).await.unwrap();
+                let route = transport.create_connection(&addr).await;
+                let new = ActiveConnection::new(route, Session::new());
+                // Join without cancelling the task or dropping the old handle.
+                let state = old.read_loop_state.lock().await.take().unwrap();
+                state.handle.await.unwrap();
+                (new, local)
+            };
+            let (pending, event, update, (new, local)) = tokio::join!(
+                old.request(exchange, &msg),
+                old.recv_event(),
+                sub.recv(),
+                replace,
+            );
+            assert!(pending.unwrap_err().is::<ExchangeLost>());
+            assert!(event.is_none());
+            assert!(update.is_none());
+            assert!(old.unacked.lock().await.is_empty());
+            assert!(old.register_subscription(2).recv().await.is_none());
+            let closed = old.request(exchange, &msg).await.unwrap_err();
+            assert!(closed.is::<ConnectionClosed>());
+            let closed = old.reauth_with_session(Session::new()).await.unwrap_err();
+            assert!(closed.is::<ConnectionClosed>());
+            assert_eq!(
+                peer.try_recv(&mut [0; 512]).unwrap_err().kind(),
+                std::io::ErrorKind::WouldBlock
+            );
+
+            drop(old);
+            // Dropping the stale registration must not break the new reader.
+            let datagram = Session::new().encode_message(&msg).unwrap();
+            peer.send_to(&datagram, local).await.unwrap();
+            let received = new.recv_event().await.unwrap();
+            assert_eq!(received.protocol_header.exchange_id, exchange);
+
+            // A reauth pause on a live route is not permanent shutdown.
+            new.reauth_with_session(Session::new()).await.unwrap();
+            peer.send_to(&datagram, local).await.unwrap();
+            assert!(new.recv_event().await.is_some());
+        })
+        .await
+        .expect("old reader must finish and replacement reader must receive");
     }
 }

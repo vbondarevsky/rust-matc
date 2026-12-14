@@ -936,13 +936,14 @@ impl Connection {
     /// Re-run CASE over the existing transport channel without tearing it down.
     /// Stops the active read loop, runs auth_sigma (with BUSY retry), swaps the session,
     /// and restarts the read loop -- all on the same underlying UDP channel registration.
+    /// A closed route returns [`transport::ConnectionClosed`] instead of restarting.
     pub async fn reauth(
         &self,
         controller: &Controller,
         node_id: u64,
         controller_id: u64,
     ) -> Result<()> {
-        self.active.pause_read_loop().await;
+        self.active.pause_read_loop().await?;
         let new_session = controller
             .auth_sigma_with_busy_retry(&self.active.transport_conn, node_id, controller_id)
             .await?;
@@ -1436,6 +1437,31 @@ mod tests {
         let val = conn.read_request2(1, 6, 0).await.unwrap();
         assert_eq!(val, TlvItemValue::Bool(true));
         task.await.unwrap();
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn receive_timeouts_leave_operational_reader_alive() {
+        let (conn, mut device) = mock_pair();
+        let respond = async {
+            let req = device.recv().await;
+            // Several idle receive ticks before the real response.
+            tokio::time::sleep(Duration::from_secs(3)).await;
+            device
+                .send(&report_data(
+                    req.protocol_header.exchange_id,
+                    FLAGS_RESPONDER,
+                    None,
+                    &[(1, true)],
+                    false,
+                    true,
+                ))
+                .await;
+        };
+        let (read, ()) = tokio::join!(
+            tokio::time::timeout(Duration::from_secs(5), conn.read_request2(1, 6, 0)),
+            respond,
+        );
+        assert_eq!(read.unwrap().unwrap(), TlvItemValue::Bool(true));
     }
 
     #[tokio::test]
