@@ -251,6 +251,47 @@ async fn automatic_discovery_rechecks_disk_after_case_fails() {
 }
 
 #[tokio::test]
+async fn unknown_peer_field_blocks_explicit_and_automatic_rediscovery() {
+    for automatic in [false, true] {
+        let (f, answer) = fixture().await;
+        let before = f.dm.list_devices().unwrap();
+        let mut changed = serde_json::to_value(&before).unwrap();
+        changed[1]["future"] = serde_json::json!({"v": 2});
+        let bytes = serde_json::to_vec(&changed).unwrap();
+        let lookup = async {
+            answer.await;
+            fs::write(&f.path, &bytes).unwrap();
+        };
+        let request = async {
+            if automatic {
+                f.dm.connect_until(NODE, Instant::now() + LIMIT)
+                    .await
+                    .map(drop)
+            } else {
+                f.dm.discover_device(NODE, LIMIT).await.map(drop)
+            }
+        };
+        let (result, (), ()) = timeout(LIMIT, async {
+            tokio::join!(request, lookup, async {
+                if automatic {
+                    respond(&f.old, false).await;
+                }
+            })
+        })
+        .await
+        .unwrap();
+        assert!(result.unwrap_err().is::<serde_json::Error>());
+        assert_eq!(OPEN_ATTEMPTS.get(), 0);
+        assert_eq!(f.dm.list_devices().unwrap(), before);
+        assert_eq!(fs::read(&f.path).unwrap(), bytes);
+        assert_eq!(
+            f.new.try_recv(&mut [0; 1]).unwrap_err().kind(),
+            std::io::ErrorKind::WouldBlock
+        );
+    }
+}
+
+#[tokio::test]
 async fn explicit_discovery_refuses_peer_drift_even_with_unchanged_membership() {
     let (f, answer) = fixture().await;
     let mut changed = f.dm.list_devices().unwrap();

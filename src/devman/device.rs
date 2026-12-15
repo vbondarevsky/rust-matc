@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 use std::io::ErrorKind;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Device {
     pub node_id: u64,
     pub address: String,
@@ -30,6 +31,7 @@ impl Device {
 pub(crate) struct DeviceRegistry {
     path: String,
     devices: Vec<Device>,
+    file_present: bool,
 }
 
 // NotFound also covers a missing parent directory or a dangling symlink.
@@ -43,21 +45,65 @@ fn missing_registry_file(path: &str) -> bool {
 
 impl DeviceRegistry {
     pub fn load(path: &str) -> Result<Self> {
-        let devices = match std::fs::read_to_string(path) {
-            Ok(data) => serde_json::from_str(&data).context("parsing devices.json")?,
-            Err(e) if e.kind() == ErrorKind::NotFound && missing_registry_file(path) => Vec::new(),
+        let (devices, file_present) = match std::fs::read_to_string(path) {
+            Ok(data) => (
+                serde_json::from_str(&data).context("parsing devices.json")?,
+                true,
+            ),
+            Err(e) if e.kind() == ErrorKind::NotFound && missing_registry_file(path) => {
+                (Vec::new(), false)
+            }
             Err(e) => return Err(e).with_context(|| format!("reading devices from {path}")),
         };
         Ok(Self {
             path: path.to_owned(),
             devices,
+            file_present,
         })
+    }
+
+    // Check under the manager's registry mutex, after any network I/O.
+    // This detects stale snapshots, not races with another process during save.
+    fn check_snapshot(&self) -> Result<()> {
+        let path = std::path::Path::new(&self.path);
+        if let Some(parent) = path.parent().filter(|p| !p.as_os_str().is_empty()) {
+            anyhow::ensure!(
+                parent.symlink_metadata()?.is_dir(),
+                "invalid registry directory"
+            );
+        }
+        // An absent registry is distinct from an existing empty array.
+        if !self.file_present {
+            return match path.symlink_metadata() {
+                Err(e) if e.kind() == ErrorKind::NotFound => Ok(()),
+                Err(e) => Err(e.into()),
+                Ok(_) => Err(std::io::Error::new(
+                    ErrorKind::AlreadyExists,
+                    "device registry appeared since load",
+                )
+                .into()),
+            };
+        }
+        let entry = path.symlink_metadata()?;
+        anyhow::ensure!(entry.is_file(), "not a regular device registry");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::MetadataExt;
+            anyhow::ensure!(entry.nlink() == 1, "shared device registry");
+        }
+        let disk = Self::load(&self.path)?;
+        anyhow::ensure!(
+            disk.file_present && disk.devices == self.devices,
+            "device registry changed since last load or save"
+        );
+        Ok(())
     }
 
     fn change(&mut self, edit: impl FnOnce(&mut Vec<Device>)) -> Result<()> {
         let mut candidate = self.devices.clone();
         edit(&mut candidate);
         let data = serde_json::to_vec_pretty(&candidate)?;
+        self.check_snapshot()?;
         let result = write_atomically(&self.path, &data)
             .with_context(|| format!("writing devices to {}", self.path));
 
@@ -68,6 +114,7 @@ impl DeviceRegistry {
         };
         if replaced {
             self.devices = candidate;
+            self.file_present = true;
         }
         result
     }
@@ -123,9 +170,6 @@ impl DeviceRegistry {
         self.update_device(node_id, |dev| dev.address = address.to_owned())
     }
 
-    /// Discovery awaits network I/O before taking the registry mutex. Check
-    /// the complete snapshot under that mutex just before publishing a route.
-    /// This detects stale state, not concurrent writers in another process.
     pub fn update_operational(
         &mut self,
         node_id: u64,
@@ -134,24 +178,6 @@ impl DeviceRegistry {
         sai_ms: Option<u32>,
         sat_ms: Option<u32>,
     ) -> Result<()> {
-        let path = std::path::Path::new(&self.path);
-        if let Some(parent) = path.parent().filter(|p| !p.as_os_str().is_empty()) {
-            anyhow::ensure!(
-                parent.symlink_metadata()?.is_dir(),
-                "invalid registry directory"
-            );
-        }
-        let entry = path.symlink_metadata()?;
-        anyhow::ensure!(entry.is_file(), "not a regular device registry");
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::MetadataExt;
-            anyhow::ensure!(entry.nlink() == 1, "shared device registry");
-        }
-        anyhow::ensure!(
-            Self::load(&self.path)?.devices == self.devices,
-            "device registry changed since last load or save"
-        );
         self.update_device(node_id, |dev| {
             dev.address = address.to_owned();
             dev.sii_ms = sii_ms;
@@ -242,6 +268,70 @@ mod tests {
             (None, None, None)
         );
         assert_eq!(std::fs::read(path).unwrap(), data);
+    }
+
+    #[test]
+    fn unknown_fields_reject_initial_load_without_rewriting() {
+        let path = test_path("reg_unknown_load");
+        let bytes = br#"[{"node_id":1,"name":"lamp","address":"[::1]:5540","future":{"v":2}}]"#;
+        std::fs::write(&path, bytes).unwrap();
+        let err = DeviceRegistry::load(&path)
+            .err()
+            .expect("unsupported field");
+        assert!(err.is::<serde_json::Error>());
+        assert_eq!(std::fs::read(path).unwrap(), bytes);
+    }
+
+    #[test]
+    fn unknown_peer_fields_block_every_registry_mutation() {
+        use crate::util::fileutil::OPEN_ATTEMPTS;
+
+        let path = test_path("reg_unknown_change");
+        let mut registry = saved_registry(&path);
+        registry.add(device(2, "peer")).unwrap();
+        let before = registry.list().to_vec();
+        let mut future = serde_json::to_value(&before).unwrap();
+        future[1]["future"] = serde_json::json!({"v": 2});
+        let bytes = serde_json::to_vec(&future).unwrap();
+        std::fs::write(&path, &bytes).unwrap();
+
+        OPEN_ATTEMPTS.set(0);
+        for result in [
+            registry.add(device(3, "new")),
+            registry.add(device(1, "replacement")),
+            registry.rename(1, "renamed"),
+            registry.update_address(1, "other"),
+            registry.update_operational(1, "other", Some(500), None, None),
+            registry.remove(1),
+        ] {
+            assert!(result.unwrap_err().is::<serde_json::Error>());
+        }
+        assert_eq!(OPEN_ATTEMPTS.get(), 0);
+        assert_eq!(registry.list(), before);
+        assert_eq!(std::fs::read(&path).unwrap(), bytes);
+    }
+
+    #[test]
+    fn registry_detects_external_creation_removal_and_known_field_changes() {
+        let path = test_path("reg_changed_snapshot");
+        let mut registry = DeviceRegistry::load(&path).unwrap();
+        std::fs::write(&path, b"[]").unwrap();
+        assert!(registry.add(device(1, "new")).is_err());
+        assert_eq!(std::fs::read(&path).unwrap(), b"[]");
+        let mut registry = DeviceRegistry::load(&path).unwrap();
+        registry.add(device(1, "new")).unwrap();
+        let saved = std::fs::read(&path).unwrap();
+        let external = serde_json::to_vec(&[device(1, "different")]).unwrap();
+        std::fs::write(&path, &external).unwrap();
+        assert!(registry.remove(1).is_err());
+        assert_eq!(std::fs::read(&path).unwrap(), external);
+        assert_eq!(registry.get(1).unwrap().name, "new");
+        std::fs::write(&path, saved).unwrap();
+        registry.remove(1).unwrap();
+        std::fs::remove_file(&path).unwrap();
+        assert!(registry.add(device(2, "other")).is_err());
+        assert!(!std::path::Path::new(&path).exists());
+        assert!(registry.list().is_empty());
     }
 
     #[test]
@@ -432,8 +522,26 @@ mod tests {
         check_change("rename", |r| r.rename(1, "after"), &[device(1, "after")]);
     }
 
+    #[cfg(unix)]
     #[test]
-    fn failed_rename_of_temporary_file_preserves_live_registry() {
+    fn first_save_tracks_visible_file_even_if_directory_sync_fails() {
+        use crate::util::fileutil::{SyncTarget, FAIL_SYNC};
+
+        let path = test_path("reg_first_sync");
+        let mut registry = DeviceRegistry::load(&path).unwrap();
+        FAIL_SYNC.set(Some(SyncTarget::File));
+        let err = registry.add(device(1, "failed")).unwrap_err();
+        assert!(!err.is::<DurabilityUnconfirmed>());
+        assert!(!std::path::Path::new(&path).exists());
+        FAIL_SYNC.set(Some(SyncTarget::Directory));
+        let err = registry.add(device(2, "visible")).unwrap_err();
+        assert!(err.is::<DurabilityUnconfirmed>());
+        registry.rename(2, "other").unwrap();
+        assert_registry(&path, &registry, &[device(2, "other")]);
+    }
+
+    #[test]
+    fn unexpected_directory_blocks_first_save_and_preserves_live_registry() {
         let path = test_path("reg_blocked");
         let mut registry = DeviceRegistry::load(&path).unwrap();
         std::fs::create_dir(&path).unwrap();

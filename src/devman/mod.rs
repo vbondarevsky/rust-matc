@@ -16,6 +16,11 @@
 //! - **Explicit discovery**: [`DeviceManager::discover_device`] finds the current address of a
 //!   commissioned device via operational mDNS and updates the registry
 //!
+//! Registry writes recheck the complete stored snapshot, including peer devices.
+//! Unknown device fields are rejected rather than silently discarded on save.
+//! Older records without MRP intervals remain supported. Use one writer per
+//! directory: this check is not a cross-process file lock.
+//!
 //! # First-time setup
 //! ```no_run
 //! # use matc::devman::{DeviceManager, ManagerConfig};
