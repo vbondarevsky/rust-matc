@@ -2,8 +2,8 @@ use anyhow::Result;
 use byteorder::{LittleEndian, WriteBytesExt};
 use p256::elliptic_curve::{
     scalar::FromUintUnchecked,
-    sec1::{FromEncodedPoint, ToEncodedPoint},
-    Curve, Field,
+    sec1::{FromSec1Point, ToSec1Point},
+    Curve, Generate,
 };
 use std::ops::Mul;
 
@@ -13,8 +13,8 @@ pub struct Context {
     w0: p256::Scalar,
     w1: p256::Scalar,
     x_random: p256::Scalar,
-    pub x: p256::EncodedPoint,
-    pub y: p256::EncodedPoint,
+    pub x: p256::Sec1Point,
+    pub y: p256::Sec1Point,
     pub ca: Option<Vec<u8>>,
     pub decrypt_key: Option<Vec<u8>>,
     pub encrypt_key: Option<Vec<u8>>,
@@ -28,23 +28,23 @@ pub struct Engine {
 impl Engine {
     pub(crate) fn p256_scalar_from_40_bytes(bytes: &[u8]) -> p256::Scalar {
         let int = crypto_bigint::U320::from_be_slice(bytes);
-        let modulo = int.rem(&crypto_bigint::NonZero::from_uint(
-            crypto_bigint::U320::from(&p256::NistP256::ORDER),
+        let modulo = int.rem(&crypto_bigint::NonZero::<crypto_bigint::U320>::new_unwrap(
+            p256::NistP256::ORDER.as_ref().resize(),
         ));
-        let u256 = crypto_bigint::U256::from(&modulo);
+        let u256 = modulo.resize();
         p256::Scalar::from_uint_unchecked(u256)
     }
 
-    fn encoded_point_to_affine(e: &p256::EncodedPoint) -> Result<p256::AffinePoint> {
-        let res = p256::AffinePoint::from_encoded_point(e).into_option();
+    fn encoded_point_to_affine(e: &p256::Sec1Point) -> Result<p256::AffinePoint> {
+        let res = p256::AffinePoint::from_sec1_point(e).into_option();
         if let Some(r) = res {
             Ok(r)
         } else {
             Err(anyhow::anyhow!("can't convert point to affine {:?}", e))
         }
     }
-    pub(crate) fn encoded_point_to_projective(e: &p256::EncodedPoint) -> Result<p256::ProjectivePoint> {
-        let res = p256::ProjectivePoint::from_encoded_point(e).into_option();
+    pub(crate) fn encoded_point_to_projective(e: &p256::Sec1Point) -> Result<p256::ProjectivePoint> {
+        let res = p256::ProjectivePoint::from_sec1_point(e).into_option();
         if let Some(r) = res {
             Ok(r)
         } else {
@@ -63,7 +63,7 @@ impl Engine {
         let l = p256::ProjectivePoint::GENERATOR.mul(w1);
         let mut out = Vec::new();
         out.extend_from_slice(w0.to_bytes().as_slice());
-        out.extend_from_slice(l.to_encoded_point(false).as_bytes());
+        out.extend_from_slice(l.to_sec1_point(false).as_bytes());
         out
     }
 
@@ -74,20 +74,20 @@ impl Engine {
         let w0_scalar = Self::p256_scalar_from_40_bytes(&kdf.as_slice()[..40]);
         let w1_scalar = Self::p256_scalar_from_40_bytes(&kdf[40..80]);
 
-        let x_random_scalar = p256::Scalar::random(rand::thread_rng());
+        let x_random_scalar = p256::Scalar::try_generate()?;
 
         let t_pp = p256::ProjectivePoint::GENERATOR.mul(x_random_scalar);
 
         let p = self.m.mul(&w0_scalar);
         let px2 = p.add(&t_pp);
 
-        let px2enc = px2.to_encoded_point(false);
+        let px2enc = px2.to_sec1_point(false);
         Ok(Context {
             w0: w0_scalar,
             w1: w1_scalar,
             x_random: x_random_scalar,
             x: px2enc,
-            y: p256::EncodedPoint::identity(),
+            y: p256::Sec1Point::identity(),
             ca: None,
             decrypt_key: None,
             encrypt_key: None,
@@ -113,12 +113,12 @@ impl Engine {
         Self::append_to_tt(&mut tt, &result)?;
         Self::append_to_tt(&mut tt, &[])?;
         Self::append_to_tt(&mut tt, &[])?;
-        Self::append_to_tt(&mut tt, self.m.to_encoded_point(false).as_bytes())?;
-        Self::append_to_tt(&mut tt, self.n.to_encoded_point(false).as_bytes())?;
+        Self::append_to_tt(&mut tt, self.m.to_sec1_point(false).as_bytes())?;
+        Self::append_to_tt(&mut tt, self.n.to_sec1_point(false).as_bytes())?;
         Self::append_to_tt(&mut tt, ctx.x.as_bytes())?;
         Self::append_to_tt(&mut tt, ctx.y.as_bytes())?;
-        Self::append_to_tt(&mut tt, z.to_encoded_point(false).as_bytes())?;
-        Self::append_to_tt(&mut tt, v.to_encoded_point(false).as_bytes())?;
+        Self::append_to_tt(&mut tt, z.to_sec1_point(false).as_bytes())?;
+        Self::append_to_tt(&mut tt, v.to_sec1_point(false).as_bytes())?;
         Self::append_to_tt(&mut tt, ctx.w0.to_bytes().as_slice())?;
 
         let result = cryptoutil::sha256(&tt);
@@ -143,12 +143,12 @@ impl Engine {
     pub fn new() -> Result<Self> {
         let mhex = "02886e2f97ace46e55ba9dd7242579f2993b64e16ef3dcab95afd497333d8fa12f";
         let mbin = hex::decode(mhex)?;
-        let m = p256::EncodedPoint::from_bytes(mbin)?;
+        let m = p256::Sec1Point::from_bytes(mbin)?;
         let m = Self::encoded_point_to_affine(&m)?;
 
         let nhex = "03d8bbd6c639c62937b04d997f38c3770719c629d7014d49a24b4f98baa1292b49";
         let nbin = hex::decode(nhex)?;
-        let n = p256::EncodedPoint::from_bytes(nbin)?;
+        let n = p256::Sec1Point::from_bytes(nbin)?;
         let n = Self::encoded_point_to_affine(&n)?;
         Ok(Self { m, n })
     }
@@ -158,8 +158,8 @@ pub struct Verifier {
     w0: p256::Scalar,
     l: p256::ProjectivePoint,
     y_random: p256::Scalar,
-    pub y: p256::EncodedPoint,
-    pub x: p256::EncodedPoint,
+    pub y: p256::Sec1Point,
+    pub x: p256::Sec1Point,
     pub decrypt_key: Option<Vec<u8>>,
     pub encrypt_key: Option<Vec<u8>>,
     pub attestation_challenge: Option<Vec<u8>>,
@@ -177,19 +177,19 @@ impl Verifier {
 
         let l = p256::ProjectivePoint::GENERATOR.mul(w1);
 
-        let y_random = p256::Scalar::random(rand::thread_rng());
+        let y_random = p256::Scalar::try_generate()?;
 
         let t_pp = p256::ProjectivePoint::GENERATOR.mul(y_random);
         let wn = engine.n.mul(&w0);
         let y_point = wn.add(&t_pp);
-        let y = y_point.to_encoded_point(false);
+        let y = y_point.to_sec1_point(false);
 
         Ok(Self {
             w0,
             l,
             y_random,
             y,
-            x: p256::EncodedPoint::identity(),
+            x: p256::Sec1Point::identity(),
             decrypt_key: None,
             encrypt_key: None,
             cb: None,
@@ -206,21 +206,21 @@ impl Verifier {
             crypto_bigint::U256::from_be_slice(&verifier_data[..32]),
         );
         let l_bytes = &verifier_data[32..];
-        let l_point = p256::EncodedPoint::from_bytes(l_bytes)?;
+        let l_point = p256::Sec1Point::from_bytes(l_bytes)?;
         let l = Engine::encoded_point_to_projective(&l_point)?;
 
-        let y_random = p256::Scalar::random(rand::thread_rng());
+        let y_random = p256::Scalar::try_generate()?;
         let t_pp = p256::ProjectivePoint::GENERATOR.mul(y_random);
         let wn = engine.n.mul(&w0);
         let y_point = wn.add(&t_pp);
-        let y = y_point.to_encoded_point(false);
+        let y = y_point.to_sec1_point(false);
 
         Ok(Self {
             w0,
             l,
             y_random,
             y,
-            x: p256::EncodedPoint::identity(),
+            x: p256::Sec1Point::identity(),
             decrypt_key: None,
             encrypt_key: None,
             cb: None,
@@ -242,12 +242,12 @@ impl Verifier {
         Engine::append_to_tt(&mut tt, &result)?;
         Engine::append_to_tt(&mut tt, &[])?;
         Engine::append_to_tt(&mut tt, &[])?;
-        Engine::append_to_tt(&mut tt, engine.m.to_encoded_point(false).as_bytes())?;
-        Engine::append_to_tt(&mut tt, engine.n.to_encoded_point(false).as_bytes())?;
+        Engine::append_to_tt(&mut tt, engine.m.to_sec1_point(false).as_bytes())?;
+        Engine::append_to_tt(&mut tt, engine.n.to_sec1_point(false).as_bytes())?;
         Engine::append_to_tt(&mut tt, self.x.as_bytes())?;
         Engine::append_to_tt(&mut tt, self.y.as_bytes())?;
-        Engine::append_to_tt(&mut tt, z.to_encoded_point(false).as_bytes())?;
-        Engine::append_to_tt(&mut tt, v.to_encoded_point(false).as_bytes())?;
+        Engine::append_to_tt(&mut tt, z.to_sec1_point(false).as_bytes())?;
+        Engine::append_to_tt(&mut tt, v.to_sec1_point(false).as_bytes())?;
         Engine::append_to_tt(&mut tt, self.w0.to_bytes().as_slice())?;
 
         let result = cryptoutil::sha256(&tt);
@@ -282,6 +282,19 @@ impl Verifier {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn test_connectedhomeip_passcode_verifier() {
+        // connectedhomeip CHIPDeviceConfig.h: w0 followed by uncompressed L.
+        let key = 20202021u32.to_le_bytes();
+        let verifier = Engine::create_passcode_verifier(&key, b"SPAKE2P Key Salt", 1000);
+        let expected = concat!(
+            "b96170aae803346884724fe9a3b287c30330c2a660375d17bb205a8cf1aecb35",
+            "0457f8ab79ee253ab6a8e46bb09e543ae422736de501e3db37d441fe344920d095",
+            "48e4c18240630c4ff4913c53513839b7c07fcc0627a1b8573a149fcd1fa466cf",
+        );
+        assert_eq!(hex::encode(verifier), expected);
+    }
 
     #[test]
     fn test_spake2p_prover_verifier_keys_match() -> Result<()> {

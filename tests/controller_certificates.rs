@@ -1,7 +1,7 @@
 //! Public conversion and local controller identity, using only ephemeral keys.
 use matc::cert_matter::{convert_x509_bytes_to_matter, validate_controller_certificates};
 use matc::cert_x509::encode_x509;
-use p256::SecretKey;
+use p256::{elliptic_curve::Generate, SecretKey};
 use x509_cert::{
     der::{asn1::OctetString, Decode, Encode},
     time::Time,
@@ -9,7 +9,7 @@ use x509_cert::{
 };
 
 fn secret() -> SecretKey {
-    SecretKey::random(&mut rand::thread_rng())
+    SecretKey::generate()
 }
 
 fn issue(ca: &SecretKey, key: &SecretKey, root: bool) -> Certificate {
@@ -143,7 +143,7 @@ fn resign(cert: &mut Certificate, ca: &SecretKey) {
 
     let tbs = cert.tbs_certificate.to_der().unwrap();
     let signer = ecdsa::SigningKey::from(ca);
-    let (sig, _) = signer.sign_recoverable(&tbs).unwrap();
+    let (sig, _) = signer.sign_recoverable(&tbs);
     signer.verifying_key().verify(&tbs, &sig).unwrap();
     cert.signature = x509_cert::der::asn1::BitString::from_bytes(sig.to_der().as_bytes()).unwrap();
 }

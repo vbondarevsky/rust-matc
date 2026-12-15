@@ -20,6 +20,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
 
 use anyhow::{Ok, Result};
+use p256::elliptic_curve::Generate;
 use tokio::net::UdpSocket;
 
 use crate::{messages, session, tlv};
@@ -88,7 +89,7 @@ impl Device {
         let socket = UdpSocket::bind(&config.listen_address).await?;
         let mut salt = vec![0u8; 32];
         rand::RngCore::fill_bytes(&mut rand::thread_rng(), &mut salt);
-        let operational_key = p256::SecretKey::random(&mut rand::thread_rng());
+        let operational_key = p256::SecretKey::try_generate()?;
         let mut device = Self {
             config,
             socket,

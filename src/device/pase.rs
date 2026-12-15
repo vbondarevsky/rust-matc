@@ -90,7 +90,7 @@ impl Device {
         let x_bytes = pake1_tlv
             .get_octet_string(&[1])
             .context("PAKE1: X point missing")?;
-        state.verifier.x = p256::EncodedPoint::from_bytes(x_bytes)?;
+        state.verifier.x = p256::Sec1Point::from_bytes(x_bytes)?;
 
         // Compute hash seed
         let mut hash_seed = "CHIP PAKE V1 Commissioning".as_bytes().to_vec();

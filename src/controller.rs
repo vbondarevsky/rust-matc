@@ -252,7 +252,7 @@ impl Controller {
         let mut retrctx = retransmit::RetrContext::new(connection.as_ref(), &session);
         retrctx.subscribe_exchange(exchange);
 
-        let mut ctx = sigma::SigmaContext::new(node_id);
+        let mut ctx = sigma::SigmaContext::new(node_id)?;
         let ca_pubkey = self.certmanager.get_ca_key()?.public_key().to_sec1_bytes();
         sigma::sigma1_resume(&self.fabric, &mut ctx, &ca_pubkey, &record)?;
         let s1 = messages::sigma1(exchange, &ctx.sigma1_payload)?;
@@ -1050,7 +1050,7 @@ pub(crate) async fn auth_spake(connection: &dyn ConnectionTrait, pin: u32) -> Re
         .tlv
         .get_octet_string(&[1])
         .context("pake2 pb tlv missing")?;
-    ctx.y = p256::EncodedPoint::from_bytes(pake2_pb)?;
+    ctx.y = p256::Sec1Point::from_bytes(pake2_pb)?;
 
     let pake2_cb = pake2
         .tlv
@@ -1104,7 +1104,7 @@ pub(crate) async fn auth_sigma(
     let session = session::Session::new();
     let mut retrctx = retransmit::RetrContext::new(connection, &session);
     retrctx.subscribe_exchange(exchange);
-    let mut ctx = sigma::SigmaContext::new(node_id);
+    let mut ctx = sigma::SigmaContext::new(node_id)?;
     let ca_pubkey = cm.get_ca_key()?.public_key().to_sec1_bytes();
     sigma::sigma1(fabric, &mut ctx, &ca_pubkey)?;
     let s1 = messages::sigma1(exchange, &ctx.sigma1_payload)?;
