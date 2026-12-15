@@ -3,6 +3,7 @@
 use std::sync::Arc;
 
 use anyhow::{Context, Result};
+use p256::elliptic_curve::Generate;
 use serde::{Deserialize, Serialize};
 
 use crate::{cert_x509, util::cryptoutil};
@@ -115,7 +116,7 @@ impl FileCertManager {
     pub fn bootstrap(&self) -> Result<()> {
         std::fs::create_dir(&self.path)?;
 
-        let secret_key = p256::SecretKey::random(&mut rand::thread_rng());
+        let secret_key = p256::SecretKey::try_generate()?;
         let data = cryptoutil::secret_key_to_rfc5915(&secret_key)?;
         let pem = pem::Pem::new("EC PRIVATE KEY", data);
         std::fs::write(self.ca_key_fname(), pem::encode(&pem).as_bytes())?;
@@ -145,7 +146,7 @@ impl FileCertManager {
     /// This can be used as credentials for admin(and any additional) user controlling devices.
     pub fn create_user(&self, id: u64) -> Result<()> {
         let ca_private = self.get_ca_key()?;
-        let secret_key = p256::SecretKey::random(&mut rand::thread_rng());
+        let secret_key = p256::SecretKey::try_generate()?;
         let data = cryptoutil::secret_key_to_rfc5915(&secret_key)?;
         let pem = pem::Pem::new("EC PRIVATE KEY", data);
         std::fs::write(self.user_key_fname(id), pem::encode(&pem).as_bytes())?;

@@ -43,7 +43,7 @@ impl Device {
                 .unwrap(),
         );
 
-        let sig = dac_key.sign_recoverable(&data_to_sign_nocsr_tbs)?.0;
+        let sig = dac_key.sign_recoverable(&data_to_sign_nocsr_tbs).0;
 
         tlv_buf.write_octetstring(1, &sig.to_bytes())?;
 
@@ -108,7 +108,7 @@ impl Device {
         let cri_data = enc.encode();
 
         // Now sign the CertificationRequestInfo
-        let (sig, _) = signing_key.sign_recoverable(&cri_data)?;
+        let (sig, _) = signing_key.sign_recoverable(&cri_data);
         let sig_bytes = sig.to_der();
 
         // Re-build with signature
@@ -485,7 +485,7 @@ impl Device {
                 .as_ref()
                 .unwrap(),
         );
-        let sig = dac_key.sign_recoverable(&tbs)?.0;
+        let sig = dac_key.sign_recoverable(&tbs).0;
 
         let mut resp_fields = tlv::TlvBuffer::new();
         resp_fields.write_octetstring(0, &attestation_elements.data)?;

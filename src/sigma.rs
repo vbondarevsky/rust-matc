@@ -4,6 +4,7 @@ use crate::{fabric, tlv, util::cryptoutil};
 use anyhow::Result;
 use byteorder::{LittleEndian, WriteBytesExt};
 use ccm::{aead::Aead, KeyInit};
+use p256::elliptic_curve::Generate;
 
 pub struct SigmaContext {
     pub sigma1_payload: Vec<u8>,
@@ -34,7 +35,7 @@ impl SigmaContext {
             sigma2_payload: Vec::new(),
             sigma3_payload: Vec::new(),
             session_id: rand::random(),
-            eph_key: p256::ecdh::EphemeralSecret::random(&mut rand::thread_rng()),
+            eph_key: p256::ecdh::EphemeralSecret::generate(),
             node_id,
             responder_public: Vec::new(),
             responder_session: 0,
@@ -325,7 +326,7 @@ pub fn sigma3(
         tlv.write_octetstring(3, &ctx.eph_key.public_key().to_sec1_bytes())?;
         tlv.write_octetstring(4, &ctx.responder_public)?;
         tlv.write_struct_end()?;
-        let sig = ctrl_key.sign_recoverable(&tlv.data)?.0;
+        let sig = ctrl_key.sign_recoverable(&tlv.data).0;
         sig.to_bytes()
     };
     let mut tlv_tbe = tlv::TlvBuffer::new();
@@ -427,7 +428,7 @@ pub fn sigma2_respond(
 
     let initiator_pub = p256::PublicKey::from_sec1_bytes(initiator_eph_pubkey)?;
 
-    let responder_eph_secret = p256::ecdh::EphemeralSecret::random(&mut rand::thread_rng());
+    let responder_eph_secret = p256::ecdh::EphemeralSecret::try_generate()?;
     let responder_eph_pubkey = responder_eph_secret.public_key().to_sec1_bytes().to_vec();
     let shared = responder_eph_secret.diffie_hellman(&initiator_pub);
 
@@ -444,7 +445,7 @@ pub fn sigma2_respond(
         tlv_tbs.write_octetstring(3, &responder_eph_pubkey)?;
         tlv_tbs.write_octetstring(4, initiator_eph_pubkey)?;
         tlv_tbs.write_struct_end()?;
-        let sig = signing_key.sign_recoverable(&tlv_tbs.data)?.0;
+        let sig = signing_key.sign_recoverable(&tlv_tbs.data).0;
         sig.to_bytes()
     };
 
@@ -590,7 +591,7 @@ mod tests {
         const CTRL_NODE_ID: u64 = 100;
 
         // Setup CA keypair and fabric
-        let ca_secret_key = p256::SecretKey::random(&mut rand::thread_rng());
+        let ca_secret_key = p256::SecretKey::try_generate()?;
         let ca_public_key = ca_secret_key.public_key().to_sec1_bytes();
         let test_ipk = [0u8; 16];
         let fabric = fabric::Fabric::new(FABRIC_ID, CA_NODE_ID, &ca_public_key, &test_ipk);
@@ -611,7 +612,7 @@ mod tests {
         assert_eq!(initiator_eph_pubkey.len(), 65, "ephemeral public key should be 65 bytes (uncompressed SEC1)");
 
         // Step 2: Simulate responder (device side)
-        let node_ephemeral_secret = p256::ecdh::EphemeralSecret::random(&mut rand::thread_rng());
+        let node_ephemeral_secret = p256::ecdh::EphemeralSecret::try_generate()?;
         let node_ephemeral_pubkey = node_ephemeral_secret.public_key().to_sec1_bytes();
         let responder_shared = node_ephemeral_secret.diffie_hellman(&p256::PublicKey::from_sec1_bytes(initiator_eph_pubkey)?);
         ctx.responder_public = node_ephemeral_pubkey.to_vec();
@@ -626,7 +627,7 @@ mod tests {
         ctx.sigma2_payload = sigma2_tlv.data;
 
         // Step 4: Create controller keypair and certificate
-        let ctrl_secret_key = p256::SecretKey::random(&mut rand::thread_rng());
+        let ctrl_secret_key = p256::SecretKey::try_generate()?;
         let ctrl_public_key = ctrl_secret_key.public_key().to_sec1_bytes();
         let ctrl_x509 = cert_x509::encode_x509(
             &ctrl_public_key,
@@ -728,11 +729,11 @@ mod tests {
         const FABRIC_ID: u64 = 1234;
         const NODE_ID: u64 = 1111;
 
-        let ca_secret = p256::SecretKey::random(&mut rand::thread_rng());
+        let ca_secret = p256::SecretKey::try_generate()?;
         let ca_public = ca_secret.public_key().to_sec1_bytes();
         let fabric = fabric::Fabric::new(FABRIC_ID, CA_NODE_ID, &ca_public, &[0u8; 16]);
 
-        let device_secret = p256::SecretKey::random(&mut rand::thread_rng());
+        let device_secret = p256::SecretKey::try_generate()?;
         let device_public = device_secret.public_key().to_sec1_bytes();
         let device_x509 = cert_x509::encode_x509(
             &device_public,
@@ -787,14 +788,14 @@ mod tests {
         const FABRIC_ID: u64 = 1234;
         const NODE_ID: u64 = 1111;
 
-        let ca_secret = p256::SecretKey::random(&mut rand::thread_rng());
+        let ca_secret = p256::SecretKey::try_generate()?;
         let ca_public = ca_secret.public_key().to_sec1_bytes();
         let fabric = fabric::Fabric::new(FABRIC_ID, CA_NODE_ID, &ca_public, &[0u8; 16]);
 
         // attacker knows the IPK but holds a cert from a different CA with the same identity
-        let rogue_ca_secret = p256::SecretKey::random(&mut rand::thread_rng());
+        let rogue_ca_secret = p256::SecretKey::try_generate()?;
         let rogue_ca_public = rogue_ca_secret.public_key().to_sec1_bytes();
-        let rogue_secret = p256::SecretKey::random(&mut rand::thread_rng());
+        let rogue_secret = p256::SecretKey::try_generate()?;
         let rogue_public = rogue_secret.public_key().to_sec1_bytes();
         let rogue_x509 = cert_x509::encode_x509(
             &rogue_public,
@@ -833,7 +834,7 @@ mod tests {
 
     #[test]
     fn test_sigma1_resume_structure() -> Result<()> {
-        let ca_secret_key = p256::SecretKey::random(&mut rand::thread_rng());
+        let ca_secret_key = p256::SecretKey::try_generate()?;
         let ca_public_key = ca_secret_key.public_key().to_sec1_bytes();
         let fabric = fabric::Fabric::new(1234, 5678, &ca_public_key, &[0u8; 16]);
 

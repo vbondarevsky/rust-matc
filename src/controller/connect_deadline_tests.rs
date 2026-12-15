@@ -3,6 +3,7 @@ use super::*;
 use crate::connection_budget::{ConnectBusy, ConnectDeadline, ConnectStage};
 use crate::messages::{ProtocolMessageHeader, SecureChannelGeneralCode, SecureChannelProtocolCode};
 use crate::{im, tlv, util};
+use p256::elliptic_curve::Generate;
 use std::collections::VecDeque;
 use tokio::time::Instant;
 
@@ -140,9 +141,7 @@ impl ConnectionTrait for Responder {
 }
 
 async fn controller(resume: bool) -> Arc<Controller> {
-    let cm: Arc<dyn certmanager::CertManager> = Arc::new(Certificates(p256::SecretKey::random(
-        &mut rand::thread_rng(),
-    )));
+    let cm: Arc<dyn certmanager::CertManager> = Arc::new(Certificates(p256::SecretKey::generate()));
     let transport = transport::Transport::new("127.0.0.1:0").await.unwrap();
     let controller = Controller::new(&cm, &transport, 1).unwrap();
     if resume {

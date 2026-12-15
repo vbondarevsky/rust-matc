@@ -1050,7 +1050,7 @@ pub(crate) async fn auth_spake(connection: &dyn ConnectionTrait, pin: u32) -> Re
         .tlv
         .get_octet_string(&[1])
         .context("pake2 pb tlv missing")?;
-    ctx.y = p256::EncodedPoint::from_bytes(pake2_pb)?;
+    ctx.y = p256::Sec1Point::from_bytes(pake2_pb)?;
 
     let pake2_cb = pake2
         .tlv

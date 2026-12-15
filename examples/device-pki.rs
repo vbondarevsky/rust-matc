@@ -4,6 +4,7 @@ use matc::util::asn1;
 use matc::util::cryptoutil::{
     read_data_from_pem, read_private_key_from_pem, secret_key_to_rfc5915, sha1_enc, write_pem,
 };
+use p256::elliptic_curve::Generate;
 use std::time::{Duration, SystemTime};
 use x509_cert::der::{Decode, Encode};
 
@@ -259,7 +260,7 @@ fn encode_tbs(
 /// Sign TBS bytes and assemble the complete DER Certificate.
 fn encode_cert(tbs: &[u8], ca_private: &p256::SecretKey) -> Result<Vec<u8>> {
     let signing_key = ecdsa::SigningKey::from(ca_private);
-    let (sig, _) = signing_key.sign_recoverable(tbs)?;
+    let (sig, _) = signing_key.sign_recoverable(tbs);
     let sig_der = sig.to_der();
 
     let mut enc = asn1::Encoder::new();
@@ -282,7 +283,7 @@ fn create_ca(
     out_key: &str,
     validity_years: u32,
 ) -> Result<()> {
-    let key = p256::SecretKey::random(&mut rand::thread_rng());
+    let key = p256::SecretKey::try_generate()?;
     let pubkey = key.public_key().to_sec1_bytes().to_vec();
 
     let serial: u64 = rand::random();
@@ -311,7 +312,7 @@ fn create_pai(
     out_key: &str,
     validity_years: u32,
 ) -> Result<()> {
-    let key = p256::SecretKey::random(&mut rand::thread_rng());
+    let key = p256::SecretKey::try_generate()?;
     let pubkey = key.public_key().to_sec1_bytes().to_vec();
 
     let ca_private = read_private_key_from_pem(ca_key)?;
@@ -358,7 +359,7 @@ fn create_dac(
     out_key: &str,
     validity_years: u32,
 ) -> Result<()> {
-    let key = p256::SecretKey::random(&mut rand::thread_rng());
+    let key = p256::SecretKey::try_generate()?;
     let pubkey = key.public_key().to_sec1_bytes().to_vec();
 
     let ca_private = read_private_key_from_pem(ca_key)?;

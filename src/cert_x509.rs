@@ -334,7 +334,7 @@ pub fn encode_x509(
     let to_sign = encoder.clone();
     let to_sign_bytes = &to_sign.encode()[4..];
     let key = ecdsa::SigningKey::from(ca_private);
-    let signed = key.sign_recoverable(to_sign_bytes)?.0;
+    let signed = key.sign_recoverable(to_sign_bytes).0;
 
     encoder.start_seq(0x30)?; //alg
     encoder.write_oid(OID_SIG_ECDSA_WITH_SHA256)?;
@@ -352,6 +352,7 @@ pub fn encode_x509(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use p256::elliptic_curve::Generate;
 
     fn der_element(der: &[u8]) -> &[u8] {
         match der[1] {
@@ -364,10 +365,10 @@ mod tests {
 
     #[test]
     fn test_matter_cert_to_x509_tbs_roundtrip() -> Result<()> {
-        let ca_secret = p256::SecretKey::random(&mut rand::thread_rng());
+        let ca_secret = p256::SecretKey::try_generate()?;
         let ca_public = ca_secret.public_key().to_sec1_bytes();
         for is_ca in [false, true] {
-            let node_secret = p256::SecretKey::random(&mut rand::thread_rng());
+            let node_secret = p256::SecretKey::try_generate()?;
             let node_public = node_secret.public_key().to_sec1_bytes();
             let x509 = encode_x509(&node_public, 1111, 1234, 5678, &ca_secret, is_ca)?;
             let matter = crate::cert_matter::convert_x509_bytes_to_matter(&x509, &ca_public)?;
