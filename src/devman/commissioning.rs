@@ -8,6 +8,7 @@ pub(crate) async fn commission_discovered<C, F: Future<Output = Result<C>>>(
     mut device: Device,
     addresses: impl IntoIterator<Item = String>,
     discriminator: u16,
+    preflight: impl Fn() -> Result<()>,
     mut commission: impl FnMut(String, crate::mrp::MrpParameters) -> F,
     register: impl FnOnce(Device) -> Result<()>,
 ) -> Result<C> {
@@ -16,6 +17,9 @@ pub(crate) async fn commission_discovered<C, F: Future<Output = Result<C>>>(
         format!("discovered device with discriminator {discriminator} but no IPs returned")
     })?;
     let connection = loop {
+        // Discovery and earlier attempts may have awaited I/O. A local
+        // preflight error must not be retried as a controller error.
+        preflight()?;
         match commission(device.address.clone(), device.mrp_params()).await {
             Ok(connection) => break connection,
             Err(error) => {
@@ -61,6 +65,7 @@ mod tests {
             device(),
             [],
             1,
+            || panic!("unexpected preflight"),
             |_, _| async { panic!("unexpected network attempt") },
             |_| panic!("unexpected registration"),
         )
@@ -85,6 +90,7 @@ mod tests {
                 device(),
                 addresses(),
                 1,
+                || Ok(()),
                 |address, mrp| {
                     attempts += 1;
                     assert_eq!(address, addresses()[attempts - 1]);
@@ -127,6 +133,7 @@ mod tests {
             ("directory", Some(SyncTarget::Directory), true),
             ("file", Some(SyncTarget::File), false),
             ("conflict", None, false),
+            ("changed", None, false),
         ] {
             let path = dir.join(case);
             let path = path.to_str().unwrap();
@@ -134,7 +141,7 @@ mod tests {
             registry
                 .add(Device {
                     node_id: 2,
-                    name: if fault.is_none() { "test" } else { "other" }.into(),
+                    name: if case == "conflict" { "test" } else { "other" }.into(),
                     ..Device::default()
                 })
                 .unwrap();
@@ -145,11 +152,15 @@ mod tests {
                 device(),
                 addresses(),
                 1,
+                || Ok(()),
                 |_, _| {
                     attempts += 1;
                     let number = attempts;
                     async move {
                         anyhow::ensure!(number == 1, "unexpected second attempt");
+                        if case == "changed" {
+                            fs::write(path, b"[]")?;
+                        }
                         Ok(())
                     }
                 },
@@ -165,7 +176,14 @@ mod tests {
             assert_eq!((attempts, registrations), (1, 1), "{case}");
             assert_eq!(err.is::<DurabilityUnconfirmed>(), replaced);
             assert_eq!(err.is::<io::Error>(), fault.is_some());
-            if fault.is_none() {
+            if case == "changed" {
+                assert!(err.to_string().contains("changed since last load"));
+                assert_eq!(fs::read(path).unwrap(), b"[]");
+                assert!(registry.get(1).is_none());
+                assert!(registry.get(2).is_some());
+                continue;
+            }
+            if case == "conflict" {
                 assert!(err.to_string().contains("already in use"));
             }
             let reopened = DeviceRegistry::load(path).unwrap();

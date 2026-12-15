@@ -62,7 +62,7 @@ impl DeviceRegistry {
         })
     }
 
-    // Check under the manager's registry mutex, after any network I/O.
+    // Check under the manager's registry mutex, including immediately before save.
     // This detects stale snapshots, not races with another process during save.
     fn check_snapshot(&self) -> Result<()> {
         let path = std::path::Path::new(&self.path);
@@ -137,6 +137,11 @@ impl DeviceRegistry {
             );
         }
         Ok(())
+    }
+
+    pub(super) fn check_registration(&self, node_id: u64, name: &str) -> Result<()> {
+        self.check_name(node_id, name)?;
+        self.check_snapshot()
     }
 
     pub fn add(&mut self, device: Device) -> Result<()> {
