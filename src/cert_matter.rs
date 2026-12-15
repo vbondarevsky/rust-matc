@@ -1,10 +1,16 @@
 //! Handling of certificates in Matter format
 
-use anyhow::{Context, Result};
+use anyhow::{ensure, Context, Result};
+use const_oid::db::rfc5912::{ECDSA_WITH_SHA_256, ID_EC_PUBLIC_KEY, SECP_256_R_1};
+use ecdsa::signature::Verifier;
 use p256::NistP256;
 use x509_cert::{
-    certificate::CertificateInner,
-    der::{Decode, DecodePem},
+    der::{AnyRef, Decode, DecodePem, Reader, SliceReader},
+    ext::pkix::{
+        AuthorityKeyIdentifier, BasicConstraints, ExtendedKeyUsage, KeyUsage, SubjectKeyIdentifier,
+    },
+    time::Time,
+    Certificate,
 };
 
 use crate::{
@@ -34,20 +40,6 @@ fn dn_to_matter(dn: &x509_cert::name::RdnSequence, tlv: &mut TlvBuffer) -> Resul
     Ok(())
 }
 
-fn extract_extension(cert: &x509_cert::TbsCertificate, oid: &str) -> Result<Vec<u8>> {
-    let extensions = cert
-        .extensions
-        .as_ref()
-        .context("can't get cert extensions")?;
-    for extension in extensions {
-        if extension.extn_id == const_oid::ObjectIdentifier::new_unwrap(oid) {
-            let v = extension.extn_value.as_bytes().to_vec();
-            return Ok(v);
-        }
-    }
-    Err(anyhow::anyhow!(format!("can't find extension {:?}", oid)))
-}
-
 pub fn get_subject_node_id_from_x509(fname: &str) -> Result<u64> {
     let cert_file = std::fs::read_to_string(fname)?;
     let cert = x509_cert::Certificate::from_pem(cert_file)?;
@@ -71,11 +63,100 @@ pub fn convert_x509_to_matter(fname: &str, ca_pubkey: &[u8]) -> Result<Vec<u8>> 
 /// Convert certificate from X509/DER array of bytes to matter format
 /// x509 certificate must be compatible with matter
 pub fn convert_x509_bytes_to_matter(bytes: &[u8], ca_pubkey: &[u8]) -> Result<Vec<u8>> {
-    let x509 = x509_cert::Certificate::from_der(bytes)?;
-    convert_x509_to_matter_int(&x509, ca_pubkey)
+    let cert = Certificate::from_der(bytes)?;
+    convert_x509_to_matter_int(&cert, ca_pubkey, &signature(&cert)?)
 }
 
-fn convert_x509_to_matter_int(cert: &CertificateInner, ca_pubkey: &[u8]) -> Result<Vec<u8>> {
+/// Validate a local FileCertManager root and its directly issued controller NOC.
+///
+/// Checks both signatures against the root and converts both certificates to
+/// Matter. The caller must independently bind the root, keys and subject IDs to
+/// its stored identity. This is not peer authentication or a validity clock.
+pub fn validate_controller_certificates(ca_der: &[u8], noc_der: &[u8]) -> Result<()> {
+    let ca = Certificate::from_der(ca_der)?;
+    let noc = Certificate::from_der(noc_der)?;
+    let public = subject_key(&ca)?;
+    let verifier = ecdsa::VerifyingKey::from(p256::PublicKey::from_sec1_bytes(public)?);
+    for (cert, bytes, root) in [(&ca, ca_der, true), (&noc, noc_der, false)] {
+        ensure!(
+            cert.tbs_certificate.issuer == ca.tbs_certificate.subject
+                && constraints(cert)?.ca == root,
+            "unexpected local certificate issuer or role"
+        );
+        // Verify the exact DER TBSCertificate that was signed, not a
+        // reconstruction from the subset of fields represented in Matter.
+        let outer = AnyRef::from_der(bytes)?;
+        let tbs = SliceReader::new(outer.value())?.tlv_bytes()?;
+        let sig = signature(cert)?;
+        verifier
+            .verify(tbs, &sig)
+            .context("invalid local certificate signature")?;
+        convert_x509_to_matter_int(cert, public, &sig)?;
+    }
+    Ok(())
+}
+
+fn signature(cert: &Certificate) -> Result<ecdsa::Signature<NistP256>> {
+    ensure!(
+        cert.signature_algorithm == cert.tbs_certificate.signature
+            && cert.signature_algorithm.oid == ECDSA_WITH_SHA_256
+            && cert.signature_algorithm.parameters.is_none(),
+        "expected ECDSA with SHA-256"
+    );
+    let bytes = cert
+        .signature
+        .as_bytes()
+        .context("invalid signature bit string")?;
+    Ok(ecdsa::Signature::from_der(bytes)?)
+}
+
+fn subject_key(cert: &Certificate) -> Result<&[u8]> {
+    let spki = &cert.tbs_certificate.subject_public_key_info;
+    ensure!(
+        spki.algorithm.oid == ID_EC_PUBLIC_KEY
+            && spki
+                .algorithm
+                .parameters
+                .as_ref()
+                .context("missing curve")?
+                .decode_as::<const_oid::ObjectIdentifier>()?
+                == SECP_256_R_1,
+        "expected an EC P-256 subject public key"
+    );
+    let key = spki
+        .subject_public_key
+        .as_bytes()
+        .context("invalid public key bit string")?;
+    ensure!(
+        key.len() == 65 && key.first() == Some(&4),
+        "expected an uncompressed P-256 key"
+    );
+    p256::PublicKey::from_sec1_bytes(key)?;
+    Ok(key)
+}
+
+fn constraints(cert: &Certificate) -> Result<BasicConstraints> {
+    let (_, basic) = cert
+        .tbs_certificate
+        .get::<BasicConstraints>()?
+        .context("missing BasicConstraints")?;
+    Ok(basic)
+}
+
+fn matter_seconds(time: Time) -> Result<u32> {
+    let seconds = time
+        .to_unix_duration()
+        .as_secs()
+        .checked_sub(946_684_800)
+        .context("certificate date before Matter epoch")?;
+    u32::try_from(seconds).context("certificate date outside Matter range")
+}
+
+fn convert_x509_to_matter_int(
+    cert: &Certificate,
+    ca_pubkey: &[u8],
+    sig: &ecdsa::Signature<NistP256>,
+) -> Result<Vec<u8>> {
     let mut enc = tlv::TlvBuffer::new();
     enc.write_anon_struct()?;
     enc.write_octetstring(1, cert.tbs_certificate.serial_number.as_bytes())?;
@@ -85,16 +166,20 @@ fn convert_x509_to_matter_int(cert: &CertificateInner, ca_pubkey: &[u8]) -> Resu
     dn_to_matter(&cert.tbs_certificate.issuer, &mut enc)?;
     enc.write_struct_end()?;
 
-    let not_before = cert.tbs_certificate.validity.not_before;
-    enc.write_uint32(
-        4,
-        (not_before.to_unix_duration().as_secs() - 946684800) as u32,
-    )?;
-    let not_after = cert.tbs_certificate.validity.not_after;
-    enc.write_uint32(
-        5,
-        (not_after.to_unix_duration().as_secs() - 946684800) as u32,
-    )?;
+    let validity = &cert.tbs_certificate.validity;
+    enc.write_uint32(4, matter_seconds(validity.not_before)?)?;
+    // Matter reserves NotAfter = 0 for an unbounded expiration date.
+    let expiry = if validity.not_after == Time::INFINITY {
+        0
+    } else {
+        let seconds = matter_seconds(validity.not_after)?;
+        ensure!(
+            seconds != 0,
+            "ambiguous certificate expiration at Matter epoch"
+        );
+        seconds
+    };
+    enc.write_uint32(5, expiry)?;
 
     enc.write_list(6)?; // subject
     dn_to_matter(&cert.tbs_certificate.subject, &mut enc)?;
@@ -103,42 +188,27 @@ fn convert_x509_to_matter_int(cert: &CertificateInner, ca_pubkey: &[u8]) -> Resu
     enc.write_uint8(7, 1)?;
     enc.write_uint8(8, 1)?;
 
-    let subject_public_key = cert
-        .tbs_certificate
-        .subject_public_key_info
-        .subject_public_key
-        .as_bytes()
-        .context("can't extract subject public key")?;
+    let tbs = &cert.tbs_certificate;
+    enc.write_octetstring(9, subject_key(cert)?)?;
 
-    enc.write_octetstring(9, subject_public_key)?;
-
+    // TbsCertificate::get decodes the inner DER and rejects duplicate OIDs.
     enc.write_list(10)?;
     enc.write_struct(1)?;
-    let is_ca = {
-        let basicc = extract_extension(
-            &cert.tbs_certificate,
-            crate::cert_x509::OID_CE_BASIC_CONSTRAINTS,
-        );
-        if let Ok(v) = basicc {
-            v[v.len() - 1] == 0xff
-        } else {
-            false
-        }
-    };
-    enc.write_bool(1, is_ca)?;
+    let basic = constraints(cert)?;
+    enc.write_bool(1, basic.ca)?;
+    if let Some(limit) = basic.path_len_constraint {
+        ensure!(basic.ca, "unexpected path length on a non-CA certificate");
+        enc.write_uint8(2, limit)?;
+    }
     enc.write_struct_end()?;
-    let kus = extract_extension(&cert.tbs_certificate, crate::cert_x509::OID_CE_KEY_USAGE)?;
-    let kus = x509_cert::ext::pkix::KeyUsage::from_der(&kus)?;
 
-    enc.write_uint8(2, kus.0.bits() as u8)?;
-    ///////// ext key usage
-    let extu = extract_extension(
-        &cert.tbs_certificate,
-        crate::cert_x509::OID_CE_EXT_KEU_USAGE,
-    );
-    if extu.is_ok() {
-        enc.write_array(0x3)?;
-        let extu = x509_cert::ext::pkix::ExtendedKeyUsage::from_der(&extu?)?;
+    let (_, usage) = tbs.get::<KeyUsage>()?.context("missing KeyUsage")?;
+    enc.write_uint8(
+        2,
+        u8::try_from(usage.0.bits()).context("unsupported KeyUsage")?,
+    )?;
+    if let Some((_, extu)) = tbs.get::<ExtendedKeyUsage>()? {
+        enc.write_array(3)?;
         for u in extu.0 {
             match u.to_string().as_str() {
                 "1.3.6.1.5.5.7.3.1" => {
@@ -158,25 +228,25 @@ fn convert_x509_to_matter_int(cert: &CertificateInner, ca_pubkey: &[u8]) -> Resu
         enc.write_struct_end()?;
     }
 
-    // do-sha1
-    let cakey_sha1 = cryptoutil::sha1_enc(ca_pubkey);
+    let (_, ski) = tbs
+        .get::<SubjectKeyIdentifier>()?
+        .context("missing SubjectKeyIdentifier")?;
+    let ski = ski.0.as_bytes();
+    ensure!(ski.len() == 20, "invalid SubjectKeyIdentifier length");
+    enc.write_octetstring(4, ski)?;
 
-    enc.write_octetstring(
-        4,
-        &extract_extension(
-            &cert.tbs_certificate,
-            crate::cert_x509::OID_CE_SUBJECT_KEY_IDENTIFIER,
-        )?[2..],
-    )?;
-    enc.write_octetstring(5, &cakey_sha1)?;
+    let issuer_id = cryptoutil::sha1_enc(ca_pubkey);
+    if let Some((_, aki)) = tbs.get::<AuthorityKeyIdentifier>()? {
+        let id = aki
+            .key_identifier
+            .context("missing authority key identifier")?;
+        ensure!(
+            id.as_bytes() == issuer_id,
+            "unexpected authority key identifier"
+        );
+    }
+    enc.write_octetstring(5, &issuer_id)?;
     enc.write_struct_end()?;
-
-    let sig = cert
-        .signature
-        .as_bytes()
-        .context("can't get signature from x509")?;
-
-    let sig = ecdsa::Signature::<NistP256>::from_der(sig)?;
 
     enc.write_octetstring(11, sig.to_bytes().as_slice())?;
 
