@@ -135,10 +135,11 @@ pub struct Membership {
 
 /// Encode JoinGroup command (0x00)
 pub fn encode_join_group(group_id: u16, endpoints: Vec<u16>, key_set_id: u16, key: Option<Vec<u8>>, use_auxiliary_acl: Option<bool>, replace_endpoints: Option<bool>, mcast_addr_policy: Option<MulticastAddrPolicy>) -> anyhow::Result<Vec<u8>> {
-    let mut tlv_fields: Vec<tlv::TlvItemEnc> = Vec::new();
-    tlv_fields.push((0, tlv::TlvItemValueEnc::UInt16(group_id)).into());
-    tlv_fields.push((1, tlv::TlvItemValueEnc::StructAnon(endpoints.into_iter().map(|v| (0, tlv::TlvItemValueEnc::UInt16(v)).into()).collect())).into());
-    tlv_fields.push((2, tlv::TlvItemValueEnc::UInt16(key_set_id)).into());
+    let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
+        (0, tlv::TlvItemValueEnc::UInt16(group_id)).into(),
+        (1, tlv::TlvItemValueEnc::StructAnon(endpoints.into_iter().map(|v| (0, tlv::TlvItemValueEnc::UInt16(v)).into()).collect())).into(),
+        (2, tlv::TlvItemValueEnc::UInt16(key_set_id)).into(),
+    ];
     if let Some(x) = key { tlv_fields.push((3, tlv::TlvItemValueEnc::OctetString(x)).into()); }
     if let Some(x) = use_auxiliary_acl { tlv_fields.push((4, tlv::TlvItemValueEnc::Bool(x)).into()); }
     if let Some(x) = replace_endpoints { tlv_fields.push((5, tlv::TlvItemValueEnc::Bool(x)).into()); }
@@ -152,8 +153,9 @@ pub fn encode_join_group(group_id: u16, endpoints: Vec<u16>, key_set_id: u16, ke
 
 /// Encode LeaveGroup command (0x01)
 pub fn encode_leave_group(group_id: u16, endpoints: Option<Vec<u16>>) -> anyhow::Result<Vec<u8>> {
-    let mut tlv_fields: Vec<tlv::TlvItemEnc> = Vec::new();
-    tlv_fields.push((0, tlv::TlvItemValueEnc::UInt16(group_id)).into());
+    let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
+        (0, tlv::TlvItemValueEnc::UInt16(group_id)).into(),
+    ];
     if let Some(endpoints) = endpoints {
         tlv_fields.push((1, tlv::TlvItemValueEnc::StructAnon(endpoints.into_iter().map(|v| (0, tlv::TlvItemValueEnc::UInt16(v)).into()).collect())).into());
     }
@@ -166,9 +168,10 @@ pub fn encode_leave_group(group_id: u16, endpoints: Option<Vec<u16>>) -> anyhow:
 
 /// Encode UpdateGroupKey command (0x03)
 pub fn encode_update_group_key(group_id: u16, key_set_id: u16, key: Option<Vec<u8>>) -> anyhow::Result<Vec<u8>> {
-    let mut tlv_fields: Vec<tlv::TlvItemEnc> = Vec::new();
-    tlv_fields.push((0, tlv::TlvItemValueEnc::UInt16(group_id)).into());
-    tlv_fields.push((1, tlv::TlvItemValueEnc::UInt16(key_set_id)).into());
+    let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
+        (0, tlv::TlvItemValueEnc::UInt16(group_id)).into(),
+        (1, tlv::TlvItemValueEnc::UInt16(key_set_id)).into(),
+    ];
     if let Some(x) = key { tlv_fields.push((2, tlv::TlvItemValueEnc::OctetString(x)).into()); }
     let tlv = tlv::TlvItemEnc {
         tag: 0,
@@ -191,8 +194,9 @@ pub fn encode_configure_auxiliary_acl(group_id: u16, use_auxiliary_acl: bool) ->
 
 /// Encode GroupcastTesting command (0x05)
 pub fn encode_groupcast_testing(test_operation: GroupcastTesting, duration_seconds: Option<u16>) -> anyhow::Result<Vec<u8>> {
-    let mut tlv_fields: Vec<tlv::TlvItemEnc> = Vec::new();
-    tlv_fields.push((0, tlv::TlvItemValueEnc::UInt8(test_operation.to_u8())).into());
+    let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
+        (0, tlv::TlvItemValueEnc::UInt8(test_operation.to_u8())).into(),
+    ];
     if let Some(x) = duration_seconds { tlv_fields.push((1, tlv::TlvItemValueEnc::UInt16(x)).into()); }
     let tlv = tlv::TlvItemEnc {
         tag: 0,

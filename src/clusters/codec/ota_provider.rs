@@ -139,11 +139,12 @@ pub struct QueryImageParams {
 
 /// Encode QueryImage command (0x00)
 pub fn encode_query_image(params: QueryImageParams) -> anyhow::Result<Vec<u8>> {
-    let mut tlv_fields: Vec<tlv::TlvItemEnc> = Vec::new();
-    tlv_fields.push((0, tlv::TlvItemValueEnc::UInt16(params.vendor_id)).into());
-    tlv_fields.push((1, tlv::TlvItemValueEnc::UInt16(params.product_id)).into());
-    tlv_fields.push((2, tlv::TlvItemValueEnc::UInt32(params.software_version)).into());
-    tlv_fields.push((3, tlv::TlvItemValueEnc::StructAnon(params.protocols_supported.into_iter().map(|v| (0, tlv::TlvItemValueEnc::UInt8(v.to_u8())).into()).collect())).into());
+    let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
+        (0, tlv::TlvItemValueEnc::UInt16(params.vendor_id)).into(),
+        (1, tlv::TlvItemValueEnc::UInt16(params.product_id)).into(),
+        (2, tlv::TlvItemValueEnc::UInt32(params.software_version)).into(),
+        (3, tlv::TlvItemValueEnc::StructAnon(params.protocols_supported.into_iter().map(|v| (0, tlv::TlvItemValueEnc::UInt8(v.to_u8())).into()).collect())).into(),
+    ];
     if let Some(x) = params.hardware_version { tlv_fields.push((4, tlv::TlvItemValueEnc::UInt16(x)).into()); }
     if let Some(x) = params.location { tlv_fields.push((5, tlv::TlvItemValueEnc::String(x)).into()); }
     if let Some(x) = params.requestor_can_consent { tlv_fields.push((6, tlv::TlvItemValueEnc::Bool(x)).into()); }

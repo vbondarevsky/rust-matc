@@ -26,11 +26,12 @@ pub struct SolicitOfferParams {
 
 /// Encode SolicitOffer command (0x00)
 pub fn encode_solicit_offer(params: SolicitOfferParams) -> anyhow::Result<Vec<u8>> {
-    let mut tlv_fields: Vec<tlv::TlvItemEnc> = Vec::new();
-    tlv_fields.push((0, tlv::TlvItemValueEnc::UInt8(params.stream_usage)).into());
-    tlv_fields.push((1, tlv::TlvItemValueEnc::UInt16(params.originating_endpoint_id)).into());
-    tlv_fields.push((2, tlv::TlvItemValueEnc::UInt16(params.video_stream_id.unwrap_or(0))).into());
-    tlv_fields.push((3, tlv::TlvItemValueEnc::UInt16(params.audio_stream_id.unwrap_or(0))).into());
+    let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
+        (0, tlv::TlvItemValueEnc::UInt8(params.stream_usage)).into(),
+        (1, tlv::TlvItemValueEnc::UInt16(params.originating_endpoint_id)).into(),
+        (2, tlv::TlvItemValueEnc::UInt16(params.video_stream_id.unwrap_or(0))).into(),
+        (3, tlv::TlvItemValueEnc::UInt16(params.audio_stream_id.unwrap_or(0))).into(),
+    ];
     if let Some(x) = params.ice_transport_policy { tlv_fields.push((5, tlv::TlvItemValueEnc::String(x)).into()); }
     tlv_fields.push((6, tlv::TlvItemValueEnc::Bool(params.metadata_enabled)).into());
     if let Some(video_streams) = params.video_streams {
@@ -62,9 +63,10 @@ pub struct ProvideOfferParams {
 
 /// Encode ProvideOffer command (0x02)
 pub fn encode_provide_offer(params: ProvideOfferParams) -> anyhow::Result<Vec<u8>> {
-    let mut tlv_fields: Vec<tlv::TlvItemEnc> = Vec::new();
-    tlv_fields.push((0, tlv::TlvItemValueEnc::UInt8(params.web_rtc_session_id.unwrap_or(0))).into());
-    tlv_fields.push((1, tlv::TlvItemValueEnc::String(params.sdp)).into());
+    let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
+        (0, tlv::TlvItemValueEnc::UInt8(params.web_rtc_session_id.unwrap_or(0))).into(),
+        (1, tlv::TlvItemValueEnc::String(params.sdp)).into(),
+    ];
     if let Some(x) = params.stream_usage { tlv_fields.push((2, tlv::TlvItemValueEnc::UInt8(x)).into()); }
     if let Some(x) = params.originating_endpoint_id { tlv_fields.push((3, tlv::TlvItemValueEnc::UInt16(x)).into()); }
     tlv_fields.push((4, tlv::TlvItemValueEnc::UInt16(params.video_stream_id.unwrap_or(0))).into());

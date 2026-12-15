@@ -14,9 +14,10 @@ use serde_json;
 
 /// Encode Offer command (0x00)
 pub fn encode_offer(web_rtc_session_id: u8, sdp: String, ice_transport_policy: Option<String>) -> anyhow::Result<Vec<u8>> {
-    let mut tlv_fields: Vec<tlv::TlvItemEnc> = Vec::new();
-    tlv_fields.push((0, tlv::TlvItemValueEnc::UInt8(web_rtc_session_id)).into());
-    tlv_fields.push((1, tlv::TlvItemValueEnc::String(sdp)).into());
+    let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
+        (0, tlv::TlvItemValueEnc::UInt8(web_rtc_session_id)).into(),
+        (1, tlv::TlvItemValueEnc::String(sdp)).into(),
+    ];
     if let Some(x) = ice_transport_policy { tlv_fields.push((3, tlv::TlvItemValueEnc::String(x)).into()); }
     let tlv = tlv::TlvItemEnc {
         tag: 0,

@@ -128,66 +128,34 @@ class MatterCommand:
             param_str = ", ".join(params) if params else ""
             param_prefix = ""
 
-        # If any field is truly optional (not mandatory, not nullable) we must use
-        # a Vec accumulator body so those fields can be omitted from TLV when absent.
-        # Skip cross-cluster struct/list-of-struct fields (they would be `continue`d below).
-        def _is_supported_optional(f):
-            if f.mandatory or f.nullable:
-                return False
-            if f.field_type.endswith('Struct') and (not structs or f.field_type not in structs):
-                return False
-            if f.is_list and f.entry_type and f.entry_type.endswith('Struct') and (not structs or f.entry_type not in structs):
-                return False
-            return True
-        has_truly_optional = any(_is_supported_optional(f) for f in self.fields)
-
-        # Generate TLV encoding - collect both pre-statements and field encodings
-        pre_statements = []  # Statements that need to go before the body
-        tlv_fields = []      # Elements for vec![] (used only when not has_truly_optional)
-        push_statements = [] # Push statements for Vec accumulator (used when has_truly_optional)
+        # Only the unconditional prefix belongs in vec![]. Once a field can be
+        # omitted, append subsequent fields in wire order, even mandatory ones.
+        pre_statements = []
+        tlv_fields = []
+        push_statements = []
 
         for field in self.fields:
-            # Skip fields with undefined cross-cluster struct types (consistent with param generation)
             if not field.is_list and field.field_type.endswith('Struct') and (not structs or field.field_type not in structs):
                 continue
 
-            param_name = field.get_rust_param_name()
-            # Prepend prefix if using parameter struct
-            full_param_name = f"{param_prefix}{param_name}"
+            full_param_name = f"{param_prefix}{field.get_rust_param_name()}"
+            if not field.mandatory and not field.nullable:
+                push_stmt = generate_optional_field_push(field, full_param_name, structs, enums, bitmaps)
+                if push_stmt:
+                    push_statements.append(push_stmt)
+                continue
 
-            if has_truly_optional:
-                if not field.mandatory and not field.nullable:
-                    # Truly optional (any type): emit only when Some
-                    push_stmt = generate_optional_field_push(field, full_param_name, structs, enums, bitmaps)
-                    if push_stmt:
-                        push_statements.append(push_stmt)
-                else:
-                    # Mandatory or nullable: encode normally, convert element to push call
-                    encoding_result = generate_field_tlv_encoding(field, full_param_name, structs, enums, bitmaps)
-                    if not encoding_result:
-                        continue
-                    # Only split struct-field multi-line results (same guard as the vec![] path).
-                    # List fields also produce multi-line strings but are a single expression.
-                    if '\n' in encoding_result and field.field_type.endswith('Struct'):
-                        lines = encoding_result.split('\n')
-                        pre_statements.extend(lines[:-1])
-                        push_statements.append(_element_to_push(lines[-1]))
-                    else:
-                        push_statements.append(_element_to_push(encoding_result))
+            element = generate_field_tlv_encoding(field, full_param_name, structs, enums, bitmaps)
+            if not element:
+                continue
+            # A struct may need setup statements. A multiline list is one expression.
+            if '\n' in element and field.field_type.endswith('Struct'):
+                *setup, element = element.split('\n')
+                pre_statements.extend(setup)
+            if push_statements:
+                push_statements.append(_element_to_push(element))
             else:
-                encoding_result = generate_field_tlv_encoding(field, full_param_name, structs, enums, bitmaps)
-                # Skip empty encoding results (from cross-cluster struct skipping)
-                if not encoding_result:
-                    continue
-                # Check if this is a multi-line struct encoding that needs pre-statements
-                if '\n' in encoding_result and field.field_type.endswith('Struct'):
-                    # Split into pre-statements and the final field line
-                    lines = encoding_result.split('\n')
-                    # First line is comment, middle lines are statements, last line is the field push
-                    pre_statements.extend(lines[:-1])  # Everything except last line
-                    tlv_fields.append(lines[-1])  # Last line
-                else:
-                    tlv_fields.append(encoding_result)
+                tlv_fields.append(element)
 
         # Clean up command ID format
         clean_id = self.id
@@ -204,13 +172,14 @@ pub struct {struct_name} {{
 '''
 
         # Generate function
-        if has_truly_optional:
+        if push_statements:
             pre_stmt_str = "\n    ".join(pre_statements) if pre_statements else ""
             pre_block = f"\n    {pre_stmt_str}" if pre_statements else ""
-            push_stmts_str = "\n    ".join(push_statements) if push_statements else "// No fields"
+            initial = "vec![\n" + "\n".join(tlv_fields) + "\n    ]" if tlv_fields else "Vec::new()"
+            push_stmts_str = "\n    ".join(push_statements)
             function = f'''{struct_def}/// Encode {self.name} command ({clean_id})
 pub fn {func_name}({param_str}) -> anyhow::Result<Vec<u8>> {{{pre_block}
-    let mut tlv_fields: Vec<tlv::TlvItemEnc> = Vec::new();
+    let mut tlv_fields: Vec<tlv::TlvItemEnc> = {initial};
     {push_stmts_str}
     let tlv = tlv::TlvItemEnc {{
         tag: 0,

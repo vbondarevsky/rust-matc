@@ -124,9 +124,10 @@ impl From<TransferProtocol> for u8 {
 
 /// Encode RetrieveLogsRequest command (0x00)
 pub fn encode_retrieve_logs_request(intent: Intent, requested_protocol: TransferProtocol, transfer_file_designator: Option<String>) -> anyhow::Result<Vec<u8>> {
-    let mut tlv_fields: Vec<tlv::TlvItemEnc> = Vec::new();
-    tlv_fields.push((0, tlv::TlvItemValueEnc::UInt8(intent.to_u8())).into());
-    tlv_fields.push((1, tlv::TlvItemValueEnc::UInt8(requested_protocol.to_u8())).into());
+    let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
+        (0, tlv::TlvItemValueEnc::UInt8(intent.to_u8())).into(),
+        (1, tlv::TlvItemValueEnc::UInt8(requested_protocol.to_u8())).into(),
+    ];
     if let Some(x) = transfer_file_designator { tlv_fields.push((2, tlv::TlvItemValueEnc::String(x)).into()); }
     let tlv = tlv::TlvItemEnc {
         tag: 0,

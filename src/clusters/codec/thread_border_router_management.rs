@@ -17,8 +17,9 @@ use crate::clusters::helpers::{serialize_opt_bytes_as_hex};
 
 /// Encode SetActiveDatasetRequest command (0x03)
 pub fn encode_set_active_dataset_request(active_dataset: Vec<u8>, breadcrumb: Option<u64>) -> anyhow::Result<Vec<u8>> {
-    let mut tlv_fields: Vec<tlv::TlvItemEnc> = Vec::new();
-    tlv_fields.push((0, tlv::TlvItemValueEnc::OctetString(active_dataset)).into());
+    let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
+        (0, tlv::TlvItemValueEnc::OctetString(active_dataset)).into(),
+    ];
     if let Some(x) = breadcrumb { tlv_fields.push((1, tlv::TlvItemValueEnc::UInt64(x)).into()); }
     let tlv = tlv::TlvItemEnc {
         tag: 0,

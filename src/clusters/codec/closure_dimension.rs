@@ -342,9 +342,10 @@ pub fn encode_set_target(position: Option<u16>, latch: Option<bool>, speed: Opti
 
 /// Encode Step command (0x01)
 pub fn encode_step(direction: StepDirection, number_of_steps: u16, speed: Option<u8>) -> anyhow::Result<Vec<u8>> {
-    let mut tlv_fields: Vec<tlv::TlvItemEnc> = Vec::new();
-    tlv_fields.push((0, tlv::TlvItemValueEnc::UInt8(direction.to_u8())).into());
-    tlv_fields.push((1, tlv::TlvItemValueEnc::UInt16(number_of_steps)).into());
+    let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
+        (0, tlv::TlvItemValueEnc::UInt8(direction.to_u8())).into(),
+        (1, tlv::TlvItemValueEnc::UInt16(number_of_steps)).into(),
+    ];
     if let Some(x) = speed { tlv_fields.push((2, tlv::TlvItemValueEnc::UInt8(x)).into()); }
     let tlv = tlv::TlvItemEnc {
         tag: 0,

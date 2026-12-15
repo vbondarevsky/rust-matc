@@ -28,10 +28,11 @@ pub mod supporteddevicecategory {
 
 /// Encode RequestCommissioningApproval command (0x00)
 pub fn encode_request_commissioning_approval(request_id: u64, vendor_id: u16, product_id: u16, label: Option<String>) -> anyhow::Result<Vec<u8>> {
-    let mut tlv_fields: Vec<tlv::TlvItemEnc> = Vec::new();
-    tlv_fields.push((0, tlv::TlvItemValueEnc::UInt64(request_id)).into());
-    tlv_fields.push((1, tlv::TlvItemValueEnc::UInt16(vendor_id)).into());
-    tlv_fields.push((2, tlv::TlvItemValueEnc::UInt16(product_id)).into());
+    let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
+        (0, tlv::TlvItemValueEnc::UInt64(request_id)).into(),
+        (1, tlv::TlvItemValueEnc::UInt16(vendor_id)).into(),
+        (2, tlv::TlvItemValueEnc::UInt16(product_id)).into(),
+    ];
     if let Some(x) = label { tlv_fields.push((3, tlv::TlvItemValueEnc::String(x)).into()); }
     let tlv = tlv::TlvItemEnc {
         tag: 0,

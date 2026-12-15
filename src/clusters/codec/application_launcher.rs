@@ -80,8 +80,9 @@ pub fn encode_launch_app(application: Application, data: Option<Vec<u8>>) -> any
             let mut application_fields = Vec::new();
             if let Some(x) = application.catalog_vendor_id { application_fields.push((0, tlv::TlvItemValueEnc::UInt16(x)).into()); }
             if let Some(x) = application.application_id { application_fields.push((1, tlv::TlvItemValueEnc::String(x.clone())).into()); }
-    let mut tlv_fields: Vec<tlv::TlvItemEnc> = Vec::new();
-    tlv_fields.push((0, tlv::TlvItemValueEnc::StructInvisible(application_fields)).into());
+    let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
+        (0, tlv::TlvItemValueEnc::StructInvisible(application_fields)).into(),
+    ];
     if let Some(x) = data { tlv_fields.push((1, tlv::TlvItemValueEnc::OctetString(x)).into()); }
     let tlv = tlv::TlvItemEnc {
         tag: 0,

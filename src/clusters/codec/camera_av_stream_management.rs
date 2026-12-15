@@ -350,8 +350,9 @@ pub fn encode_video_stream_allocate(params: VideoStreamAllocateParams) -> anyhow
 
 /// Encode VideoStreamModify command (0x05)
 pub fn encode_video_stream_modify(video_stream_id: u16, watermark_enabled: Option<bool>, osd_enabled: Option<bool>) -> anyhow::Result<Vec<u8>> {
-    let mut tlv_fields: Vec<tlv::TlvItemEnc> = Vec::new();
-    tlv_fields.push((0, tlv::TlvItemValueEnc::UInt16(video_stream_id)).into());
+    let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
+        (0, tlv::TlvItemValueEnc::UInt16(video_stream_id)).into(),
+    ];
     if let Some(x) = watermark_enabled { tlv_fields.push((1, tlv::TlvItemValueEnc::Bool(x)).into()); }
     if let Some(x) = osd_enabled { tlv_fields.push((2, tlv::TlvItemValueEnc::Bool(x)).into()); }
     let tlv = tlv::TlvItemEnc {
@@ -399,8 +400,9 @@ pub fn encode_snapshot_stream_allocate(image_codec: ImageCodec, max_frame_rate: 
 
 /// Encode SnapshotStreamModify command (0x09)
 pub fn encode_snapshot_stream_modify(snapshot_stream_id: u16, watermark_enabled: Option<bool>, osd_enabled: Option<bool>) -> anyhow::Result<Vec<u8>> {
-    let mut tlv_fields: Vec<tlv::TlvItemEnc> = Vec::new();
-    tlv_fields.push((0, tlv::TlvItemValueEnc::UInt16(snapshot_stream_id)).into());
+    let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
+        (0, tlv::TlvItemValueEnc::UInt16(snapshot_stream_id)).into(),
+    ];
     if let Some(x) = watermark_enabled { tlv_fields.push((1, tlv::TlvItemValueEnc::Bool(x)).into()); }
     if let Some(x) = osd_enabled { tlv_fields.push((2, tlv::TlvItemValueEnc::Bool(x)).into()); }
     let tlv = tlv::TlvItemEnc {

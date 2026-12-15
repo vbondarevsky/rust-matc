@@ -528,9 +528,10 @@ pub fn encode_set_transport_status(connection_id: Option<u16>, transport_status:
 
 /// Encode ManuallyTriggerTransport command (0x05)
 pub fn encode_manually_trigger_transport(connection_id: u16, activation_reason: TriggerActivationReason, time_control: Option<TransportMotionTriggerTimeControl>, user_defined: Option<Vec<u8>>) -> anyhow::Result<Vec<u8>> {
-    let mut tlv_fields: Vec<tlv::TlvItemEnc> = Vec::new();
-    tlv_fields.push((0, tlv::TlvItemValueEnc::UInt16(connection_id)).into());
-    tlv_fields.push((1, tlv::TlvItemValueEnc::UInt8(activation_reason.to_u8())).into());
+    let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
+        (0, tlv::TlvItemValueEnc::UInt16(connection_id)).into(),
+        (1, tlv::TlvItemValueEnc::UInt8(activation_reason.to_u8())).into(),
+    ];
     if let Some(time_control) = time_control {
         // Encode struct TransportMotionTriggerTimeControlStruct
         let mut time_control_fields = Vec::new();

@@ -61,8 +61,9 @@ pub struct TargetInfo {
 
 /// Encode NavigateTarget command (0x00)
 pub fn encode_navigate_target(target: u8, data: Option<String>) -> anyhow::Result<Vec<u8>> {
-    let mut tlv_fields: Vec<tlv::TlvItemEnc> = Vec::new();
-    tlv_fields.push((0, tlv::TlvItemValueEnc::UInt8(target)).into());
+    let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
+        (0, tlv::TlvItemValueEnc::UInt8(target)).into(),
+    ];
     if let Some(x) = data { tlv_fields.push((1, tlv::TlvItemValueEnc::String(x)).into()); }
     let tlv = tlv::TlvItemEnc {
         tag: 0,

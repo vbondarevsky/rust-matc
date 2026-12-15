@@ -151,8 +151,9 @@ pub fn encode_certificate_chain_request(certificate_type: CertificateChainType) 
 
 /// Encode CSRRequest command (0x04)
 pub fn encode_csr_request(csr_nonce: Vec<u8>, is_for_update_noc: Option<bool>) -> anyhow::Result<Vec<u8>> {
-    let mut tlv_fields: Vec<tlv::TlvItemEnc> = Vec::new();
-    tlv_fields.push((0, tlv::TlvItemValueEnc::OctetString(csr_nonce)).into());
+    let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
+        (0, tlv::TlvItemValueEnc::OctetString(csr_nonce)).into(),
+    ];
     if let Some(x) = is_for_update_noc { tlv_fields.push((1, tlv::TlvItemValueEnc::Bool(x)).into()); }
     let tlv = tlv::TlvItemEnc {
         tag: 0,
@@ -163,8 +164,9 @@ pub fn encode_csr_request(csr_nonce: Vec<u8>, is_for_update_noc: Option<bool>) -
 
 /// Encode AddNOC command (0x06)
 pub fn encode_add_noc(noc_value: Vec<u8>, icac_value: Option<Vec<u8>>, ipk_value: Vec<u8>, case_admin_subject: u64, admin_vendor_id: u16) -> anyhow::Result<Vec<u8>> {
-    let mut tlv_fields: Vec<tlv::TlvItemEnc> = Vec::new();
-    tlv_fields.push((0, tlv::TlvItemValueEnc::OctetString(noc_value)).into());
+    let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
+        (0, tlv::TlvItemValueEnc::OctetString(noc_value)).into(),
+    ];
     if let Some(x) = icac_value { tlv_fields.push((1, tlv::TlvItemValueEnc::OctetString(x)).into()); }
     tlv_fields.push((2, tlv::TlvItemValueEnc::OctetString(ipk_value)).into());
     tlv_fields.push((3, tlv::TlvItemValueEnc::UInt64(case_admin_subject)).into());
@@ -178,8 +180,9 @@ pub fn encode_add_noc(noc_value: Vec<u8>, icac_value: Option<Vec<u8>>, ipk_value
 
 /// Encode UpdateNOC command (0x07)
 pub fn encode_update_noc(noc_value: Vec<u8>, icac_value: Option<Vec<u8>>) -> anyhow::Result<Vec<u8>> {
-    let mut tlv_fields: Vec<tlv::TlvItemEnc> = Vec::new();
-    tlv_fields.push((0, tlv::TlvItemValueEnc::OctetString(noc_value)).into());
+    let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
+        (0, tlv::TlvItemValueEnc::OctetString(noc_value)).into(),
+    ];
     if let Some(x) = icac_value { tlv_fields.push((1, tlv::TlvItemValueEnc::OctetString(x)).into()); }
     let tlv = tlv::TlvItemEnc {
         tag: 0,

@@ -930,8 +930,9 @@ pub fn encode_unlock_door(pin_code: Option<Vec<u8>>) -> anyhow::Result<Vec<u8>> 
 
 /// Encode UnlockWithTimeout command (0x03)
 pub fn encode_unlock_with_timeout(timeout: u16, pin_code: Option<Vec<u8>>) -> anyhow::Result<Vec<u8>> {
-    let mut tlv_fields: Vec<tlv::TlvItemEnc> = Vec::new();
-    tlv_fields.push((0, tlv::TlvItemValueEnc::UInt16(timeout)).into());
+    let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
+        (0, tlv::TlvItemValueEnc::UInt16(timeout)).into(),
+    ];
     if let Some(x) = pin_code { tlv_fields.push((1, tlv::TlvItemValueEnc::OctetString(x)).into()); }
     let tlv = tlv::TlvItemEnc {
         tag: 0,

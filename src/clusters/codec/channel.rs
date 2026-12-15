@@ -248,9 +248,10 @@ pub fn encode_get_program_guide(start_time: u64, end_time: u64, channel_list: Op
             } else {
                 tlv::TlvItemValueEnc::StructInvisible(Vec::new())
             };
-    let mut tlv_fields: Vec<tlv::TlvItemEnc> = Vec::new();
-    tlv_fields.push((0, tlv::TlvItemValueEnc::UInt64(start_time)).into());
-    tlv_fields.push((1, tlv::TlvItemValueEnc::UInt64(end_time)).into());
+    let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
+        (0, tlv::TlvItemValueEnc::UInt64(start_time)).into(),
+        (1, tlv::TlvItemValueEnc::UInt64(end_time)).into(),
+    ];
     if let Some(channel_list) = channel_list {
         tlv_fields.push((2, tlv::TlvItemValueEnc::Array(channel_list.into_iter().map(|v| {
                     let mut fields = Vec::new();
@@ -276,9 +277,10 @@ pub fn encode_get_program_guide(start_time: u64, end_time: u64, channel_list: Op
 
 /// Encode RecordProgram command (0x06)
 pub fn encode_record_program(program_identifier: String, should_record_series: bool, data: Option<Vec<u8>>) -> anyhow::Result<Vec<u8>> {
-    let mut tlv_fields: Vec<tlv::TlvItemEnc> = Vec::new();
-    tlv_fields.push((0, tlv::TlvItemValueEnc::String(program_identifier)).into());
-    tlv_fields.push((1, tlv::TlvItemValueEnc::Bool(should_record_series)).into());
+    let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
+        (0, tlv::TlvItemValueEnc::String(program_identifier)).into(),
+        (1, tlv::TlvItemValueEnc::Bool(should_record_series)).into(),
+    ];
     if let Some(x) = data { tlv_fields.push((3, tlv::TlvItemValueEnc::OctetString(x)).into()); }
     let tlv = tlv::TlvItemEnc {
         tag: 0,
@@ -289,9 +291,10 @@ pub fn encode_record_program(program_identifier: String, should_record_series: b
 
 /// Encode CancelRecordProgram command (0x07)
 pub fn encode_cancel_record_program(program_identifier: String, should_record_series: bool, data: Option<Vec<u8>>) -> anyhow::Result<Vec<u8>> {
-    let mut tlv_fields: Vec<tlv::TlvItemEnc> = Vec::new();
-    tlv_fields.push((0, tlv::TlvItemValueEnc::String(program_identifier)).into());
-    tlv_fields.push((1, tlv::TlvItemValueEnc::Bool(should_record_series)).into());
+    let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
+        (0, tlv::TlvItemValueEnc::String(program_identifier)).into(),
+        (1, tlv::TlvItemValueEnc::Bool(should_record_series)).into(),
+    ];
     if let Some(x) = data { tlv_fields.push((3, tlv::TlvItemValueEnc::OctetString(x)).into()); }
     let tlv = tlv::TlvItemEnc {
         tag: 0,

@@ -25,9 +25,10 @@ pub fn encode_get_setup_pin(temp_account_identifier: String) -> anyhow::Result<V
 
 /// Encode Login command (0x02)
 pub fn encode_login(temp_account_identifier: String, setup_pin: String, node: Option<u64>) -> anyhow::Result<Vec<u8>> {
-    let mut tlv_fields: Vec<tlv::TlvItemEnc> = Vec::new();
-    tlv_fields.push((0, tlv::TlvItemValueEnc::String(temp_account_identifier)).into());
-    tlv_fields.push((1, tlv::TlvItemValueEnc::String(setup_pin)).into());
+    let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
+        (0, tlv::TlvItemValueEnc::String(temp_account_identifier)).into(),
+        (1, tlv::TlvItemValueEnc::String(setup_pin)).into(),
+    ];
     if let Some(x) = node { tlv_fields.push((2, tlv::TlvItemValueEnc::UInt64(x)).into()); }
     let tlv = tlv::TlvItemEnc {
         tag: 0,

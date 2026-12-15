@@ -195,8 +195,9 @@ pub struct WiFiInterfaceScanResult {
 
 /// Encode ScanNetworks command (0x00)
 pub fn encode_scan_networks(ssid: Option<Vec<u8>>, breadcrumb: Option<u64>) -> anyhow::Result<Vec<u8>> {
-    let mut tlv_fields: Vec<tlv::TlvItemEnc> = Vec::new();
-    tlv_fields.push((0, tlv::TlvItemValueEnc::OctetString(ssid.unwrap_or_default())).into());
+    let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
+        (0, tlv::TlvItemValueEnc::OctetString(ssid.unwrap_or_default())).into(),
+    ];
     if let Some(x) = breadcrumb { tlv_fields.push((1, tlv::TlvItemValueEnc::UInt64(x)).into()); }
     let tlv = tlv::TlvItemEnc {
         tag: 0,
@@ -207,9 +208,10 @@ pub fn encode_scan_networks(ssid: Option<Vec<u8>>, breadcrumb: Option<u64>) -> a
 
 /// Encode AddOrUpdateWiFiNetwork command (0x02)
 pub fn encode_add_or_update_wifi_network(ssid: Vec<u8>, credentials: Vec<u8>, breadcrumb: Option<u64>) -> anyhow::Result<Vec<u8>> {
-    let mut tlv_fields: Vec<tlv::TlvItemEnc> = Vec::new();
-    tlv_fields.push((0, tlv::TlvItemValueEnc::OctetString(ssid)).into());
-    tlv_fields.push((1, tlv::TlvItemValueEnc::OctetString(credentials)).into());
+    let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
+        (0, tlv::TlvItemValueEnc::OctetString(ssid)).into(),
+        (1, tlv::TlvItemValueEnc::OctetString(credentials)).into(),
+    ];
     if let Some(x) = breadcrumb { tlv_fields.push((2, tlv::TlvItemValueEnc::UInt64(x)).into()); }
     let tlv = tlv::TlvItemEnc {
         tag: 0,
@@ -220,8 +222,9 @@ pub fn encode_add_or_update_wifi_network(ssid: Vec<u8>, credentials: Vec<u8>, br
 
 /// Encode AddOrUpdateThreadNetwork command (0x03)
 pub fn encode_add_or_update_thread_network(operational_dataset: Vec<u8>, breadcrumb: Option<u64>) -> anyhow::Result<Vec<u8>> {
-    let mut tlv_fields: Vec<tlv::TlvItemEnc> = Vec::new();
-    tlv_fields.push((0, tlv::TlvItemValueEnc::OctetString(operational_dataset)).into());
+    let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
+        (0, tlv::TlvItemValueEnc::OctetString(operational_dataset)).into(),
+    ];
     if let Some(x) = breadcrumb { tlv_fields.push((1, tlv::TlvItemValueEnc::UInt64(x)).into()); }
     let tlv = tlv::TlvItemEnc {
         tag: 0,
@@ -232,8 +235,9 @@ pub fn encode_add_or_update_thread_network(operational_dataset: Vec<u8>, breadcr
 
 /// Encode RemoveNetwork command (0x04)
 pub fn encode_remove_network(network_id: Vec<u8>, breadcrumb: Option<u64>) -> anyhow::Result<Vec<u8>> {
-    let mut tlv_fields: Vec<tlv::TlvItemEnc> = Vec::new();
-    tlv_fields.push((0, tlv::TlvItemValueEnc::OctetString(network_id)).into());
+    let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
+        (0, tlv::TlvItemValueEnc::OctetString(network_id)).into(),
+    ];
     if let Some(x) = breadcrumb { tlv_fields.push((1, tlv::TlvItemValueEnc::UInt64(x)).into()); }
     let tlv = tlv::TlvItemEnc {
         tag: 0,
@@ -244,8 +248,9 @@ pub fn encode_remove_network(network_id: Vec<u8>, breadcrumb: Option<u64>) -> an
 
 /// Encode ConnectNetwork command (0x06)
 pub fn encode_connect_network(network_id: Vec<u8>, breadcrumb: Option<u64>) -> anyhow::Result<Vec<u8>> {
-    let mut tlv_fields: Vec<tlv::TlvItemEnc> = Vec::new();
-    tlv_fields.push((0, tlv::TlvItemValueEnc::OctetString(network_id)).into());
+    let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
+        (0, tlv::TlvItemValueEnc::OctetString(network_id)).into(),
+    ];
     if let Some(x) = breadcrumb { tlv_fields.push((1, tlv::TlvItemValueEnc::UInt64(x)).into()); }
     let tlv = tlv::TlvItemEnc {
         tag: 0,
@@ -256,9 +261,10 @@ pub fn encode_connect_network(network_id: Vec<u8>, breadcrumb: Option<u64>) -> a
 
 /// Encode ReorderNetwork command (0x08)
 pub fn encode_reorder_network(network_id: Vec<u8>, network_index: u8, breadcrumb: Option<u64>) -> anyhow::Result<Vec<u8>> {
-    let mut tlv_fields: Vec<tlv::TlvItemEnc> = Vec::new();
-    tlv_fields.push((0, tlv::TlvItemValueEnc::OctetString(network_id)).into());
-    tlv_fields.push((1, tlv::TlvItemValueEnc::UInt8(network_index)).into());
+    let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
+        (0, tlv::TlvItemValueEnc::OctetString(network_id)).into(),
+        (1, tlv::TlvItemValueEnc::UInt8(network_index)).into(),
+    ];
     if let Some(x) = breadcrumb { tlv_fields.push((2, tlv::TlvItemValueEnc::UInt64(x)).into()); }
     let tlv = tlv::TlvItemEnc {
         tag: 0,

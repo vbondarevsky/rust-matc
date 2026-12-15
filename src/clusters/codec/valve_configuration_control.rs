@@ -99,8 +99,9 @@ pub mod valvefault {
 
 /// Encode Open command (0x00)
 pub fn encode_open(open_duration: Option<u32>, target_level: Option<u8>) -> anyhow::Result<Vec<u8>> {
-    let mut tlv_fields: Vec<tlv::TlvItemEnc> = Vec::new();
-    tlv_fields.push((0, tlv::TlvItemValueEnc::UInt32(open_duration.unwrap_or(0))).into());
+    let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
+        (0, tlv::TlvItemValueEnc::UInt32(open_duration.unwrap_or(0))).into(),
+    ];
     if let Some(x) = target_level { tlv_fields.push((1, tlv::TlvItemValueEnc::UInt8(x)).into()); }
     let tlv = tlv::TlvItemEnc {
         tag: 0,

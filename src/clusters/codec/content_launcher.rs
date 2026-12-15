@@ -254,9 +254,10 @@ pub fn encode_launch_content(search: ContentSearch, auto_play: bool, data: Optio
                 }).collect();
                 search_fields.push((0, tlv::TlvItemValueEnc::Array(inner_vec)).into());
             }
-    let mut tlv_fields: Vec<tlv::TlvItemEnc> = Vec::new();
-    tlv_fields.push((0, tlv::TlvItemValueEnc::StructInvisible(search_fields)).into());
-    tlv_fields.push((1, tlv::TlvItemValueEnc::Bool(auto_play)).into());
+    let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
+        (0, tlv::TlvItemValueEnc::StructInvisible(search_fields)).into(),
+        (1, tlv::TlvItemValueEnc::Bool(auto_play)).into(),
+    ];
     if let Some(x) = data { tlv_fields.push((2, tlv::TlvItemValueEnc::String(x)).into()); }
     if let Some(playback_preferences) = playback_preferences {
         // Encode struct PlaybackPreferencesStruct
@@ -291,8 +292,9 @@ pub fn encode_launch_content(search: ContentSearch, auto_play: bool, data: Optio
 
 /// Encode LaunchURL command (0x01)
 pub fn encode_launch_url(content_url: String, display_string: Option<String>, branding_information: Option<BrandingInformation>, playback_preferences: Option<PlaybackPreferences>) -> anyhow::Result<Vec<u8>> {
-    let mut tlv_fields: Vec<tlv::TlvItemEnc> = Vec::new();
-    tlv_fields.push((0, tlv::TlvItemValueEnc::String(content_url)).into());
+    let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
+        (0, tlv::TlvItemValueEnc::String(content_url)).into(),
+    ];
     if let Some(x) = display_string { tlv_fields.push((1, tlv::TlvItemValueEnc::String(x)).into()); }
     if let Some(branding_information) = branding_information {
         // Encode struct BrandingInformationStruct

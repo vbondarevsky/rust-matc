@@ -411,8 +411,9 @@ pub fn encode_add_admin(node_id: u64, friendly_name: String, vendor_id: u16, ica
 
 /// Encode UpdateAdmin command (0x07)
 pub fn encode_update_admin(node_id: u64, friendly_name: Option<String>, icac: Option<Vec<u8>>) -> anyhow::Result<Vec<u8>> {
-    let mut tlv_fields: Vec<tlv::TlvItemEnc> = Vec::new();
-    tlv_fields.push((0, tlv::TlvItemValueEnc::UInt64(node_id)).into());
+    let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
+        (0, tlv::TlvItemValueEnc::UInt64(node_id)).into(),
+    ];
     if let Some(x) = friendly_name { tlv_fields.push((1, tlv::TlvItemValueEnc::String(x)).into()); }
     if let Some(x) = icac { tlv_fields.push((2, tlv::TlvItemValueEnc::OctetString(x)).into()); }
     let tlv = tlv::TlvItemEnc {

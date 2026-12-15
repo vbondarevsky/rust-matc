@@ -150,10 +150,11 @@ pub struct ProviderLocation {
 
 /// Encode AnnounceOTAProvider command (0x00)
 pub fn encode_announce_ota_provider(provider_node_id: u64, vendor_id: u16, announcement_reason: AnnouncementReason, metadata_for_node: Option<Vec<u8>>, endpoint: u16) -> anyhow::Result<Vec<u8>> {
-    let mut tlv_fields: Vec<tlv::TlvItemEnc> = Vec::new();
-    tlv_fields.push((0, tlv::TlvItemValueEnc::UInt64(provider_node_id)).into());
-    tlv_fields.push((1, tlv::TlvItemValueEnc::UInt16(vendor_id)).into());
-    tlv_fields.push((2, tlv::TlvItemValueEnc::UInt8(announcement_reason.to_u8())).into());
+    let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
+        (0, tlv::TlvItemValueEnc::UInt64(provider_node_id)).into(),
+        (1, tlv::TlvItemValueEnc::UInt16(vendor_id)).into(),
+        (2, tlv::TlvItemValueEnc::UInt8(announcement_reason.to_u8())).into(),
+    ];
     if let Some(x) = metadata_for_node { tlv_fields.push((3, tlv::TlvItemValueEnc::OctetString(x)).into()); }
     tlv_fields.push((4, tlv::TlvItemValueEnc::UInt16(endpoint)).into());
     let tlv = tlv::TlvItemEnc {

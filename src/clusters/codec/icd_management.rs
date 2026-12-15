@@ -131,10 +131,11 @@ pub struct MonitoringRegistration {
 
 /// Encode RegisterClient command (0x00)
 pub fn encode_register_client(check_in_node_id: u64, monitored_subject: u64, key: Vec<u8>, verification_key: Option<Vec<u8>>, client_type: ClientType) -> anyhow::Result<Vec<u8>> {
-    let mut tlv_fields: Vec<tlv::TlvItemEnc> = Vec::new();
-    tlv_fields.push((0, tlv::TlvItemValueEnc::UInt64(check_in_node_id)).into());
-    tlv_fields.push((1, tlv::TlvItemValueEnc::UInt64(monitored_subject)).into());
-    tlv_fields.push((2, tlv::TlvItemValueEnc::OctetString(key)).into());
+    let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
+        (0, tlv::TlvItemValueEnc::UInt64(check_in_node_id)).into(),
+        (1, tlv::TlvItemValueEnc::UInt64(monitored_subject)).into(),
+        (2, tlv::TlvItemValueEnc::OctetString(key)).into(),
+    ];
     if let Some(x) = verification_key { tlv_fields.push((3, tlv::TlvItemValueEnc::OctetString(x)).into()); }
     tlv_fields.push((4, tlv::TlvItemValueEnc::UInt8(client_type.to_u8())).into());
     let tlv = tlv::TlvItemEnc {
@@ -146,8 +147,9 @@ pub fn encode_register_client(check_in_node_id: u64, monitored_subject: u64, key
 
 /// Encode UnregisterClient command (0x02)
 pub fn encode_unregister_client(check_in_node_id: u64, verification_key: Option<Vec<u8>>) -> anyhow::Result<Vec<u8>> {
-    let mut tlv_fields: Vec<tlv::TlvItemEnc> = Vec::new();
-    tlv_fields.push((0, tlv::TlvItemValueEnc::UInt64(check_in_node_id)).into());
+    let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
+        (0, tlv::TlvItemValueEnc::UInt64(check_in_node_id)).into(),
+    ];
     if let Some(x) = verification_key { tlv_fields.push((1, tlv::TlvItemValueEnc::OctetString(x)).into()); }
     let tlv = tlv::TlvItemEnc {
         tag: 0,

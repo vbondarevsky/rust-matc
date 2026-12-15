@@ -217,8 +217,9 @@ pub struct EndpointList {
 
 /// Encode InstantAction command (0x00)
 pub fn encode_instant_action(action_id: u16, invoke_id: Option<u32>) -> anyhow::Result<Vec<u8>> {
-    let mut tlv_fields: Vec<tlv::TlvItemEnc> = Vec::new();
-    tlv_fields.push((0, tlv::TlvItemValueEnc::UInt16(action_id)).into());
+    let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
+        (0, tlv::TlvItemValueEnc::UInt16(action_id)).into(),
+    ];
     if let Some(x) = invoke_id { tlv_fields.push((1, tlv::TlvItemValueEnc::UInt32(x)).into()); }
     let tlv = tlv::TlvItemEnc {
         tag: 0,
@@ -229,8 +230,9 @@ pub fn encode_instant_action(action_id: u16, invoke_id: Option<u32>) -> anyhow::
 
 /// Encode InstantActionWithTransition command (0x01)
 pub fn encode_instant_action_with_transition(action_id: u16, invoke_id: Option<u32>, transition_time: u16) -> anyhow::Result<Vec<u8>> {
-    let mut tlv_fields: Vec<tlv::TlvItemEnc> = Vec::new();
-    tlv_fields.push((0, tlv::TlvItemValueEnc::UInt16(action_id)).into());
+    let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
+        (0, tlv::TlvItemValueEnc::UInt16(action_id)).into(),
+    ];
     if let Some(x) = invoke_id { tlv_fields.push((1, tlv::TlvItemValueEnc::UInt32(x)).into()); }
     tlv_fields.push((2, tlv::TlvItemValueEnc::UInt16(transition_time)).into());
     let tlv = tlv::TlvItemEnc {
@@ -242,8 +244,9 @@ pub fn encode_instant_action_with_transition(action_id: u16, invoke_id: Option<u
 
 /// Encode StartAction command (0x02)
 pub fn encode_start_action(action_id: u16, invoke_id: Option<u32>) -> anyhow::Result<Vec<u8>> {
-    let mut tlv_fields: Vec<tlv::TlvItemEnc> = Vec::new();
-    tlv_fields.push((0, tlv::TlvItemValueEnc::UInt16(action_id)).into());
+    let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
+        (0, tlv::TlvItemValueEnc::UInt16(action_id)).into(),
+    ];
     if let Some(x) = invoke_id { tlv_fields.push((1, tlv::TlvItemValueEnc::UInt32(x)).into()); }
     let tlv = tlv::TlvItemEnc {
         tag: 0,
@@ -254,8 +257,9 @@ pub fn encode_start_action(action_id: u16, invoke_id: Option<u32>) -> anyhow::Re
 
 /// Encode StartActionWithDuration command (0x03)
 pub fn encode_start_action_with_duration(action_id: u16, invoke_id: Option<u32>, duration: u32) -> anyhow::Result<Vec<u8>> {
-    let mut tlv_fields: Vec<tlv::TlvItemEnc> = Vec::new();
-    tlv_fields.push((0, tlv::TlvItemValueEnc::UInt16(action_id)).into());
+    let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
+        (0, tlv::TlvItemValueEnc::UInt16(action_id)).into(),
+    ];
     if let Some(x) = invoke_id { tlv_fields.push((1, tlv::TlvItemValueEnc::UInt32(x)).into()); }
     tlv_fields.push((2, tlv::TlvItemValueEnc::UInt32(duration)).into());
     let tlv = tlv::TlvItemEnc {
@@ -267,8 +271,9 @@ pub fn encode_start_action_with_duration(action_id: u16, invoke_id: Option<u32>,
 
 /// Encode StopAction command (0x04)
 pub fn encode_stop_action(action_id: u16, invoke_id: Option<u32>) -> anyhow::Result<Vec<u8>> {
-    let mut tlv_fields: Vec<tlv::TlvItemEnc> = Vec::new();
-    tlv_fields.push((0, tlv::TlvItemValueEnc::UInt16(action_id)).into());
+    let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
+        (0, tlv::TlvItemValueEnc::UInt16(action_id)).into(),
+    ];
     if let Some(x) = invoke_id { tlv_fields.push((1, tlv::TlvItemValueEnc::UInt32(x)).into()); }
     let tlv = tlv::TlvItemEnc {
         tag: 0,
@@ -279,8 +284,9 @@ pub fn encode_stop_action(action_id: u16, invoke_id: Option<u32>) -> anyhow::Res
 
 /// Encode PauseAction command (0x05)
 pub fn encode_pause_action(action_id: u16, invoke_id: Option<u32>) -> anyhow::Result<Vec<u8>> {
-    let mut tlv_fields: Vec<tlv::TlvItemEnc> = Vec::new();
-    tlv_fields.push((0, tlv::TlvItemValueEnc::UInt16(action_id)).into());
+    let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
+        (0, tlv::TlvItemValueEnc::UInt16(action_id)).into(),
+    ];
     if let Some(x) = invoke_id { tlv_fields.push((1, tlv::TlvItemValueEnc::UInt32(x)).into()); }
     let tlv = tlv::TlvItemEnc {
         tag: 0,
@@ -291,8 +297,9 @@ pub fn encode_pause_action(action_id: u16, invoke_id: Option<u32>) -> anyhow::Re
 
 /// Encode PauseActionWithDuration command (0x06)
 pub fn encode_pause_action_with_duration(action_id: u16, invoke_id: Option<u32>, duration: u32) -> anyhow::Result<Vec<u8>> {
-    let mut tlv_fields: Vec<tlv::TlvItemEnc> = Vec::new();
-    tlv_fields.push((0, tlv::TlvItemValueEnc::UInt16(action_id)).into());
+    let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
+        (0, tlv::TlvItemValueEnc::UInt16(action_id)).into(),
+    ];
     if let Some(x) = invoke_id { tlv_fields.push((1, tlv::TlvItemValueEnc::UInt32(x)).into()); }
     tlv_fields.push((2, tlv::TlvItemValueEnc::UInt32(duration)).into());
     let tlv = tlv::TlvItemEnc {
@@ -304,8 +311,9 @@ pub fn encode_pause_action_with_duration(action_id: u16, invoke_id: Option<u32>,
 
 /// Encode ResumeAction command (0x07)
 pub fn encode_resume_action(action_id: u16, invoke_id: Option<u32>) -> anyhow::Result<Vec<u8>> {
-    let mut tlv_fields: Vec<tlv::TlvItemEnc> = Vec::new();
-    tlv_fields.push((0, tlv::TlvItemValueEnc::UInt16(action_id)).into());
+    let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
+        (0, tlv::TlvItemValueEnc::UInt16(action_id)).into(),
+    ];
     if let Some(x) = invoke_id { tlv_fields.push((1, tlv::TlvItemValueEnc::UInt32(x)).into()); }
     let tlv = tlv::TlvItemEnc {
         tag: 0,
@@ -316,8 +324,9 @@ pub fn encode_resume_action(action_id: u16, invoke_id: Option<u32>) -> anyhow::R
 
 /// Encode EnableAction command (0x08)
 pub fn encode_enable_action(action_id: u16, invoke_id: Option<u32>) -> anyhow::Result<Vec<u8>> {
-    let mut tlv_fields: Vec<tlv::TlvItemEnc> = Vec::new();
-    tlv_fields.push((0, tlv::TlvItemValueEnc::UInt16(action_id)).into());
+    let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
+        (0, tlv::TlvItemValueEnc::UInt16(action_id)).into(),
+    ];
     if let Some(x) = invoke_id { tlv_fields.push((1, tlv::TlvItemValueEnc::UInt32(x)).into()); }
     let tlv = tlv::TlvItemEnc {
         tag: 0,
@@ -328,8 +337,9 @@ pub fn encode_enable_action(action_id: u16, invoke_id: Option<u32>) -> anyhow::R
 
 /// Encode EnableActionWithDuration command (0x09)
 pub fn encode_enable_action_with_duration(action_id: u16, invoke_id: Option<u32>, duration: u32) -> anyhow::Result<Vec<u8>> {
-    let mut tlv_fields: Vec<tlv::TlvItemEnc> = Vec::new();
-    tlv_fields.push((0, tlv::TlvItemValueEnc::UInt16(action_id)).into());
+    let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
+        (0, tlv::TlvItemValueEnc::UInt16(action_id)).into(),
+    ];
     if let Some(x) = invoke_id { tlv_fields.push((1, tlv::TlvItemValueEnc::UInt32(x)).into()); }
     tlv_fields.push((2, tlv::TlvItemValueEnc::UInt32(duration)).into());
     let tlv = tlv::TlvItemEnc {
@@ -341,8 +351,9 @@ pub fn encode_enable_action_with_duration(action_id: u16, invoke_id: Option<u32>
 
 /// Encode DisableAction command (0x0A)
 pub fn encode_disable_action(action_id: u16, invoke_id: Option<u32>) -> anyhow::Result<Vec<u8>> {
-    let mut tlv_fields: Vec<tlv::TlvItemEnc> = Vec::new();
-    tlv_fields.push((0, tlv::TlvItemValueEnc::UInt16(action_id)).into());
+    let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
+        (0, tlv::TlvItemValueEnc::UInt16(action_id)).into(),
+    ];
     if let Some(x) = invoke_id { tlv_fields.push((1, tlv::TlvItemValueEnc::UInt32(x)).into()); }
     let tlv = tlv::TlvItemEnc {
         tag: 0,
@@ -353,8 +364,9 @@ pub fn encode_disable_action(action_id: u16, invoke_id: Option<u32>) -> anyhow::
 
 /// Encode DisableActionWithDuration command (0x0B)
 pub fn encode_disable_action_with_duration(action_id: u16, invoke_id: Option<u32>, duration: u32) -> anyhow::Result<Vec<u8>> {
-    let mut tlv_fields: Vec<tlv::TlvItemEnc> = Vec::new();
-    tlv_fields.push((0, tlv::TlvItemValueEnc::UInt16(action_id)).into());
+    let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
+        (0, tlv::TlvItemValueEnc::UInt16(action_id)).into(),
+    ];
     if let Some(x) = invoke_id { tlv_fields.push((1, tlv::TlvItemValueEnc::UInt32(x)).into()); }
     tlv_fields.push((2, tlv::TlvItemValueEnc::UInt32(duration)).into());
     let tlv = tlv::TlvItemEnc {
