@@ -16,6 +16,15 @@
 //! - **Explicit discovery**: [`DeviceManager::discover_device`] finds the current address of a
 //!   commissioned device via operational mDNS and updates the registry
 //!
+//! Registry writes recheck the complete stored snapshot, including peer devices.
+//! Unknown device fields are rejected rather than silently discarded on save.
+//! Older records without MRP intervals remain supported. Use one writer per
+//! directory: this check is not a cross-process file lock.
+//!
+//! Commissioning checks the registry and name before network I/O and checks
+//! them again on registration. An intervening change or I/O error can still
+//! prevent local registration after the device has joined the fabric.
+//!
 //! # First-time setup
 //! ```no_run
 //! # use matc::devman::{DeviceManager, ManagerConfig};
@@ -149,6 +158,7 @@ impl DeviceManager {
         node_id: u64,
         name: &str,
     ) -> Result<controller::Connection> {
+        self.preflight_registration(node_id, name)?;
         let device = Device {
             node_id,
             address: address.to_owned(),
@@ -175,6 +185,16 @@ impl DeviceManager {
         self.controller
             .commission(&conn, pin, node_id, self.config.controller_id)
             .await
+    }
+
+    // Keep this error distinct from a failed registration after commissioning.
+    // The guard is released before discovery or any controller operation.
+    fn preflight_registration(&self, node_id: u64, name: &str) -> Result<()> {
+        self.registry
+            .lock()
+            .map_err(|e| anyhow::anyhow!("registry lock: {}", e))
+            .and_then(|registry| registry.check_registration(node_id, name))
+            .context("checking device registry before commissioning")
     }
 
     fn register_device(&self, device: Device) -> Result<()> {
@@ -370,6 +390,7 @@ impl DeviceManager {
     ) -> Result<controller::Connection> {
         let info = onboarding::decode_manual_pairing_code(pairing_code)
             .context("decoding manual pairing code")?;
+        self.preflight_registration(node_id, name)?;
         let discriminator = info.discriminator;
         let passcode = info.passcode;
 
@@ -410,6 +431,7 @@ impl DeviceManager {
             device,
             addresses,
             discriminator,
+            || self.preflight_registration(node_id, name),
             move |address, mrp| async move {
                 self.commission_at(&address, passcode, node_id, mrp).await
             },
@@ -440,6 +462,7 @@ impl DeviceManager {
             crate::onboarding::decode_manual_pairing_code(pairing_code)
         }
         .context("decoding pairing code")?;
+        self.preflight_registration(node_id, name)?;
 
         let connection = self
             .controller

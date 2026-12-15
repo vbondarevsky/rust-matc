@@ -439,7 +439,11 @@ pub(crate) fn isolated_service(
     let (send_tx, mut outgoing) = mpsc::unbounded_channel();
     let (event_tx, _) = broadcast::channel(EVENT_CHANNEL_CAPACITY);
     let mut cache = RecordCache::new();
-    let records = build_service_records(&reg, &[Ipv4Addr::LOCALHOST], &[]);
+    let records = build_service_records(
+        &reg,
+        reg.ips_v4.as_deref().unwrap_or(&[Ipv4Addr::LOCALHOST]),
+        reg.ips_v6.as_deref().unwrap_or(&[]),
+    );
     for record in &records {
         cache.ingest(record);
     }
