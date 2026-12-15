@@ -82,7 +82,8 @@ fn normalize_remote_for_socket(socket: &UdpSocket, remote: &str) -> String {
 
 /// Transport-agnostic connection: send and receive raw Matter messages.
 ///
-/// Implement this for UDP ([`Connection`]) and BTP ([`crate::btp::BtpConnection`]).
+/// Implemented by UDP ([`Connection`]).
+#[cfg_attr(feature = "ble", doc = "Also implemented by BTP ([`crate::btp::BtpConnection`]).")]
 #[async_trait::async_trait]
 pub trait ConnectionTrait: Send + Sync {
     async fn send(&self, data: &[u8]) -> Result<()>;

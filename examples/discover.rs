@@ -120,12 +120,9 @@ async fn main() {
                         continue;
                     }
                 };
-                match cache.insert(matter_info.instance.clone(), true) {
-                    Some(_) => {
-                        log::debug!("Already seen instance {}, skipping", matter_info.instance);
-                        continue;
-                    }
-                    None => {}
+                if cache.insert(matter_info.instance.clone(), true).is_some() {
+                    log::debug!("Already seen instance {}, skipping", matter_info.instance);
+                    continue;
                 }
                 if cli.compact {
                     matter_info.print_compact();

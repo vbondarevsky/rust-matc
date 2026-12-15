@@ -13,7 +13,7 @@ impl Fabric {
     /// Create a new Fabric.
     ///
     /// `ipk_epoch_key` is the 16-byte IPK epoch key for this fabric. On the controller side it
-    /// should come from [`certmanager::CertManager::get_ipk_epoch_key`] (generated at bootstrap
+    /// should come from [`crate::certmanager::CertManager::get_ipk_epoch_key`] (generated at bootstrap
     /// and persisted in `metadata.json`). On the device side it is supplied by the controller
     /// via AddNOC and stored in `FabricInfo.ipk`.
     pub fn new(fabric_id: u64, ca_id: u64, ca_public_key: &[u8], ipk_epoch_key: &[u8]) -> Self {

@@ -5,7 +5,6 @@ edition = "2021"
 license = "BSD-2-Clause"
 description = "Matter protocol library (controller side)"
 repository = "https://github.com/tom-code/rust-matc"
-homepage = "https://github.com/tom-code/rust-matc"
 exclude = [".github"]
 keywords = ["matter", "protocol", "controller"]
 
@@ -33,7 +32,6 @@ byteorder = "1.5.0"
 tokio = {version="1.49", features=["sync", "net", "rt", "rt-multi-thread", "time", "macros"]}
 tokio-util = {version="0.7.*"}
 log = "0.4"
-env_logger = "0.11"
 
 socket2 = { version="0.5.8", features = ["all"] }
 btleplug = { version="0.12", optional = true }
@@ -50,6 +48,7 @@ serde = {version="1.0.*", features = ["derive"] }
 ble = ["dep:btleplug", "dep:uuid", "dep:futures"]
 
 [dev-dependencies]
+env_logger = "0.11"
 clap = {version="4.4.*", features=["derive"]}
 rustyline = "14"
 tokio = {version="1.49", features=["test-util"]}

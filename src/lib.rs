@@ -12,21 +12,21 @@
 //!                              Allows to [commission](controller::Controller::commission) device, [authenticate](controller::Controller::auth_sigma)
 //!                              commissioned device. Authenticated device is represented by [Connection](controller::Connection) which allows to
 //!                              [read attributes](controller::Connection::read_request) and [invoke commands](controller::Connection::invoke_request).
-//! - [tlv](tlv) - Module with simple matter tlv encoders and decoders which can be used to encode command parameters
+//! - [`tlv`] - Module with simple matter tlv encoders and decoders which can be used to encode command parameters
 //!                and decode complex responses.
-//! - [im](im) - Typed Interaction Model report layer - decoded attribute/event reports used by
+//! - [`im`] - Typed Interaction Model report layer - decoded attribute/event reports used by
 //!              [Connection::read_request2](controller::Connection::read_request2) and the subscription API
 //!              ([Connection::subscribe_attrs](controller::Connection::subscribe_attrs) returns a
 //!              [Subscription](controller::Subscription) delivering decoded updates).
-//! - [discover](discover) - simple mdns based discovery of matter devices on local network
-//! - [devman](devman) - High level device manager which uses all above components to provide simpler api.
+//! - [`discover`] - simple mdns based discovery of matter devices on local network
+//! - [`devman`] - High level device manager which uses all above components to provide simpler api.
 //!                      It stores device information and certificates in specified directory and allows
 //!                      to commission new devices (by address, by manual pairing code with mDNS discovery,
 //!                      or over BLE with Wi-Fi/Thread credential provisioning - requires `ble` feature)
 //!                      and connect to already commissioned devices by name.
 //!                      Connections automatically re-discover devices via operational mDNS if the stored
 //!                      address is stale (e.g. device changed IP).
-//! - [clusters](clusters) - matter cluster definitions and encoders/decoders for cluster attributes and commands.
+//! - [`clusters`] - matter cluster definitions and encoders/decoders for cluster attributes and commands.
 //!
 //!
 //! Examples directory contains simple demo application and simple standalone examples on how to use APIs.

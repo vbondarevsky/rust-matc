@@ -12,9 +12,9 @@
 //! `n` is the 0-based retransmission index. A message is given up on after
 //! [`MRP_MAX_TRANSMISSIONS`] total transmissions.
 //!
-//! Used by [`crate::retransmit`] (handshake exchanges) and
-//! [`crate::active_connection`] (operational traffic). Parameters are stored
-//! on the transport connection ([`crate::transport::ConnectionTrait::mrp_params`]).
+//! Handshake exchanges and operational traffic use the same timing rules.
+//! Parameters are stored on the transport connection
+//! ([`crate::transport::ConnectionTrait::mrp_params`]).
 
 use std::time::Duration;
 

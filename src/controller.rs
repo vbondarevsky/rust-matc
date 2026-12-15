@@ -359,6 +359,7 @@ impl Controller {
     ///
     /// Requires the `ble` Cargo feature.
     #[cfg(feature = "ble")]
+    #[expect(clippy::too_many_arguments, reason = "Keep the public BLE commissioning signature compatible with existing callers")]
     pub async fn commission_ble(
         &self,
         discriminator: u16,
@@ -409,7 +410,7 @@ impl Controller {
             };
             for address in &addresses {
                 log::debug!("Trying to commission over UDP at {}... (attempt {}/{})", address, attempt + 1, 5);
-                let udp_conn = self.transport.create_connection(&address).await;
+                let udp_conn = self.transport.create_connection(address).await;
                 let ses = commission::commissioning_complete_udp(
                     udp_conn.as_ref(),
                     self.certmanager.as_ref(),
