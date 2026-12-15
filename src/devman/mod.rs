@@ -57,6 +57,8 @@
 mod commissioning;
 mod config;
 mod device;
+#[cfg(test)]
+mod rediscovery_tests;
 
 pub use crate::util::fileutil::DurabilityUnconfirmed;
 pub use config::ManagerConfig;
@@ -69,6 +71,11 @@ use anyhow::{Context, Result};
 use std::time::Duration;
 
 use crate::{certmanager, controller, discover::{self, MatterDeviceInfo}, fabric::Fabric, mdns2, onboarding, transport};
+
+enum DiscoveryPurpose {
+    Explicit,
+    Connect,
+}
 
 pub struct DeviceManager {
     base_path: String,
@@ -192,6 +199,8 @@ impl DeviceManager {
 
     /// Connect under one absolute deadline. BUSY wait and deadline errors retain
     /// their typed, safe diagnostics and never trigger immediate rediscovery.
+    /// If fallback discovery replaces the registry but directory sync fails,
+    /// the new route is used within the same deadline and a warning is logged.
     pub async fn connect_until(
         &self,
         node_id: u64,
@@ -280,7 +289,13 @@ impl DeviceManager {
         };
         match result {
             Ok(ses) => Ok(controller::Connection::from_parts(conn, ses)),
-            Err(error) if error.is::<ConnectBusy>() || error.is::<ConnectDeadline>() => Err(error),
+            Err(error)
+                if error.is::<ConnectBusy>()
+                    || error.is::<ConnectDeadline>()
+                    || error.is::<controller::SigmaBusy>() =>
+            {
+                Err(error)
+            }
             Err(e) => {
                 // Try operational mDNS rediscovery once, then one more attempt.
                 if deadline.is_none() {
@@ -293,7 +308,11 @@ impl DeviceManager {
                 let (new_address, matter_info) = budget
                     .run(
                         ConnectStage::Rediscovery,
-                        self.discover_device_info(node_id, Duration::from_secs(10)),
+                        self.discover_device_info(
+                            node_id,
+                            Duration::from_secs(10),
+                            DiscoveryPurpose::Connect,
+                        ),
                     )
                     .await
                     .context(format!(
@@ -447,9 +466,13 @@ impl DeviceManager {
 
     /// Discover the current address of a commissioned device via operational mDNS.
     /// Returns as soon as the device is found (no fixed timeout wait).
-    /// Updates the stored address in the registry and returns the new address.
+    /// Replaces the address and MRP intervals together. A stale registry is
+    /// rejected, not repaired. [`DurabilityUnconfirmed`] means the new route
+    /// is visible but its persistence across a crash is not confirmed.
     pub async fn discover_device(&self, node_id: u64, timeout: Duration) -> Result<String> {
-        let (address, _) = self.discover_device_info(node_id, timeout).await?;
+        let (address, _) = self
+            .discover_device_info(node_id, timeout, DiscoveryPurpose::Explicit)
+            .await?;
         Ok(address)
     }
 
@@ -459,6 +482,7 @@ impl DeviceManager {
         &self,
         node_id: u64,
         timeout: Duration,
+        purpose: DiscoveryPurpose,
     ) -> Result<(String, MatterDeviceInfo)> {
         let ca_public_key = self.certmanager.get_ca_public_key()?;
         let fabric = Fabric::new(self.config.fabric_id, 0, &ca_public_key, &self.certmanager.get_ipk_epoch_key());
@@ -481,18 +505,26 @@ impl DeviceManager {
         let port = matter_info.port.unwrap_or(5540);
         let address = crate::discover::addr_string(ip, port, matter_info.scope_id);
 
-        self.update_device_address(node_id, &address)?;
-        if let Err(e) = self.registry
+        let saved = self
+            .registry
             .lock()
             .map_err(|e| anyhow::anyhow!("registry lock: {}", e))?
-            .update_mrp(
+            .update_operational(
                 node_id,
+                &address,
                 matter_info.session_idle_interval_ms,
                 matter_info.session_active_interval_ms,
                 matter_info.session_active_threshold_ms,
-            )
-        {
-            log::debug!("failed to persist MRP intervals for node {}: {}", node_id, e);
+            );
+        if let Err(error) = saved {
+            // Only a completed replacement permits the automatic CASE attempt.
+            // Keep the typed error (and its I/O cause) for explicit discovery.
+            if !matches!(purpose, DiscoveryPurpose::Connect)
+                || !error.is::<DurabilityUnconfirmed>()
+            {
+                return Err(error);
+            }
+            log::warn!("Operational route replaced; directory sync failed, durability unconfirmed");
         }
         Ok((address, matter_info))
     }

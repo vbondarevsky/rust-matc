@@ -3,7 +3,7 @@ use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 use std::io::ErrorKind;
 
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Device {
     pub node_id: u64,
     pub address: String,
@@ -123,14 +123,37 @@ impl DeviceRegistry {
         self.update_device(node_id, |dev| dev.address = address.to_owned())
     }
 
-    pub fn update_mrp(
+    /// Discovery awaits network I/O before taking the registry mutex. Check
+    /// the complete snapshot under that mutex just before publishing a route.
+    /// This detects stale state, not concurrent writers in another process.
+    pub fn update_operational(
         &mut self,
         node_id: u64,
+        address: &str,
         sii_ms: Option<u32>,
         sai_ms: Option<u32>,
         sat_ms: Option<u32>,
     ) -> Result<()> {
+        let path = std::path::Path::new(&self.path);
+        if let Some(parent) = path.parent().filter(|p| !p.as_os_str().is_empty()) {
+            anyhow::ensure!(
+                parent.symlink_metadata()?.is_dir(),
+                "invalid registry directory"
+            );
+        }
+        let entry = path.symlink_metadata()?;
+        anyhow::ensure!(entry.is_file(), "not a regular device registry");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::MetadataExt;
+            anyhow::ensure!(entry.nlink() == 1, "shared device registry");
+        }
+        anyhow::ensure!(
+            Self::load(&self.path)?.devices == self.devices,
+            "device registry changed since last load or save"
+        );
         self.update_device(node_id, |dev| {
+            dev.address = address.to_owned();
             dev.sii_ms = sii_ms;
             dev.sai_ms = sai_ms;
             dev.sat_ms = sat_ms;
@@ -391,14 +414,15 @@ mod tests {
     }
 
     #[test]
-    fn update_mrp_tracks_file_replacement() {
+    fn operational_route_tracks_file_replacement() {
         let mut updated = device(1, "before");
+        updated.address = "[::1]:5540".into();
         updated.sii_ms = Some(500);
         updated.sai_ms = Some(300);
         updated.sat_ms = Some(4000);
         check_change(
             "mrp",
-            |r| r.update_mrp(1, Some(500), Some(300), Some(4000)),
+            |r| r.update_operational(1, "[::1]:5540", Some(500), Some(300), Some(4000)),
             &[updated],
         );
     }
@@ -436,7 +460,7 @@ mod tests {
         assert!(registry.rename(1, "other").is_err());
         assert!(registry.rename(3, "missing").is_err());
         assert!(registry.update_address(3, "missing").is_err());
-        assert!(registry.update_mrp(3, None, None, None).is_err());
+        assert!(registry.update_operational(3, "missing", None, None, None).is_err());
         assert!(FAIL_SYNC.take().is_some());
         assert_registry(&path, &registry, &before);
     }
