@@ -29,19 +29,19 @@ pub struct ResumptionRecord {
 }
 
 impl SigmaContext {
-    pub fn new(node_id: u64) -> Self {
-        Self {
+    pub fn new(node_id: u64) -> Result<Self> {
+        Ok(Self {
             sigma1_payload: Vec::new(),
             sigma2_payload: Vec::new(),
             sigma3_payload: Vec::new(),
             session_id: rand::random(),
-            eph_key: p256::ecdh::EphemeralSecret::generate(),
+            eph_key: p256::ecdh::EphemeralSecret::try_generate()?,
             node_id,
             responder_public: Vec::new(),
             responder_session: 0,
             shared: None,
             initiator_random: [0; 32],
-        }
+        })
     }
 }
 
@@ -597,7 +597,7 @@ mod tests {
         let fabric = fabric::Fabric::new(FABRIC_ID, CA_NODE_ID, &ca_public_key, &test_ipk);
 
         // Step 1: Generate sigma1 (initiator)
-        let mut ctx = SigmaContext::new(NODE_ID);
+        let mut ctx = SigmaContext::new(NODE_ID)?;
         sigma1(&fabric, &mut ctx, &ca_public_key)?;
         let sigma1_tlv = tlv::decode_tlv(&ctx.sigma1_payload)?;
         let initiator_random = sigma1_tlv.get_octet_string(&[1]).unwrap();
@@ -745,7 +745,7 @@ mod tests {
         )?;
         let device_matter = cert_matter::convert_x509_bytes_to_matter(&device_x509, &ca_public)?;
 
-        let mut ctx = SigmaContext::new(NODE_ID);
+        let mut ctx = SigmaContext::new(NODE_ID)?;
         sigma1(&fabric, &mut ctx, &ca_public)?;
 
         let resp = sigma2_respond(
@@ -807,7 +807,7 @@ mod tests {
         )?;
         let rogue_matter = cert_matter::convert_x509_bytes_to_matter(&rogue_x509, &rogue_ca_public)?;
 
-        let mut ctx = SigmaContext::new(NODE_ID);
+        let mut ctx = SigmaContext::new(NODE_ID)?;
         sigma1(&fabric, &mut ctx, &ca_public)?;
 
         let resp = sigma2_respond(
@@ -843,7 +843,7 @@ mod tests {
             shared_secret: rand::random(),
         };
 
-        let mut ctx = SigmaContext::new(1111);
+        let mut ctx = SigmaContext::new(1111)?;
         sigma1_resume(&fabric, &mut ctx, &ca_public_key, &record)?;
 
         let tlv = tlv::decode_tlv(&ctx.sigma1_payload)?;
@@ -865,7 +865,7 @@ mod tests {
 
         // Initiator computes Resume1MIC
         let record = ResumptionRecord { resumption_id, shared_secret };
-        let mut ctx = SigmaContext::new(0);
+        let mut ctx = SigmaContext::new(0)?;
         ctx.initiator_random = initiator_random;
 
         let mic1 = compute_resume_mic(&shared_secret, &initiator_random, &resumption_id, b"Sigma1_Resume", b"NCASE_SigmaS1")?;
