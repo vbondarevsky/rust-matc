@@ -9,7 +9,6 @@ use crate::tlv;
 use anyhow;
 use serde_json;
 
-
 // Bitmap definitions
 
 /// Alarm bitmap type
@@ -34,14 +33,33 @@ pub mod alarm {
 // Command encoders
 
 /// Encode SetTemperatureAlarmThresholds command (0x80)
-pub fn encode_set_temperature_alarm_thresholds(critical_over_temperature_threshold: Option<i16>, major_over_temperature_threshold: Option<i16>, minor_over_temperature_threshold: Option<i16>, minor_under_temperature_threshold: Option<i16>, major_under_temperature_threshold: Option<i16>, critical_under_temperature_threshold: Option<i16>) -> anyhow::Result<Vec<u8>> {
+pub fn encode_set_temperature_alarm_thresholds(
+    critical_over_temperature_threshold: Option<i16>,
+    major_over_temperature_threshold: Option<i16>,
+    minor_over_temperature_threshold: Option<i16>,
+    minor_under_temperature_threshold: Option<i16>,
+    major_under_temperature_threshold: Option<i16>,
+    critical_under_temperature_threshold: Option<i16>,
+) -> anyhow::Result<Vec<u8>> {
     let mut tlv_fields: Vec<tlv::TlvItemEnc> = Vec::new();
-    if let Some(x) = critical_over_temperature_threshold { tlv_fields.push((0, tlv::TlvItemValueEnc::Int16(x)).into()); }
-    if let Some(x) = major_over_temperature_threshold { tlv_fields.push((1, tlv::TlvItemValueEnc::Int16(x)).into()); }
-    if let Some(x) = minor_over_temperature_threshold { tlv_fields.push((2, tlv::TlvItemValueEnc::Int16(x)).into()); }
-    if let Some(x) = minor_under_temperature_threshold { tlv_fields.push((3, tlv::TlvItemValueEnc::Int16(x)).into()); }
-    if let Some(x) = major_under_temperature_threshold { tlv_fields.push((4, tlv::TlvItemValueEnc::Int16(x)).into()); }
-    if let Some(x) = critical_under_temperature_threshold { tlv_fields.push((5, tlv::TlvItemValueEnc::Int16(x)).into()); }
+    if let Some(x) = critical_over_temperature_threshold {
+        tlv_fields.push((0, tlv::TlvItemValueEnc::Int16(x)).into());
+    }
+    if let Some(x) = major_over_temperature_threshold {
+        tlv_fields.push((1, tlv::TlvItemValueEnc::Int16(x)).into());
+    }
+    if let Some(x) = minor_over_temperature_threshold {
+        tlv_fields.push((2, tlv::TlvItemValueEnc::Int16(x)).into());
+    }
+    if let Some(x) = minor_under_temperature_threshold {
+        tlv_fields.push((3, tlv::TlvItemValueEnc::Int16(x)).into());
+    }
+    if let Some(x) = major_under_temperature_threshold {
+        tlv_fields.push((4, tlv::TlvItemValueEnc::Int16(x)).into());
+    }
+    if let Some(x) = critical_under_temperature_threshold {
+        tlv_fields.push((5, tlv::TlvItemValueEnc::Int16(x)).into());
+    }
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(tlv_fields),
@@ -105,7 +123,6 @@ pub fn decode_critical_under_temperature_threshold(inp: &tlv::TlvItemValue) -> a
     }
 }
 
-
 // JSON dispatcher function
 
 /// Decode attribute value and return as JSON string
@@ -117,49 +134,44 @@ pub fn decode_critical_under_temperature_threshold(inp: &tlv::TlvItemValue) -> a
 ///
 /// # Returns
 /// JSON string representation of the decoded value or error
-pub fn decode_attribute_json(cluster_id: u32, attribute_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_attribute_json(
+    cluster_id: u32,
+    attribute_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     // Verify this is the correct cluster
     if ![0x0064].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x0064], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x0064], got {}\"}}",
+            cluster_id
+        );
     }
 
     match attribute_id {
-        0x0080 => {
-            match decode_critical_over_temperature_threshold(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0081 => {
-            match decode_major_over_temperature_threshold(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0082 => {
-            match decode_minor_over_temperature_threshold(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0083 => {
-            match decode_minor_under_temperature_threshold(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0084 => {
-            match decode_major_under_temperature_threshold(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0085 => {
-            match decode_critical_under_temperature_threshold(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x0080 => match decode_critical_over_temperature_threshold(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0081 => match decode_major_over_temperature_threshold(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0082 => match decode_minor_over_temperature_threshold(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0083 => match decode_minor_under_temperature_threshold(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0084 => match decode_major_under_temperature_threshold(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0085 => match decode_critical_under_temperature_threshold(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown attribute ID: {}\"}}", attribute_id),
     }
 }
@@ -182,9 +194,7 @@ pub fn get_attribute_list() -> Vec<(u32, &'static str)> {
 // Command listing
 
 pub fn get_command_list() -> Vec<(u32, &'static str)> {
-    vec![
-        (0x80, "SetTemperatureAlarmThresholds"),
-    ]
+    vec![(0x80, "SetTemperatureAlarmThresholds")]
 }
 
 pub fn get_command_name(cmd_id: u32) -> Option<&'static str> {
@@ -197,12 +207,48 @@ pub fn get_command_name(cmd_id: u32) -> Option<&'static str> {
 pub fn get_command_schema(cmd_id: u32) -> Option<Vec<crate::clusters::codec::CommandField>> {
     match cmd_id {
         0x80 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "critical_over_temperature_threshold", kind: crate::clusters::codec::FieldKind::I16, optional: true, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "major_over_temperature_threshold", kind: crate::clusters::codec::FieldKind::I16, optional: true, nullable: false },
-            crate::clusters::codec::CommandField { tag: 2, name: "minor_over_temperature_threshold", kind: crate::clusters::codec::FieldKind::I16, optional: true, nullable: false },
-            crate::clusters::codec::CommandField { tag: 3, name: "minor_under_temperature_threshold", kind: crate::clusters::codec::FieldKind::I16, optional: true, nullable: false },
-            crate::clusters::codec::CommandField { tag: 4, name: "major_under_temperature_threshold", kind: crate::clusters::codec::FieldKind::I16, optional: true, nullable: false },
-            crate::clusters::codec::CommandField { tag: 5, name: "critical_under_temperature_threshold", kind: crate::clusters::codec::FieldKind::I16, optional: true, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "critical_over_temperature_threshold",
+                kind: crate::clusters::codec::FieldKind::I16,
+                optional: true,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "major_over_temperature_threshold",
+                kind: crate::clusters::codec::FieldKind::I16,
+                optional: true,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 2,
+                name: "minor_over_temperature_threshold",
+                kind: crate::clusters::codec::FieldKind::I16,
+                optional: true,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 3,
+                name: "minor_under_temperature_threshold",
+                kind: crate::clusters::codec::FieldKind::I16,
+                optional: true,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 4,
+                name: "major_under_temperature_threshold",
+                kind: crate::clusters::codec::FieldKind::I16,
+                optional: true,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 5,
+                name: "critical_under_temperature_threshold",
+                kind: crate::clusters::codec::FieldKind::I16,
+                optional: true,
+                nullable: false,
+            },
         ]),
         _ => None,
     }
@@ -211,13 +257,40 @@ pub fn get_command_schema(cmd_id: u32) -> Option<Vec<crate::clusters::codec::Com
 pub fn encode_command_json(cmd_id: u32, args: &serde_json::Value) -> anyhow::Result<Vec<u8>> {
     match cmd_id {
         0x80 => {
-        let critical_over_temperature_threshold = crate::clusters::codec::json_util::get_opt_i16(args, "critical_over_temperature_threshold")?;
-        let major_over_temperature_threshold = crate::clusters::codec::json_util::get_opt_i16(args, "major_over_temperature_threshold")?;
-        let minor_over_temperature_threshold = crate::clusters::codec::json_util::get_opt_i16(args, "minor_over_temperature_threshold")?;
-        let minor_under_temperature_threshold = crate::clusters::codec::json_util::get_opt_i16(args, "minor_under_temperature_threshold")?;
-        let major_under_temperature_threshold = crate::clusters::codec::json_util::get_opt_i16(args, "major_under_temperature_threshold")?;
-        let critical_under_temperature_threshold = crate::clusters::codec::json_util::get_opt_i16(args, "critical_under_temperature_threshold")?;
-        encode_set_temperature_alarm_thresholds(critical_over_temperature_threshold, major_over_temperature_threshold, minor_over_temperature_threshold, minor_under_temperature_threshold, major_under_temperature_threshold, critical_under_temperature_threshold)
+            let critical_over_temperature_threshold =
+                crate::clusters::codec::json_util::get_opt_i16(
+                    args,
+                    "critical_over_temperature_threshold",
+                )?;
+            let major_over_temperature_threshold = crate::clusters::codec::json_util::get_opt_i16(
+                args,
+                "major_over_temperature_threshold",
+            )?;
+            let minor_over_temperature_threshold = crate::clusters::codec::json_util::get_opt_i16(
+                args,
+                "minor_over_temperature_threshold",
+            )?;
+            let minor_under_temperature_threshold = crate::clusters::codec::json_util::get_opt_i16(
+                args,
+                "minor_under_temperature_threshold",
+            )?;
+            let major_under_temperature_threshold = crate::clusters::codec::json_util::get_opt_i16(
+                args,
+                "major_under_temperature_threshold",
+            )?;
+            let critical_under_temperature_threshold =
+                crate::clusters::codec::json_util::get_opt_i16(
+                    args,
+                    "critical_under_temperature_threshold",
+                )?;
+            encode_set_temperature_alarm_thresholds(
+                critical_over_temperature_threshold,
+                major_over_temperature_threshold,
+                minor_over_temperature_threshold,
+                minor_under_temperature_threshold,
+                major_under_temperature_threshold,
+                critical_under_temperature_threshold,
+            )
         }
         _ => Err(anyhow::anyhow!("unknown command ID: 0x{:02X}", cmd_id)),
     }
@@ -226,44 +299,107 @@ pub fn encode_command_json(cmd_id: u32, args: &serde_json::Value) -> anyhow::Res
 // Typed facade (invokes + reads)
 
 /// Invoke `SetTemperatureAlarmThresholds` command on cluster `Temperature Alarm`.
-pub async fn set_temperature_alarm_thresholds(conn: &crate::controller::Connection, endpoint: u16, critical_over_temperature_threshold: Option<i16>, major_over_temperature_threshold: Option<i16>, minor_over_temperature_threshold: Option<i16>, minor_under_temperature_threshold: Option<i16>, major_under_temperature_threshold: Option<i16>, critical_under_temperature_threshold: Option<i16>) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_TEMPERATURE_ALARM, crate::clusters::defs::CLUSTER_TEMPERATURE_ALARM_CMD_ID_SETTEMPERATUREALARMTHRESHOLDS, &encode_set_temperature_alarm_thresholds(critical_over_temperature_threshold, major_over_temperature_threshold, minor_over_temperature_threshold, minor_under_temperature_threshold, major_under_temperature_threshold, critical_under_temperature_threshold)?).await?;
+pub async fn set_temperature_alarm_thresholds(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    critical_over_temperature_threshold: Option<i16>,
+    major_over_temperature_threshold: Option<i16>,
+    minor_over_temperature_threshold: Option<i16>,
+    minor_under_temperature_threshold: Option<i16>,
+    major_under_temperature_threshold: Option<i16>,
+    critical_under_temperature_threshold: Option<i16>,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_TEMPERATURE_ALARM,
+        crate::clusters::defs::CLUSTER_TEMPERATURE_ALARM_CMD_ID_SETTEMPERATUREALARMTHRESHOLDS,
+        &encode_set_temperature_alarm_thresholds(
+            critical_over_temperature_threshold,
+            major_over_temperature_threshold,
+            minor_over_temperature_threshold,
+            minor_under_temperature_threshold,
+            major_under_temperature_threshold,
+            critical_under_temperature_threshold,
+        )?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Read `CriticalOverTemperatureThreshold` attribute from cluster `Temperature Alarm`.
-pub async fn read_critical_over_temperature_threshold(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<i16> {
+pub async fn read_critical_over_temperature_threshold(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<i16> {
     let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_TEMPERATURE_ALARM, crate::clusters::defs::CLUSTER_TEMPERATURE_ALARM_ATTR_ID_CRITICALOVERTEMPERATURETHRESHOLD).await?;
     decode_critical_over_temperature_threshold(&tlv)
 }
 
 /// Read `MajorOverTemperatureThreshold` attribute from cluster `Temperature Alarm`.
-pub async fn read_major_over_temperature_threshold(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<i16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_TEMPERATURE_ALARM, crate::clusters::defs::CLUSTER_TEMPERATURE_ALARM_ATTR_ID_MAJOROVERTEMPERATURETHRESHOLD).await?;
+pub async fn read_major_over_temperature_threshold(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<i16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_TEMPERATURE_ALARM,
+            crate::clusters::defs::CLUSTER_TEMPERATURE_ALARM_ATTR_ID_MAJOROVERTEMPERATURETHRESHOLD,
+        )
+        .await?;
     decode_major_over_temperature_threshold(&tlv)
 }
 
 /// Read `MinorOverTemperatureThreshold` attribute from cluster `Temperature Alarm`.
-pub async fn read_minor_over_temperature_threshold(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<i16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_TEMPERATURE_ALARM, crate::clusters::defs::CLUSTER_TEMPERATURE_ALARM_ATTR_ID_MINOROVERTEMPERATURETHRESHOLD).await?;
+pub async fn read_minor_over_temperature_threshold(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<i16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_TEMPERATURE_ALARM,
+            crate::clusters::defs::CLUSTER_TEMPERATURE_ALARM_ATTR_ID_MINOROVERTEMPERATURETHRESHOLD,
+        )
+        .await?;
     decode_minor_over_temperature_threshold(&tlv)
 }
 
 /// Read `MinorUnderTemperatureThreshold` attribute from cluster `Temperature Alarm`.
-pub async fn read_minor_under_temperature_threshold(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<i16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_TEMPERATURE_ALARM, crate::clusters::defs::CLUSTER_TEMPERATURE_ALARM_ATTR_ID_MINORUNDERTEMPERATURETHRESHOLD).await?;
+pub async fn read_minor_under_temperature_threshold(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<i16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_TEMPERATURE_ALARM,
+            crate::clusters::defs::CLUSTER_TEMPERATURE_ALARM_ATTR_ID_MINORUNDERTEMPERATURETHRESHOLD,
+        )
+        .await?;
     decode_minor_under_temperature_threshold(&tlv)
 }
 
 /// Read `MajorUnderTemperatureThreshold` attribute from cluster `Temperature Alarm`.
-pub async fn read_major_under_temperature_threshold(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<i16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_TEMPERATURE_ALARM, crate::clusters::defs::CLUSTER_TEMPERATURE_ALARM_ATTR_ID_MAJORUNDERTEMPERATURETHRESHOLD).await?;
+pub async fn read_major_under_temperature_threshold(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<i16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_TEMPERATURE_ALARM,
+            crate::clusters::defs::CLUSTER_TEMPERATURE_ALARM_ATTR_ID_MAJORUNDERTEMPERATURETHRESHOLD,
+        )
+        .await?;
     decode_major_under_temperature_threshold(&tlv)
 }
 
 /// Read `CriticalUnderTemperatureThreshold` attribute from cluster `Temperature Alarm`.
-pub async fn read_critical_under_temperature_threshold(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<i16> {
+pub async fn read_critical_under_temperature_threshold(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<i16> {
     let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_TEMPERATURE_ALARM, crate::clusters::defs::CLUSTER_TEMPERATURE_ALARM_ATTR_ID_CRITICALUNDERTEMPERATURETHRESHOLD).await?;
     decode_critical_under_temperature_threshold(&tlv)
 }
-

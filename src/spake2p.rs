@@ -43,7 +43,9 @@ impl Engine {
             Err(anyhow::anyhow!("can't convert point to affine {:?}", e))
         }
     }
-    pub(crate) fn encoded_point_to_projective(e: &p256::EncodedPoint) -> Result<p256::ProjectivePoint> {
+    pub(crate) fn encoded_point_to_projective(
+        e: &p256::EncodedPoint,
+    ) -> Result<p256::ProjectivePoint> {
         let res = p256::ProjectivePoint::from_encoded_point(e).into_option();
         if let Some(r) = res {
             Ok(r)
@@ -202,9 +204,9 @@ impl Verifier {
         if verifier_data.len() < 97 {
             anyhow::bail!("verifier data too short: {} bytes", verifier_data.len());
         }
-        let w0 = p256::Scalar::from_uint_unchecked(
-            crypto_bigint::U256::from_be_slice(&verifier_data[..32]),
-        );
+        let w0 = p256::Scalar::from_uint_unchecked(crypto_bigint::U256::from_be_slice(
+            &verifier_data[..32],
+        ));
         let l_bytes = &verifier_data[32..];
         let l_point = p256::EncodedPoint::from_bytes(l_bytes)?;
         let l = Engine::encoded_point_to_projective(&l_point)?;
@@ -274,7 +276,9 @@ impl Verifier {
         match &self.ca_expected {
             Some(expected) if expected == ca_received => Ok(()),
             Some(_) => Err(anyhow::anyhow!("ca verification failed")),
-            None => Err(anyhow::anyhow!("finish() must be called before verify_ca()")),
+            None => Err(anyhow::anyhow!(
+                "finish() must be called before verify_ca()"
+            )),
         }
     }
 }

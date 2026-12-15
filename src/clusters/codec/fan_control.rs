@@ -9,7 +9,6 @@ use crate::tlv;
 use anyhow;
 use serde_json;
 
-
 // Enum definitions
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -191,12 +190,19 @@ pub mod wind {
 // Command encoders
 
 /// Encode Step command (0x00)
-pub fn encode_step(direction: StepDirection, wrap: Option<bool>, lowest_off: Option<bool>) -> anyhow::Result<Vec<u8>> {
-    let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
-        (0, tlv::TlvItemValueEnc::UInt8(direction.to_u8())).into(),
-    ];
-    if let Some(x) = wrap { tlv_fields.push((1, tlv::TlvItemValueEnc::Bool(x)).into()); }
-    if let Some(x) = lowest_off { tlv_fields.push((2, tlv::TlvItemValueEnc::Bool(x)).into()); }
+pub fn encode_step(
+    direction: StepDirection,
+    wrap: Option<bool>,
+    lowest_off: Option<bool>,
+) -> anyhow::Result<Vec<u8>> {
+    let mut tlv_fields: Vec<tlv::TlvItemEnc> =
+        vec![(0, tlv::TlvItemValueEnc::UInt8(direction.to_u8())).into()];
+    if let Some(x) = wrap {
+        tlv_fields.push((1, tlv::TlvItemValueEnc::Bool(x)).into());
+    }
+    if let Some(x) = lowest_off {
+        tlv_fields.push((2, tlv::TlvItemValueEnc::Bool(x)).into());
+    }
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(tlv_fields),
@@ -314,7 +320,6 @@ pub fn decode_airflow_direction(inp: &tlv::TlvItemValue) -> anyhow::Result<Airfl
     }
 }
 
-
 // JSON dispatcher function
 
 /// Decode attribute value and return as JSON string
@@ -326,85 +331,68 @@ pub fn decode_airflow_direction(inp: &tlv::TlvItemValue) -> anyhow::Result<Airfl
 ///
 /// # Returns
 /// JSON string representation of the decoded value or error
-pub fn decode_attribute_json(cluster_id: u32, attribute_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_attribute_json(
+    cluster_id: u32,
+    attribute_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     // Verify this is the correct cluster
     if ![0x0202].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x0202], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x0202], got {}\"}}",
+            cluster_id
+        );
     }
 
     match attribute_id {
-        0x0000 => {
-            match decode_fan_mode(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0001 => {
-            match decode_fan_mode_sequence(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0002 => {
-            match decode_percent_setting(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0003 => {
-            match decode_percent_current(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0004 => {
-            match decode_speed_max(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0005 => {
-            match decode_speed_setting(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0006 => {
-            match decode_speed_current(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0007 => {
-            match decode_rock_support(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0008 => {
-            match decode_rock_setting(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0009 => {
-            match decode_wind_support(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x000A => {
-            match decode_wind_setting(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x000B => {
-            match decode_airflow_direction(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x0000 => match decode_fan_mode(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0001 => match decode_fan_mode_sequence(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0002 => match decode_percent_setting(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0003 => match decode_percent_current(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0004 => match decode_speed_max(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0005 => match decode_speed_setting(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0006 => match decode_speed_current(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0007 => match decode_rock_support(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0008 => match decode_rock_setting(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0009 => match decode_wind_support(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x000A => match decode_wind_setting(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x000B => match decode_airflow_direction(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown attribute ID: {}\"}}", attribute_id),
     }
 }
@@ -433,9 +421,7 @@ pub fn get_attribute_list() -> Vec<(u32, &'static str)> {
 // Command listing
 
 pub fn get_command_list() -> Vec<(u32, &'static str)> {
-    vec![
-        (0x00, "Step"),
-    ]
+    vec![(0x00, "Step")]
 }
 
 pub fn get_command_name(cmd_id: u32) -> Option<&'static str> {
@@ -448,9 +434,30 @@ pub fn get_command_name(cmd_id: u32) -> Option<&'static str> {
 pub fn get_command_schema(cmd_id: u32) -> Option<Vec<crate::clusters::codec::CommandField>> {
     match cmd_id {
         0x00 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "direction", kind: crate::clusters::codec::FieldKind::Enum { name: "StepDirection", variants: &[(0, "Increase"), (1, "Decrease")] }, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "wrap", kind: crate::clusters::codec::FieldKind::Bool, optional: true, nullable: false },
-            crate::clusters::codec::CommandField { tag: 2, name: "lowest_off", kind: crate::clusters::codec::FieldKind::Bool, optional: true, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "direction",
+                kind: crate::clusters::codec::FieldKind::Enum {
+                    name: "StepDirection",
+                    variants: &[(0, "Increase"), (1, "Decrease")],
+                },
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "wrap",
+                kind: crate::clusters::codec::FieldKind::Bool,
+                optional: true,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 2,
+                name: "lowest_off",
+                kind: crate::clusters::codec::FieldKind::Bool,
+                optional: true,
+                nullable: false,
+            },
         ]),
         _ => None,
     }
@@ -459,13 +466,14 @@ pub fn get_command_schema(cmd_id: u32) -> Option<Vec<crate::clusters::codec::Com
 pub fn encode_command_json(cmd_id: u32, args: &serde_json::Value) -> anyhow::Result<Vec<u8>> {
     match cmd_id {
         0x00 => {
-        let direction = {
-            let n = crate::clusters::codec::json_util::get_u64(args, "direction")?;
-            StepDirection::from_u8(n as u8).ok_or_else(|| anyhow::anyhow!("invalid StepDirection: {}", n))?
-        };
-        let wrap = crate::clusters::codec::json_util::get_opt_bool(args, "wrap")?;
-        let lowest_off = crate::clusters::codec::json_util::get_opt_bool(args, "lowest_off")?;
-        encode_step(direction, wrap, lowest_off)
+            let direction = {
+                let n = crate::clusters::codec::json_util::get_u64(args, "direction")?;
+                StepDirection::from_u8(n as u8)
+                    .ok_or_else(|| anyhow::anyhow!("invalid StepDirection: {}", n))?
+            };
+            let wrap = crate::clusters::codec::json_util::get_opt_bool(args, "wrap")?;
+            let lowest_off = crate::clusters::codec::json_util::get_opt_bool(args, "lowest_off")?;
+            encode_step(direction, wrap, lowest_off)
         }
         _ => Err(anyhow::anyhow!("unknown command ID: 0x{:02X}", cmd_id)),
     }
@@ -474,80 +482,199 @@ pub fn encode_command_json(cmd_id: u32, args: &serde_json::Value) -> anyhow::Res
 // Typed facade (invokes + reads)
 
 /// Invoke `Step` command on cluster `Fan Control`.
-pub async fn step(conn: &crate::controller::Connection, endpoint: u16, direction: StepDirection, wrap: Option<bool>, lowest_off: Option<bool>) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_FAN_CONTROL, crate::clusters::defs::CLUSTER_FAN_CONTROL_CMD_ID_STEP, &encode_step(direction, wrap, lowest_off)?).await?;
+pub async fn step(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    direction: StepDirection,
+    wrap: Option<bool>,
+    lowest_off: Option<bool>,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_FAN_CONTROL,
+        crate::clusters::defs::CLUSTER_FAN_CONTROL_CMD_ID_STEP,
+        &encode_step(direction, wrap, lowest_off)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Read `FanMode` attribute from cluster `Fan Control`.
-pub async fn read_fan_mode(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<FanMode> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_FAN_CONTROL, crate::clusters::defs::CLUSTER_FAN_CONTROL_ATTR_ID_FANMODE).await?;
+pub async fn read_fan_mode(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<FanMode> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_FAN_CONTROL,
+            crate::clusters::defs::CLUSTER_FAN_CONTROL_ATTR_ID_FANMODE,
+        )
+        .await?;
     decode_fan_mode(&tlv)
 }
 
 /// Read `FanModeSequence` attribute from cluster `Fan Control`.
-pub async fn read_fan_mode_sequence(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<FanModeSequence> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_FAN_CONTROL, crate::clusters::defs::CLUSTER_FAN_CONTROL_ATTR_ID_FANMODESEQUENCE).await?;
+pub async fn read_fan_mode_sequence(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<FanModeSequence> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_FAN_CONTROL,
+            crate::clusters::defs::CLUSTER_FAN_CONTROL_ATTR_ID_FANMODESEQUENCE,
+        )
+        .await?;
     decode_fan_mode_sequence(&tlv)
 }
 
 /// Read `PercentSetting` attribute from cluster `Fan Control`.
-pub async fn read_percent_setting(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u8>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_FAN_CONTROL, crate::clusters::defs::CLUSTER_FAN_CONTROL_ATTR_ID_PERCENTSETTING).await?;
+pub async fn read_percent_setting(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u8>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_FAN_CONTROL,
+            crate::clusters::defs::CLUSTER_FAN_CONTROL_ATTR_ID_PERCENTSETTING,
+        )
+        .await?;
     decode_percent_setting(&tlv)
 }
 
 /// Read `PercentCurrent` attribute from cluster `Fan Control`.
-pub async fn read_percent_current(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u8> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_FAN_CONTROL, crate::clusters::defs::CLUSTER_FAN_CONTROL_ATTR_ID_PERCENTCURRENT).await?;
+pub async fn read_percent_current(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u8> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_FAN_CONTROL,
+            crate::clusters::defs::CLUSTER_FAN_CONTROL_ATTR_ID_PERCENTCURRENT,
+        )
+        .await?;
     decode_percent_current(&tlv)
 }
 
 /// Read `SpeedMax` attribute from cluster `Fan Control`.
-pub async fn read_speed_max(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u8> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_FAN_CONTROL, crate::clusters::defs::CLUSTER_FAN_CONTROL_ATTR_ID_SPEEDMAX).await?;
+pub async fn read_speed_max(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u8> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_FAN_CONTROL,
+            crate::clusters::defs::CLUSTER_FAN_CONTROL_ATTR_ID_SPEEDMAX,
+        )
+        .await?;
     decode_speed_max(&tlv)
 }
 
 /// Read `SpeedSetting` attribute from cluster `Fan Control`.
-pub async fn read_speed_setting(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u8>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_FAN_CONTROL, crate::clusters::defs::CLUSTER_FAN_CONTROL_ATTR_ID_SPEEDSETTING).await?;
+pub async fn read_speed_setting(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u8>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_FAN_CONTROL,
+            crate::clusters::defs::CLUSTER_FAN_CONTROL_ATTR_ID_SPEEDSETTING,
+        )
+        .await?;
     decode_speed_setting(&tlv)
 }
 
 /// Read `SpeedCurrent` attribute from cluster `Fan Control`.
-pub async fn read_speed_current(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u8> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_FAN_CONTROL, crate::clusters::defs::CLUSTER_FAN_CONTROL_ATTR_ID_SPEEDCURRENT).await?;
+pub async fn read_speed_current(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u8> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_FAN_CONTROL,
+            crate::clusters::defs::CLUSTER_FAN_CONTROL_ATTR_ID_SPEEDCURRENT,
+        )
+        .await?;
     decode_speed_current(&tlv)
 }
 
 /// Read `RockSupport` attribute from cluster `Fan Control`.
-pub async fn read_rock_support(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Rock> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_FAN_CONTROL, crate::clusters::defs::CLUSTER_FAN_CONTROL_ATTR_ID_ROCKSUPPORT).await?;
+pub async fn read_rock_support(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Rock> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_FAN_CONTROL,
+            crate::clusters::defs::CLUSTER_FAN_CONTROL_ATTR_ID_ROCKSUPPORT,
+        )
+        .await?;
     decode_rock_support(&tlv)
 }
 
 /// Read `RockSetting` attribute from cluster `Fan Control`.
-pub async fn read_rock_setting(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Rock> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_FAN_CONTROL, crate::clusters::defs::CLUSTER_FAN_CONTROL_ATTR_ID_ROCKSETTING).await?;
+pub async fn read_rock_setting(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Rock> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_FAN_CONTROL,
+            crate::clusters::defs::CLUSTER_FAN_CONTROL_ATTR_ID_ROCKSETTING,
+        )
+        .await?;
     decode_rock_setting(&tlv)
 }
 
 /// Read `WindSupport` attribute from cluster `Fan Control`.
-pub async fn read_wind_support(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Wind> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_FAN_CONTROL, crate::clusters::defs::CLUSTER_FAN_CONTROL_ATTR_ID_WINDSUPPORT).await?;
+pub async fn read_wind_support(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Wind> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_FAN_CONTROL,
+            crate::clusters::defs::CLUSTER_FAN_CONTROL_ATTR_ID_WINDSUPPORT,
+        )
+        .await?;
     decode_wind_support(&tlv)
 }
 
 /// Read `WindSetting` attribute from cluster `Fan Control`.
-pub async fn read_wind_setting(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Wind> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_FAN_CONTROL, crate::clusters::defs::CLUSTER_FAN_CONTROL_ATTR_ID_WINDSETTING).await?;
+pub async fn read_wind_setting(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Wind> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_FAN_CONTROL,
+            crate::clusters::defs::CLUSTER_FAN_CONTROL_ATTR_ID_WINDSETTING,
+        )
+        .await?;
     decode_wind_setting(&tlv)
 }
 
 /// Read `AirflowDirection` attribute from cluster `Fan Control`.
-pub async fn read_airflow_direction(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<AirflowDirection> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_FAN_CONTROL, crate::clusters::defs::CLUSTER_FAN_CONTROL_ATTR_ID_AIRFLOWDIRECTION).await?;
+pub async fn read_airflow_direction(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<AirflowDirection> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_FAN_CONTROL,
+            crate::clusters::defs::CLUSTER_FAN_CONTROL_ATTR_ID_AIRFLOWDIRECTION,
+        )
+        .await?;
     decode_airflow_direction(&tlv)
 }
-

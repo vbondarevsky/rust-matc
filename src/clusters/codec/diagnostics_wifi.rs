@@ -9,7 +9,6 @@ use crate::tlv;
 use anyhow;
 use serde_json;
 
-
 // Enum definitions
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -290,7 +289,6 @@ pub fn decode_overrun_count(inp: &tlv::TlvItemValue) -> anyhow::Result<Option<u6
     }
 }
 
-
 // JSON dispatcher function
 
 /// Decode attribute value and return as JSON string
@@ -302,91 +300,72 @@ pub fn decode_overrun_count(inp: &tlv::TlvItemValue) -> anyhow::Result<Option<u6
 ///
 /// # Returns
 /// JSON string representation of the decoded value or error
-pub fn decode_attribute_json(cluster_id: u32, attribute_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_attribute_json(
+    cluster_id: u32,
+    attribute_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     // Verify this is the correct cluster
     if ![0x0036].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x0036], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x0036], got {}\"}}",
+            cluster_id
+        );
     }
 
     match attribute_id {
-        0x0000 => {
-            match decode_bssid(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0001 => {
-            match decode_security_type(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0002 => {
-            match decode_wifi_version(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0003 => {
-            match decode_channel_number(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0004 => {
-            match decode_rssi(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0005 => {
-            match decode_beacon_lost_count(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0006 => {
-            match decode_beacon_rx_count(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0007 => {
-            match decode_packet_multicast_rx_count(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0008 => {
-            match decode_packet_multicast_tx_count(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0009 => {
-            match decode_packet_unicast_rx_count(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x000A => {
-            match decode_packet_unicast_tx_count(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x000B => {
-            match decode_current_max_rate(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x000C => {
-            match decode_overrun_count(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x0000 => match decode_bssid(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0001 => match decode_security_type(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0002 => match decode_wifi_version(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0003 => match decode_channel_number(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0004 => match decode_rssi(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0005 => match decode_beacon_lost_count(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0006 => match decode_beacon_rx_count(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0007 => match decode_packet_multicast_rx_count(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0008 => match decode_packet_multicast_tx_count(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0009 => match decode_packet_unicast_rx_count(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x000A => match decode_packet_unicast_tx_count(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x000B => match decode_current_max_rate(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x000C => match decode_overrun_count(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown attribute ID: {}\"}}", attribute_id),
     }
 }
@@ -416,9 +395,7 @@ pub fn get_attribute_list() -> Vec<(u32, &'static str)> {
 // Command listing
 
 pub fn get_command_list() -> Vec<(u32, &'static str)> {
-    vec![
-        (0x00, "ResetCounts"),
-    ]
+    vec![(0x00, "ResetCounts")]
 }
 
 pub fn get_command_name(cmd_id: u32) -> Option<&'static str> {
@@ -445,86 +422,212 @@ pub fn encode_command_json(cmd_id: u32, _args: &serde_json::Value) -> anyhow::Re
 // Typed facade (invokes + reads)
 
 /// Invoke `ResetCounts` command on cluster `Wi-Fi Network Diagnostics`.
-pub async fn reset_counts(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_WI_FI_NETWORK_DIAGNOSTICS, crate::clusters::defs::CLUSTER_WI_FI_NETWORK_DIAGNOSTICS_CMD_ID_RESETCOUNTS, &[]).await?;
+pub async fn reset_counts(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_WI_FI_NETWORK_DIAGNOSTICS,
+        crate::clusters::defs::CLUSTER_WI_FI_NETWORK_DIAGNOSTICS_CMD_ID_RESETCOUNTS,
+        &[],
+    )
+    .await?;
     Ok(())
 }
 
 /// Read `BSSID` attribute from cluster `Wi-Fi Network Diagnostics`.
-pub async fn read_bssid(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<Vec<u8>>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_WI_FI_NETWORK_DIAGNOSTICS, crate::clusters::defs::CLUSTER_WI_FI_NETWORK_DIAGNOSTICS_ATTR_ID_BSSID).await?;
+pub async fn read_bssid(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<Vec<u8>>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_WI_FI_NETWORK_DIAGNOSTICS,
+            crate::clusters::defs::CLUSTER_WI_FI_NETWORK_DIAGNOSTICS_ATTR_ID_BSSID,
+        )
+        .await?;
     decode_bssid(&tlv)
 }
 
 /// Read `SecurityType` attribute from cluster `Wi-Fi Network Diagnostics`.
-pub async fn read_security_type(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<SecurityType>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_WI_FI_NETWORK_DIAGNOSTICS, crate::clusters::defs::CLUSTER_WI_FI_NETWORK_DIAGNOSTICS_ATTR_ID_SECURITYTYPE).await?;
+pub async fn read_security_type(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<SecurityType>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_WI_FI_NETWORK_DIAGNOSTICS,
+            crate::clusters::defs::CLUSTER_WI_FI_NETWORK_DIAGNOSTICS_ATTR_ID_SECURITYTYPE,
+        )
+        .await?;
     decode_security_type(&tlv)
 }
 
 /// Read `WiFiVersion` attribute from cluster `Wi-Fi Network Diagnostics`.
-pub async fn read_wifi_version(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<WiFiVersion>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_WI_FI_NETWORK_DIAGNOSTICS, crate::clusters::defs::CLUSTER_WI_FI_NETWORK_DIAGNOSTICS_ATTR_ID_WIFIVERSION).await?;
+pub async fn read_wifi_version(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<WiFiVersion>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_WI_FI_NETWORK_DIAGNOSTICS,
+            crate::clusters::defs::CLUSTER_WI_FI_NETWORK_DIAGNOSTICS_ATTR_ID_WIFIVERSION,
+        )
+        .await?;
     decode_wifi_version(&tlv)
 }
 
 /// Read `ChannelNumber` attribute from cluster `Wi-Fi Network Diagnostics`.
-pub async fn read_channel_number(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u16>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_WI_FI_NETWORK_DIAGNOSTICS, crate::clusters::defs::CLUSTER_WI_FI_NETWORK_DIAGNOSTICS_ATTR_ID_CHANNELNUMBER).await?;
+pub async fn read_channel_number(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u16>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_WI_FI_NETWORK_DIAGNOSTICS,
+            crate::clusters::defs::CLUSTER_WI_FI_NETWORK_DIAGNOSTICS_ATTR_ID_CHANNELNUMBER,
+        )
+        .await?;
     decode_channel_number(&tlv)
 }
 
 /// Read `RSSI` attribute from cluster `Wi-Fi Network Diagnostics`.
-pub async fn read_rssi(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<i8>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_WI_FI_NETWORK_DIAGNOSTICS, crate::clusters::defs::CLUSTER_WI_FI_NETWORK_DIAGNOSTICS_ATTR_ID_RSSI).await?;
+pub async fn read_rssi(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<i8>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_WI_FI_NETWORK_DIAGNOSTICS,
+            crate::clusters::defs::CLUSTER_WI_FI_NETWORK_DIAGNOSTICS_ATTR_ID_RSSI,
+        )
+        .await?;
     decode_rssi(&tlv)
 }
 
 /// Read `BeaconLostCount` attribute from cluster `Wi-Fi Network Diagnostics`.
-pub async fn read_beacon_lost_count(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u32>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_WI_FI_NETWORK_DIAGNOSTICS, crate::clusters::defs::CLUSTER_WI_FI_NETWORK_DIAGNOSTICS_ATTR_ID_BEACONLOSTCOUNT).await?;
+pub async fn read_beacon_lost_count(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u32>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_WI_FI_NETWORK_DIAGNOSTICS,
+            crate::clusters::defs::CLUSTER_WI_FI_NETWORK_DIAGNOSTICS_ATTR_ID_BEACONLOSTCOUNT,
+        )
+        .await?;
     decode_beacon_lost_count(&tlv)
 }
 
 /// Read `BeaconRxCount` attribute from cluster `Wi-Fi Network Diagnostics`.
-pub async fn read_beacon_rx_count(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u32>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_WI_FI_NETWORK_DIAGNOSTICS, crate::clusters::defs::CLUSTER_WI_FI_NETWORK_DIAGNOSTICS_ATTR_ID_BEACONRXCOUNT).await?;
+pub async fn read_beacon_rx_count(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u32>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_WI_FI_NETWORK_DIAGNOSTICS,
+            crate::clusters::defs::CLUSTER_WI_FI_NETWORK_DIAGNOSTICS_ATTR_ID_BEACONRXCOUNT,
+        )
+        .await?;
     decode_beacon_rx_count(&tlv)
 }
 
 /// Read `PacketMulticastRxCount` attribute from cluster `Wi-Fi Network Diagnostics`.
-pub async fn read_packet_multicast_rx_count(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u32>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_WI_FI_NETWORK_DIAGNOSTICS, crate::clusters::defs::CLUSTER_WI_FI_NETWORK_DIAGNOSTICS_ATTR_ID_PACKETMULTICASTRXCOUNT).await?;
+pub async fn read_packet_multicast_rx_count(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u32>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_WI_FI_NETWORK_DIAGNOSTICS,
+            crate::clusters::defs::CLUSTER_WI_FI_NETWORK_DIAGNOSTICS_ATTR_ID_PACKETMULTICASTRXCOUNT,
+        )
+        .await?;
     decode_packet_multicast_rx_count(&tlv)
 }
 
 /// Read `PacketMulticastTxCount` attribute from cluster `Wi-Fi Network Diagnostics`.
-pub async fn read_packet_multicast_tx_count(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u32>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_WI_FI_NETWORK_DIAGNOSTICS, crate::clusters::defs::CLUSTER_WI_FI_NETWORK_DIAGNOSTICS_ATTR_ID_PACKETMULTICASTTXCOUNT).await?;
+pub async fn read_packet_multicast_tx_count(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u32>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_WI_FI_NETWORK_DIAGNOSTICS,
+            crate::clusters::defs::CLUSTER_WI_FI_NETWORK_DIAGNOSTICS_ATTR_ID_PACKETMULTICASTTXCOUNT,
+        )
+        .await?;
     decode_packet_multicast_tx_count(&tlv)
 }
 
 /// Read `PacketUnicastRxCount` attribute from cluster `Wi-Fi Network Diagnostics`.
-pub async fn read_packet_unicast_rx_count(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u32>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_WI_FI_NETWORK_DIAGNOSTICS, crate::clusters::defs::CLUSTER_WI_FI_NETWORK_DIAGNOSTICS_ATTR_ID_PACKETUNICASTRXCOUNT).await?;
+pub async fn read_packet_unicast_rx_count(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u32>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_WI_FI_NETWORK_DIAGNOSTICS,
+            crate::clusters::defs::CLUSTER_WI_FI_NETWORK_DIAGNOSTICS_ATTR_ID_PACKETUNICASTRXCOUNT,
+        )
+        .await?;
     decode_packet_unicast_rx_count(&tlv)
 }
 
 /// Read `PacketUnicastTxCount` attribute from cluster `Wi-Fi Network Diagnostics`.
-pub async fn read_packet_unicast_tx_count(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u32>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_WI_FI_NETWORK_DIAGNOSTICS, crate::clusters::defs::CLUSTER_WI_FI_NETWORK_DIAGNOSTICS_ATTR_ID_PACKETUNICASTTXCOUNT).await?;
+pub async fn read_packet_unicast_tx_count(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u32>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_WI_FI_NETWORK_DIAGNOSTICS,
+            crate::clusters::defs::CLUSTER_WI_FI_NETWORK_DIAGNOSTICS_ATTR_ID_PACKETUNICASTTXCOUNT,
+        )
+        .await?;
     decode_packet_unicast_tx_count(&tlv)
 }
 
 /// Read `CurrentMaxRate` attribute from cluster `Wi-Fi Network Diagnostics`.
-pub async fn read_current_max_rate(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u64>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_WI_FI_NETWORK_DIAGNOSTICS, crate::clusters::defs::CLUSTER_WI_FI_NETWORK_DIAGNOSTICS_ATTR_ID_CURRENTMAXRATE).await?;
+pub async fn read_current_max_rate(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u64>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_WI_FI_NETWORK_DIAGNOSTICS,
+            crate::clusters::defs::CLUSTER_WI_FI_NETWORK_DIAGNOSTICS_ATTR_ID_CURRENTMAXRATE,
+        )
+        .await?;
     decode_current_max_rate(&tlv)
 }
 
 /// Read `OverrunCount` attribute from cluster `Wi-Fi Network Diagnostics`.
-pub async fn read_overrun_count(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u64>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_WI_FI_NETWORK_DIAGNOSTICS, crate::clusters::defs::CLUSTER_WI_FI_NETWORK_DIAGNOSTICS_ATTR_ID_OVERRUNCOUNT).await?;
+pub async fn read_overrun_count(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u64>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_WI_FI_NETWORK_DIAGNOSTICS,
+            crate::clusters::defs::CLUSTER_WI_FI_NETWORK_DIAGNOSTICS_ATTR_ID_OVERRUNCOUNT,
+        )
+        .await?;
     decode_overrun_count(&tlv)
 }
 
@@ -549,9 +652,12 @@ pub struct ConnectionStatusEvent {
 /// Decode Disconnection event (0x00, priority: info)
 pub fn decode_disconnection_event(inp: &tlv::TlvItemValue) -> anyhow::Result<DisconnectionEvent> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(DisconnectionEvent {
-                                reason_code: item.get_int(&[0]).map(|v| v as u16),
+            reason_code: item.get_int(&[0]).map(|v| v as u16),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -559,12 +665,19 @@ pub fn decode_disconnection_event(inp: &tlv::TlvItemValue) -> anyhow::Result<Dis
 }
 
 /// Decode AssociationFailure event (0x01, priority: info)
-pub fn decode_association_failure_event(inp: &tlv::TlvItemValue) -> anyhow::Result<AssociationFailureEvent> {
+pub fn decode_association_failure_event(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<AssociationFailureEvent> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(AssociationFailureEvent {
-                                association_failure_cause: item.get_int(&[0]).and_then(|v| AssociationFailureCause::from_u8(v as u8)),
-                                status: item.get_int(&[1]).map(|v| v as u16),
+            association_failure_cause: item
+                .get_int(&[0])
+                .and_then(|v| AssociationFailureCause::from_u8(v as u8)),
+            status: item.get_int(&[1]).map(|v| v as u16),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -572,45 +685,52 @@ pub fn decode_association_failure_event(inp: &tlv::TlvItemValue) -> anyhow::Resu
 }
 
 /// Decode ConnectionStatus event (0x02, priority: info)
-pub fn decode_connection_status_event(inp: &tlv::TlvItemValue) -> anyhow::Result<ConnectionStatusEvent> {
+pub fn decode_connection_status_event(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<ConnectionStatusEvent> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(ConnectionStatusEvent {
-                                connection_status: item.get_int(&[0]).and_then(|v| ConnectionStatus::from_u8(v as u8)),
+            connection_status: item
+                .get_int(&[0])
+                .and_then(|v| ConnectionStatus::from_u8(v as u8)),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
     }
 }
 
-
 // Event JSON dispatcher
 
 /// Decode event value and return as JSON string
-pub fn decode_event_json(cluster_id: u32, event_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_event_json(
+    cluster_id: u32,
+    event_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     if ![0x0036].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x0036], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x0036], got {}\"}}",
+            cluster_id
+        );
     }
 
     match event_id {
-        0x00 => {
-            match decode_disconnection_event(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x01 => {
-            match decode_association_failure_event(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x02 => {
-            match decode_connection_status_event(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x00 => match decode_disconnection_event(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x01 => match decode_association_failure_event(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x02 => match decode_connection_status_event(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown event ID: {}\"}}", event_id),
     }
 }
@@ -626,4 +746,3 @@ pub fn get_event_list() -> Vec<(u32, &'static str)> {
         (0x02, "ConnectionStatus"),
     ]
 }
-

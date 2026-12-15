@@ -16,7 +16,6 @@ impl Device {
     pub(super) fn setup_default_attributes(&mut self) -> Result<()> {
         use clusters::defs::*;
 
-
         let mut buf = tlv::TlvBuffer::new();
         buf.write_array(2)?;
         buf.write_anon_struct()?;
@@ -48,9 +47,17 @@ impl Device {
             &buf.data,
         );
 
-        self.set_empty_array(0, CLUSTER_ID_DESCRIPTOR, CLUSTER_DESCRIPTOR_ATTR_ID_CLIENTLIST);
+        self.set_empty_array(
+            0,
+            CLUSTER_ID_DESCRIPTOR,
+            CLUSTER_DESCRIPTOR_ATTR_ID_CLIENTLIST,
+        );
 
-        self.set_empty_array(0, CLUSTER_ID_DESCRIPTOR, CLUSTER_DESCRIPTOR_ATTR_ID_PARTSLIST);
+        self.set_empty_array(
+            0,
+            CLUSTER_ID_DESCRIPTOR,
+            CLUSTER_DESCRIPTOR_ATTR_ID_PARTSLIST,
+        );
 
         self.set_cluster_globals(
             0,
@@ -339,7 +346,6 @@ impl Device {
             ],
         )?;
 
-
         self.set_attribute_u8(
             0,
             CLUSTER_ID_NETWORK_COMMISSIONING,
@@ -592,7 +598,6 @@ impl Device {
     }
 }
 
-
 use std::collections::{HashMap, HashSet};
 
 /// Context passed to [`super::AppHandler::handle_command`] giving typed attribute access.
@@ -603,27 +608,32 @@ pub struct AttrContext<'a> {
 
 impl<'a> AttrContext<'a> {
     pub fn get_bool(&self, ep: u16, cluster: u32, attr: u32) -> Option<bool> {
-        self.attributes.get(&(ep, cluster, attr))
+        self.attributes
+            .get(&(ep, cluster, attr))
             .and_then(|v| tlv::decode_tlv(v).ok())
             .and_then(|item| item.get_bool(&[]))
     }
     pub fn get_u8(&self, ep: u16, cluster: u32, attr: u32) -> Option<u8> {
-        self.attributes.get(&(ep, cluster, attr))
+        self.attributes
+            .get(&(ep, cluster, attr))
             .and_then(|v| tlv::decode_tlv(v).ok())
             .and_then(|item| item.get_u8(&[]))
     }
     pub fn get_u16(&self, ep: u16, cluster: u32, attr: u32) -> Option<u16> {
-        self.attributes.get(&(ep, cluster, attr))
+        self.attributes
+            .get(&(ep, cluster, attr))
             .and_then(|v| tlv::decode_tlv(v).ok())
             .and_then(|item| item.get_u16(&[]))
     }
     pub fn get_u32(&self, ep: u16, cluster: u32, attr: u32) -> Option<u32> {
-        self.attributes.get(&(ep, cluster, attr))
+        self.attributes
+            .get(&(ep, cluster, attr))
             .and_then(|v| tlv::decode_tlv(v).ok())
             .and_then(|item| item.get_u32(&[]))
     }
     pub fn get_u64(&self, ep: u16, cluster: u32, attr: u32) -> Option<u64> {
-        self.attributes.get(&(ep, cluster, attr))
+        self.attributes
+            .get(&(ep, cluster, attr))
             .and_then(|v| tlv::decode_tlv(v).ok())
             .and_then(|item| item.get_u64(&[]))
     }
@@ -689,16 +699,34 @@ impl Device {
         buf.write_uint16(1, device_type_revision)?;
         buf.write_struct_end()?;
         buf.write_struct_end()?;
-        self.set_attribute_raw(endpoint, CLUSTER_ID_DESCRIPTOR, CLUSTER_DESCRIPTOR_ATTR_ID_DEVICETYPELIST, &buf.data);
+        self.set_attribute_raw(
+            endpoint,
+            CLUSTER_ID_DESCRIPTOR,
+            CLUSTER_DESCRIPTOR_ATTR_ID_DEVICETYPELIST,
+            &buf.data,
+        );
 
         let mut buf = tlv::TlvBuffer::new();
         buf.write_array(2)?;
         buf.write_uint32_notag(CLUSTER_ID_DESCRIPTOR)?;
         buf.write_struct_end()?;
-        self.set_attribute_raw(endpoint, CLUSTER_ID_DESCRIPTOR, CLUSTER_DESCRIPTOR_ATTR_ID_SERVERLIST, &buf.data);
+        self.set_attribute_raw(
+            endpoint,
+            CLUSTER_ID_DESCRIPTOR,
+            CLUSTER_DESCRIPTOR_ATTR_ID_SERVERLIST,
+            &buf.data,
+        );
 
-        self.set_empty_array(endpoint, CLUSTER_ID_DESCRIPTOR, CLUSTER_DESCRIPTOR_ATTR_ID_CLIENTLIST);
-        self.set_empty_array(endpoint, CLUSTER_ID_DESCRIPTOR, CLUSTER_DESCRIPTOR_ATTR_ID_PARTSLIST);
+        self.set_empty_array(
+            endpoint,
+            CLUSTER_ID_DESCRIPTOR,
+            CLUSTER_DESCRIPTOR_ATTR_ID_CLIENTLIST,
+        );
+        self.set_empty_array(
+            endpoint,
+            CLUSTER_ID_DESCRIPTOR,
+            CLUSTER_DESCRIPTOR_ATTR_ID_PARTSLIST,
+        );
 
         self.set_cluster_globals(
             endpoint,
@@ -734,9 +762,20 @@ impl Device {
         generated_cmds: &[u32],
     ) -> Result<()> {
         if !self.endpoints.contains(&endpoint) {
-            bail!("endpoint {} not registered; call add_endpoint first", endpoint);
+            bail!(
+                "endpoint {} not registered; call add_endpoint first",
+                endpoint
+            );
         }
-        self.set_cluster_globals(endpoint, cluster_id, revision, feature_map, attr_ids, accepted_cmds, generated_cmds)?;
+        self.set_cluster_globals(
+            endpoint,
+            cluster_id,
+            revision,
+            feature_map,
+            attr_ids,
+            accepted_cmds,
+            generated_cmds,
+        )?;
         self.rebuild_server_list(endpoint, cluster_id)?;
         Ok(())
     }
@@ -752,20 +791,37 @@ impl Device {
             }
         }
         buf.write_struct_end()?;
-        self.set_attribute_raw(0, CLUSTER_ID_DESCRIPTOR, CLUSTER_DESCRIPTOR_ATTR_ID_PARTSLIST, &buf.data);
+        self.set_attribute_raw(
+            0,
+            CLUSTER_ID_DESCRIPTOR,
+            CLUSTER_DESCRIPTOR_ATTR_ID_PARTSLIST,
+            &buf.data,
+        );
         Ok(())
     }
 
     /// Append `cluster_id` to the Descriptor ServerList for `endpoint`.
     fn rebuild_server_list(&mut self, endpoint: u16, cluster_id: u32) -> Result<()> {
         use clusters::defs::*;
-        let existing: Vec<u32> = self.attributes
-            .get(&(endpoint, CLUSTER_ID_DESCRIPTOR, CLUSTER_DESCRIPTOR_ATTR_ID_SERVERLIST))
+        let existing: Vec<u32> = self
+            .attributes
+            .get(&(
+                endpoint,
+                CLUSTER_ID_DESCRIPTOR,
+                CLUSTER_DESCRIPTOR_ATTR_ID_SERVERLIST,
+            ))
             .and_then(|data| tlv::decode_tlv(data).ok())
             .map(|item| {
                 if let tlv::TlvItemValue::List(entries) = item.value {
-                    entries.into_iter()
-                        .filter_map(|e| if let tlv::TlvItemValue::Int(i) = e.value { Some(i as u32) } else { None })
+                    entries
+                        .into_iter()
+                        .filter_map(|e| {
+                            if let tlv::TlvItemValue::Int(i) = e.value {
+                                Some(i as u32)
+                            } else {
+                                None
+                            }
+                        })
                         .collect()
                 } else {
                     vec![]
@@ -780,8 +836,12 @@ impl Device {
         }
         buf.write_uint32_notag(cluster_id)?;
         buf.write_struct_end()?;
-        self.set_attribute_raw(endpoint, CLUSTER_ID_DESCRIPTOR, CLUSTER_DESCRIPTOR_ATTR_ID_SERVERLIST, &buf.data);
+        self.set_attribute_raw(
+            endpoint,
+            CLUSTER_ID_DESCRIPTOR,
+            CLUSTER_DESCRIPTOR_ATTR_ID_SERVERLIST,
+            &buf.data,
+        );
         Ok(())
     }
 }
-

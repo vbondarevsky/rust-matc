@@ -9,7 +9,6 @@ use crate::tlv;
 use anyhow;
 use serde_json;
 
-
 // Enum definitions
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -190,7 +189,9 @@ pub fn decode_accuracy(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<Measuremen
     if let tlv::TlvItemValue::List(v) = inp {
         for item in v {
             res.push(MeasurementAccuracy {
-                measurement_type: item.get_int(&[0]).and_then(|v| MeasurementType::from_u8(v as u8)),
+                measurement_type: item
+                    .get_int(&[0])
+                    .and_then(|v| MeasurementType::from_u8(v as u8)),
                 measured: item.get_bool(&[1]),
                 min_measured_value: item.get_int(&[2]).map(|v| v as i64),
                 max_measured_value: item.get_int(&[3]).map(|v| v as i64),
@@ -199,14 +200,14 @@ pub fn decode_accuracy(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<Measuremen
                         let mut items = Vec::new();
                         for list_item in l {
                             items.push(MeasurementAccuracyRange {
-                range_min: list_item.get_int(&[0]).map(|v| v as i64),
-                range_max: list_item.get_int(&[1]).map(|v| v as i64),
-                percent_max: list_item.get_int(&[2]).map(|v| v as u16),
-                percent_min: list_item.get_int(&[3]).map(|v| v as u16),
-                percent_typical: list_item.get_int(&[4]).map(|v| v as u16),
-                fixed_max: list_item.get_int(&[5]),
-                fixed_min: list_item.get_int(&[6]),
-                fixed_typical: list_item.get_int(&[7]),
+                                range_min: list_item.get_int(&[0]).map(|v| v as i64),
+                                range_max: list_item.get_int(&[1]).map(|v| v as i64),
+                                percent_max: list_item.get_int(&[2]).map(|v| v as u16),
+                                percent_min: list_item.get_int(&[3]).map(|v| v as u16),
+                                percent_typical: list_item.get_int(&[4]).map(|v| v as u16),
+                                fixed_max: list_item.get_int(&[5]),
+                                fixed_min: list_item.get_int(&[6]),
+                                fixed_typical: list_item.get_int(&[7]),
                             });
                         }
                         Some(items)
@@ -226,7 +227,9 @@ pub fn decode_ranges(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<MeasurementR
     if let tlv::TlvItemValue::List(v) = inp {
         for item in v {
             res.push(MeasurementRange {
-                measurement_type: item.get_int(&[0]).and_then(|v| MeasurementType::from_u8(v as u8)),
+                measurement_type: item
+                    .get_int(&[0])
+                    .and_then(|v| MeasurementType::from_u8(v as u8)),
                 min: item.get_int(&[1]).map(|v| v as i64),
                 max: item.get_int(&[2]).map(|v| v as i64),
                 start_timestamp: item.get_int(&[3]),
@@ -343,7 +346,9 @@ pub fn decode_frequency(inp: &tlv::TlvItemValue) -> anyhow::Result<Option<i64>> 
 }
 
 /// Decode HarmonicCurrents attribute (0x000F)
-pub fn decode_harmonic_currents(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<HarmonicMeasurement>> {
+pub fn decode_harmonic_currents(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<Vec<HarmonicMeasurement>> {
     let mut res = Vec::new();
     if let tlv::TlvItemValue::List(v) = inp {
         for item in v {
@@ -388,7 +393,6 @@ pub fn decode_neutral_current(inp: &tlv::TlvItemValue) -> anyhow::Result<Option<
     }
 }
 
-
 // JSON dispatcher function
 
 /// Decode attribute value and return as JSON string
@@ -400,127 +404,96 @@ pub fn decode_neutral_current(inp: &tlv::TlvItemValue) -> anyhow::Result<Option<
 ///
 /// # Returns
 /// JSON string representation of the decoded value or error
-pub fn decode_attribute_json(cluster_id: u32, attribute_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_attribute_json(
+    cluster_id: u32,
+    attribute_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     // Verify this is the correct cluster
     if ![0x0090].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x0090], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x0090], got {}\"}}",
+            cluster_id
+        );
     }
 
     match attribute_id {
-        0x0000 => {
-            match decode_power_mode(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0001 => {
-            match decode_number_of_measurement_types(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0002 => {
-            match decode_accuracy(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0003 => {
-            match decode_ranges(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0004 => {
-            match decode_voltage(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0005 => {
-            match decode_active_current(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0006 => {
-            match decode_reactive_current(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0007 => {
-            match decode_apparent_current(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0008 => {
-            match decode_active_power(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0009 => {
-            match decode_reactive_power(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x000A => {
-            match decode_apparent_power(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x000B => {
-            match decode_rms_voltage(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x000C => {
-            match decode_rms_current(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x000D => {
-            match decode_rms_power(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x000E => {
-            match decode_frequency(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x000F => {
-            match decode_harmonic_currents(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0010 => {
-            match decode_harmonic_phases(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0011 => {
-            match decode_power_factor(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0012 => {
-            match decode_neutral_current(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x0000 => match decode_power_mode(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0001 => match decode_number_of_measurement_types(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0002 => match decode_accuracy(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0003 => match decode_ranges(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0004 => match decode_voltage(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0005 => match decode_active_current(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0006 => match decode_reactive_current(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0007 => match decode_apparent_current(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0008 => match decode_active_power(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0009 => match decode_reactive_power(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x000A => match decode_apparent_power(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x000B => match decode_rms_voltage(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x000C => match decode_rms_current(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x000D => match decode_rms_power(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x000E => match decode_frequency(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x000F => match decode_harmonic_currents(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0010 => match decode_harmonic_phases(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0011 => match decode_power_factor(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0012 => match decode_neutral_current(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown attribute ID: {}\"}}", attribute_id),
     }
 }
@@ -556,116 +529,281 @@ pub fn get_attribute_list() -> Vec<(u32, &'static str)> {
 // Typed facade (invokes + reads)
 
 /// Read `PowerMode` attribute from cluster `Electrical Power Measurement`.
-pub async fn read_power_mode(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<PowerMode> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ELECTRICAL_POWER_MEASUREMENT, crate::clusters::defs::CLUSTER_ELECTRICAL_POWER_MEASUREMENT_ATTR_ID_POWERMODE).await?;
+pub async fn read_power_mode(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<PowerMode> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_ELECTRICAL_POWER_MEASUREMENT,
+            crate::clusters::defs::CLUSTER_ELECTRICAL_POWER_MEASUREMENT_ATTR_ID_POWERMODE,
+        )
+        .await?;
     decode_power_mode(&tlv)
 }
 
 /// Read `NumberOfMeasurementTypes` attribute from cluster `Electrical Power Measurement`.
-pub async fn read_number_of_measurement_types(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u8> {
+pub async fn read_number_of_measurement_types(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u8> {
     let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ELECTRICAL_POWER_MEASUREMENT, crate::clusters::defs::CLUSTER_ELECTRICAL_POWER_MEASUREMENT_ATTR_ID_NUMBEROFMEASUREMENTTYPES).await?;
     decode_number_of_measurement_types(&tlv)
 }
 
 /// Read `Accuracy` attribute from cluster `Electrical Power Measurement`.
-pub async fn read_accuracy(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<MeasurementAccuracy>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ELECTRICAL_POWER_MEASUREMENT, crate::clusters::defs::CLUSTER_ELECTRICAL_POWER_MEASUREMENT_ATTR_ID_ACCURACY).await?;
+pub async fn read_accuracy(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<MeasurementAccuracy>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_ELECTRICAL_POWER_MEASUREMENT,
+            crate::clusters::defs::CLUSTER_ELECTRICAL_POWER_MEASUREMENT_ATTR_ID_ACCURACY,
+        )
+        .await?;
     decode_accuracy(&tlv)
 }
 
 /// Read `Ranges` attribute from cluster `Electrical Power Measurement`.
-pub async fn read_ranges(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<MeasurementRange>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ELECTRICAL_POWER_MEASUREMENT, crate::clusters::defs::CLUSTER_ELECTRICAL_POWER_MEASUREMENT_ATTR_ID_RANGES).await?;
+pub async fn read_ranges(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<MeasurementRange>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_ELECTRICAL_POWER_MEASUREMENT,
+            crate::clusters::defs::CLUSTER_ELECTRICAL_POWER_MEASUREMENT_ATTR_ID_RANGES,
+        )
+        .await?;
     decode_ranges(&tlv)
 }
 
 /// Read `Voltage` attribute from cluster `Electrical Power Measurement`.
-pub async fn read_voltage(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u8>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ELECTRICAL_POWER_MEASUREMENT, crate::clusters::defs::CLUSTER_ELECTRICAL_POWER_MEASUREMENT_ATTR_ID_VOLTAGE).await?;
+pub async fn read_voltage(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u8>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_ELECTRICAL_POWER_MEASUREMENT,
+            crate::clusters::defs::CLUSTER_ELECTRICAL_POWER_MEASUREMENT_ATTR_ID_VOLTAGE,
+        )
+        .await?;
     decode_voltage(&tlv)
 }
 
 /// Read `ActiveCurrent` attribute from cluster `Electrical Power Measurement`.
-pub async fn read_active_current(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u8>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ELECTRICAL_POWER_MEASUREMENT, crate::clusters::defs::CLUSTER_ELECTRICAL_POWER_MEASUREMENT_ATTR_ID_ACTIVECURRENT).await?;
+pub async fn read_active_current(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u8>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_ELECTRICAL_POWER_MEASUREMENT,
+            crate::clusters::defs::CLUSTER_ELECTRICAL_POWER_MEASUREMENT_ATTR_ID_ACTIVECURRENT,
+        )
+        .await?;
     decode_active_current(&tlv)
 }
 
 /// Read `ReactiveCurrent` attribute from cluster `Electrical Power Measurement`.
-pub async fn read_reactive_current(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u8>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ELECTRICAL_POWER_MEASUREMENT, crate::clusters::defs::CLUSTER_ELECTRICAL_POWER_MEASUREMENT_ATTR_ID_REACTIVECURRENT).await?;
+pub async fn read_reactive_current(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u8>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_ELECTRICAL_POWER_MEASUREMENT,
+            crate::clusters::defs::CLUSTER_ELECTRICAL_POWER_MEASUREMENT_ATTR_ID_REACTIVECURRENT,
+        )
+        .await?;
     decode_reactive_current(&tlv)
 }
 
 /// Read `ApparentCurrent` attribute from cluster `Electrical Power Measurement`.
-pub async fn read_apparent_current(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u8>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ELECTRICAL_POWER_MEASUREMENT, crate::clusters::defs::CLUSTER_ELECTRICAL_POWER_MEASUREMENT_ATTR_ID_APPARENTCURRENT).await?;
+pub async fn read_apparent_current(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u8>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_ELECTRICAL_POWER_MEASUREMENT,
+            crate::clusters::defs::CLUSTER_ELECTRICAL_POWER_MEASUREMENT_ATTR_ID_APPARENTCURRENT,
+        )
+        .await?;
     decode_apparent_current(&tlv)
 }
 
 /// Read `ActivePower` attribute from cluster `Electrical Power Measurement`.
-pub async fn read_active_power(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u32>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ELECTRICAL_POWER_MEASUREMENT, crate::clusters::defs::CLUSTER_ELECTRICAL_POWER_MEASUREMENT_ATTR_ID_ACTIVEPOWER).await?;
+pub async fn read_active_power(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u32>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_ELECTRICAL_POWER_MEASUREMENT,
+            crate::clusters::defs::CLUSTER_ELECTRICAL_POWER_MEASUREMENT_ATTR_ID_ACTIVEPOWER,
+        )
+        .await?;
     decode_active_power(&tlv)
 }
 
 /// Read `ReactivePower` attribute from cluster `Electrical Power Measurement`.
-pub async fn read_reactive_power(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u8>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ELECTRICAL_POWER_MEASUREMENT, crate::clusters::defs::CLUSTER_ELECTRICAL_POWER_MEASUREMENT_ATTR_ID_REACTIVEPOWER).await?;
+pub async fn read_reactive_power(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u8>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_ELECTRICAL_POWER_MEASUREMENT,
+            crate::clusters::defs::CLUSTER_ELECTRICAL_POWER_MEASUREMENT_ATTR_ID_REACTIVEPOWER,
+        )
+        .await?;
     decode_reactive_power(&tlv)
 }
 
 /// Read `ApparentPower` attribute from cluster `Electrical Power Measurement`.
-pub async fn read_apparent_power(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u8>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ELECTRICAL_POWER_MEASUREMENT, crate::clusters::defs::CLUSTER_ELECTRICAL_POWER_MEASUREMENT_ATTR_ID_APPARENTPOWER).await?;
+pub async fn read_apparent_power(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u8>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_ELECTRICAL_POWER_MEASUREMENT,
+            crate::clusters::defs::CLUSTER_ELECTRICAL_POWER_MEASUREMENT_ATTR_ID_APPARENTPOWER,
+        )
+        .await?;
     decode_apparent_power(&tlv)
 }
 
 /// Read `RMSVoltage` attribute from cluster `Electrical Power Measurement`.
-pub async fn read_rms_voltage(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u8>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ELECTRICAL_POWER_MEASUREMENT, crate::clusters::defs::CLUSTER_ELECTRICAL_POWER_MEASUREMENT_ATTR_ID_RMSVOLTAGE).await?;
+pub async fn read_rms_voltage(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u8>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_ELECTRICAL_POWER_MEASUREMENT,
+            crate::clusters::defs::CLUSTER_ELECTRICAL_POWER_MEASUREMENT_ATTR_ID_RMSVOLTAGE,
+        )
+        .await?;
     decode_rms_voltage(&tlv)
 }
 
 /// Read `RMSCurrent` attribute from cluster `Electrical Power Measurement`.
-pub async fn read_rms_current(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u8>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ELECTRICAL_POWER_MEASUREMENT, crate::clusters::defs::CLUSTER_ELECTRICAL_POWER_MEASUREMENT_ATTR_ID_RMSCURRENT).await?;
+pub async fn read_rms_current(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u8>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_ELECTRICAL_POWER_MEASUREMENT,
+            crate::clusters::defs::CLUSTER_ELECTRICAL_POWER_MEASUREMENT_ATTR_ID_RMSCURRENT,
+        )
+        .await?;
     decode_rms_current(&tlv)
 }
 
 /// Read `RMSPower` attribute from cluster `Electrical Power Measurement`.
-pub async fn read_rms_power(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u32>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ELECTRICAL_POWER_MEASUREMENT, crate::clusters::defs::CLUSTER_ELECTRICAL_POWER_MEASUREMENT_ATTR_ID_RMSPOWER).await?;
+pub async fn read_rms_power(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u32>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_ELECTRICAL_POWER_MEASUREMENT,
+            crate::clusters::defs::CLUSTER_ELECTRICAL_POWER_MEASUREMENT_ATTR_ID_RMSPOWER,
+        )
+        .await?;
     decode_rms_power(&tlv)
 }
 
 /// Read `Frequency` attribute from cluster `Electrical Power Measurement`.
-pub async fn read_frequency(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<i64>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ELECTRICAL_POWER_MEASUREMENT, crate::clusters::defs::CLUSTER_ELECTRICAL_POWER_MEASUREMENT_ATTR_ID_FREQUENCY).await?;
+pub async fn read_frequency(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<i64>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_ELECTRICAL_POWER_MEASUREMENT,
+            crate::clusters::defs::CLUSTER_ELECTRICAL_POWER_MEASUREMENT_ATTR_ID_FREQUENCY,
+        )
+        .await?;
     decode_frequency(&tlv)
 }
 
 /// Read `HarmonicCurrents` attribute from cluster `Electrical Power Measurement`.
-pub async fn read_harmonic_currents(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<HarmonicMeasurement>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ELECTRICAL_POWER_MEASUREMENT, crate::clusters::defs::CLUSTER_ELECTRICAL_POWER_MEASUREMENT_ATTR_ID_HARMONICCURRENTS).await?;
+pub async fn read_harmonic_currents(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<HarmonicMeasurement>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_ELECTRICAL_POWER_MEASUREMENT,
+            crate::clusters::defs::CLUSTER_ELECTRICAL_POWER_MEASUREMENT_ATTR_ID_HARMONICCURRENTS,
+        )
+        .await?;
     decode_harmonic_currents(&tlv)
 }
 
 /// Read `HarmonicPhases` attribute from cluster `Electrical Power Measurement`.
-pub async fn read_harmonic_phases(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<HarmonicMeasurement>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ELECTRICAL_POWER_MEASUREMENT, crate::clusters::defs::CLUSTER_ELECTRICAL_POWER_MEASUREMENT_ATTR_ID_HARMONICPHASES).await?;
+pub async fn read_harmonic_phases(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<HarmonicMeasurement>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_ELECTRICAL_POWER_MEASUREMENT,
+            crate::clusters::defs::CLUSTER_ELECTRICAL_POWER_MEASUREMENT_ATTR_ID_HARMONICPHASES,
+        )
+        .await?;
     decode_harmonic_phases(&tlv)
 }
 
 /// Read `PowerFactor` attribute from cluster `Electrical Power Measurement`.
-pub async fn read_power_factor(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<i64>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ELECTRICAL_POWER_MEASUREMENT, crate::clusters::defs::CLUSTER_ELECTRICAL_POWER_MEASUREMENT_ATTR_ID_POWERFACTOR).await?;
+pub async fn read_power_factor(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<i64>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_ELECTRICAL_POWER_MEASUREMENT,
+            crate::clusters::defs::CLUSTER_ELECTRICAL_POWER_MEASUREMENT_ATTR_ID_POWERFACTOR,
+        )
+        .await?;
     decode_power_factor(&tlv)
 }
 
 /// Read `NeutralCurrent` attribute from cluster `Electrical Power Measurement`.
-pub async fn read_neutral_current(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u8>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ELECTRICAL_POWER_MEASUREMENT, crate::clusters::defs::CLUSTER_ELECTRICAL_POWER_MEASUREMENT_ATTR_ID_NEUTRALCURRENT).await?;
+pub async fn read_neutral_current(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u8>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_ELECTRICAL_POWER_MEASUREMENT,
+            crate::clusters::defs::CLUSTER_ELECTRICAL_POWER_MEASUREMENT_ATTR_ID_NEUTRALCURRENT,
+        )
+        .await?;
     decode_neutral_current(&tlv)
 }
 
@@ -677,55 +815,66 @@ pub struct MeasurementPeriodRangesEvent {
 // Event decoders
 
 /// Decode MeasurementPeriodRanges event (0x00, priority: info)
-pub fn decode_measurement_period_ranges_event(inp: &tlv::TlvItemValue) -> anyhow::Result<MeasurementPeriodRangesEvent> {
+pub fn decode_measurement_period_ranges_event(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<MeasurementPeriodRangesEvent> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(MeasurementPeriodRangesEvent {
-                                ranges: {
-                    if let Some(tlv::TlvItemValue::List(l)) = item.get(&[0]) {
-                        let mut items = Vec::new();
-                        for list_item in l {
-                            items.push(MeasurementRange {
-                measurement_type: list_item.get_int(&[0]).and_then(|v| MeasurementType::from_u8(v as u8)),
-                min: list_item.get_int(&[1]).map(|v| v as i64),
-                max: list_item.get_int(&[2]).map(|v| v as i64),
-                start_timestamp: list_item.get_int(&[3]),
-                end_timestamp: list_item.get_int(&[4]),
-                min_timestamp: list_item.get_int(&[5]),
-                max_timestamp: list_item.get_int(&[6]),
-                start_systime: list_item.get_int(&[7]).map(|v| v as u8),
-                end_systime: list_item.get_int(&[8]).map(|v| v as u8),
-                min_systime: list_item.get_int(&[9]).map(|v| v as u8),
-                max_systime: list_item.get_int(&[10]).map(|v| v as u8),
-                            });
-                        }
-                        Some(items)
-                    } else {
-                        None
+            ranges: {
+                if let Some(tlv::TlvItemValue::List(l)) = item.get(&[0]) {
+                    let mut items = Vec::new();
+                    for list_item in l {
+                        items.push(MeasurementRange {
+                            measurement_type: list_item
+                                .get_int(&[0])
+                                .and_then(|v| MeasurementType::from_u8(v as u8)),
+                            min: list_item.get_int(&[1]).map(|v| v as i64),
+                            max: list_item.get_int(&[2]).map(|v| v as i64),
+                            start_timestamp: list_item.get_int(&[3]),
+                            end_timestamp: list_item.get_int(&[4]),
+                            min_timestamp: list_item.get_int(&[5]),
+                            max_timestamp: list_item.get_int(&[6]),
+                            start_systime: list_item.get_int(&[7]).map(|v| v as u8),
+                            end_systime: list_item.get_int(&[8]).map(|v| v as u8),
+                            min_systime: list_item.get_int(&[9]).map(|v| v as u8),
+                            max_systime: list_item.get_int(&[10]).map(|v| v as u8),
+                        });
                     }
-                },
+                    Some(items)
+                } else {
+                    None
+                }
+            },
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
     }
 }
 
-
 // Event JSON dispatcher
 
 /// Decode event value and return as JSON string
-pub fn decode_event_json(cluster_id: u32, event_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_event_json(
+    cluster_id: u32,
+    event_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     if ![0x0090].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x0090], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x0090], got {}\"}}",
+            cluster_id
+        );
     }
 
     match event_id {
-        0x00 => {
-            match decode_measurement_period_ranges_event(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x00 => match decode_measurement_period_ranges_event(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown event ID: {}\"}}", event_id),
     }
 }
@@ -735,8 +884,5 @@ pub fn decode_event_json(cluster_id: u32, event_id: u32, tlv_value: &crate::tlv:
 /// # Returns
 /// Vector of tuples containing (event_id, event_name)
 pub fn get_event_list() -> Vec<(u32, &'static str)> {
-    vec![
-        (0x00, "MeasurementPeriodRanges"),
-    ]
+    vec![(0x00, "MeasurementPeriodRanges")]
 }
-

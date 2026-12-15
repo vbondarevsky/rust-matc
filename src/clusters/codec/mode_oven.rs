@@ -9,7 +9,6 @@ use crate::tlv;
 use anyhow;
 use serde_json;
 
-
 // Enum definitions
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -140,7 +139,6 @@ pub fn decode_on_mode(inp: &tlv::TlvItemValue) -> anyhow::Result<u8> {
     }
 }
 
-
 // JSON dispatcher function
 
 /// Decode attribute value and return as JSON string
@@ -152,37 +150,36 @@ pub fn decode_on_mode(inp: &tlv::TlvItemValue) -> anyhow::Result<u8> {
 ///
 /// # Returns
 /// JSON string representation of the decoded value or error
-pub fn decode_attribute_json(cluster_id: u32, attribute_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_attribute_json(
+    cluster_id: u32,
+    attribute_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     // Verify this is the correct cluster
     if ![0x0049].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x0049], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x0049], got {}\"}}",
+            cluster_id
+        );
     }
 
     match attribute_id {
-        0x0000 => {
-            match decode_supported_modes(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0001 => {
-            match decode_current_mode(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0002 => {
-            match decode_start_up_mode(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0003 => {
-            match decode_on_mode(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x0000 => match decode_supported_modes(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0001 => match decode_current_mode(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0002 => match decode_start_up_mode(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0003 => match decode_on_mode(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown attribute ID: {}\"}}", attribute_id),
     }
 }
@@ -203,26 +200,61 @@ pub fn get_attribute_list() -> Vec<(u32, &'static str)> {
 // Typed facade (invokes + reads)
 
 /// Read `SupportedModes` attribute from cluster `Oven Mode`.
-pub async fn read_supported_modes(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u8> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_OVEN_MODE, crate::clusters::defs::CLUSTER_OVEN_MODE_ATTR_ID_SUPPORTEDMODES).await?;
+pub async fn read_supported_modes(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u8> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_OVEN_MODE,
+            crate::clusters::defs::CLUSTER_OVEN_MODE_ATTR_ID_SUPPORTEDMODES,
+        )
+        .await?;
     decode_supported_modes(&tlv)
 }
 
 /// Read `CurrentMode` attribute from cluster `Oven Mode`.
-pub async fn read_current_mode(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u8> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_OVEN_MODE, crate::clusters::defs::CLUSTER_OVEN_MODE_ATTR_ID_CURRENTMODE).await?;
+pub async fn read_current_mode(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u8> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_OVEN_MODE,
+            crate::clusters::defs::CLUSTER_OVEN_MODE_ATTR_ID_CURRENTMODE,
+        )
+        .await?;
     decode_current_mode(&tlv)
 }
 
 /// Read `StartUpMode` attribute from cluster `Oven Mode`.
-pub async fn read_start_up_mode(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u8> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_OVEN_MODE, crate::clusters::defs::CLUSTER_OVEN_MODE_ATTR_ID_STARTUPMODE).await?;
+pub async fn read_start_up_mode(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u8> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_OVEN_MODE,
+            crate::clusters::defs::CLUSTER_OVEN_MODE_ATTR_ID_STARTUPMODE,
+        )
+        .await?;
     decode_start_up_mode(&tlv)
 }
 
 /// Read `OnMode` attribute from cluster `Oven Mode`.
-pub async fn read_on_mode(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u8> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_OVEN_MODE, crate::clusters::defs::CLUSTER_OVEN_MODE_ATTR_ID_ONMODE).await?;
+pub async fn read_on_mode(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u8> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_OVEN_MODE,
+            crate::clusters::defs::CLUSTER_OVEN_MODE_ATTR_ID_ONMODE,
+        )
+        .await?;
     decode_on_mode(&tlv)
 }
-

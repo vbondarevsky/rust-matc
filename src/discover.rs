@@ -3,7 +3,10 @@
 //! This module tries to send mdns using ipv4 and ipv6 multicast at same time.
 //! If more control over discovery mechanism is required, it may be better to use some external mdns library.
 
-use crate::{mdns::{self, DnsMessage}, mdns2};
+use crate::{
+    mdns::{self, DnsMessage},
+    mdns2,
+};
 use anyhow::{Context, Result};
 use byteorder::ReadBytesExt;
 use std::{
@@ -94,10 +97,8 @@ impl MatterDeviceInfo {
                 println!("      {}", ip);
             }
         }
-
     }
 }
-
 
 pub fn parse_txt_records(data: &[u8]) -> Result<HashMap<String, String>> {
     let mut cursor = Cursor::new(data);
@@ -343,7 +344,6 @@ pub async fn discover_commissioned(timeout: Duration) -> Result<Vec<MatterDevice
     discover_common(timeout, "_matter._tcp.local").await
 }
 
-
 async fn discover_common2(timeout: Duration, svc_type: &str) -> Result<Vec<MatterDeviceInfo>> {
     let stop = tokio_util::sync::CancellationToken::new();
     let (sender, mut receiver) = tokio::sync::mpsc::unbounded_channel::<DnsMessage>();
@@ -365,7 +365,7 @@ async fn discover_common2(timeout: Duration, svc_type: &str) -> Result<Vec<Matte
             Err(e) => {
                 log::trace!("failed to parse mdns message from {}: {:?}", dns.source, e);
                 continue;
-            },
+            }
         };
         for i in &info {
             out.push(i.clone());
@@ -381,7 +381,10 @@ pub async fn discover_commissionable2(timeout: Duration) -> Result<Vec<MatterDev
 }
 
 /// Discover commissioned devices using mdns
-pub async fn discover_commissioned2(timeout: Duration, device: &Option<String>) -> Result<Vec<MatterDeviceInfo>> {
+pub async fn discover_commissioned2(
+    timeout: Duration,
+    device: &Option<String>,
+) -> Result<Vec<MatterDeviceInfo>> {
     let query = {
         match device {
             None => "_matter._tcp.local".to_owned(),
@@ -390,8 +393,6 @@ pub async fn discover_commissioned2(timeout: Duration, device: &Option<String>) 
     };
     discover_common2(timeout, &query).await
 }
-
-
 
 /// Discover the first device matching a predicate.
 ///
@@ -421,7 +422,10 @@ where
         match tokio::time::timeout(remaining, rx.recv()).await {
             Err(_) => anyhow::bail!("mDNS discovery timeout for {}", query),
             Ok(Err(tokio::sync::broadcast::error::RecvError::Lagged(n))) => {
-                log::warn!("mDNS discovery: dropped {} events due to lag, continuing", n);
+                log::warn!(
+                    "mDNS discovery: dropped {} events due to lag, continuing",
+                    n
+                );
             }
             Ok(Err(tokio::sync::broadcast::error::RecvError::Closed)) => {
                 anyhow::bail!("mDNS service closed");
@@ -469,7 +473,10 @@ pub async fn discover_all(
         match tokio::time::timeout(remaining, rx.recv()).await {
             Err(_) => break,
             Ok(Err(tokio::sync::broadcast::error::RecvError::Lagged(n))) => {
-                log::warn!("mDNS discover_all: dropped {} events due to lag, continuing", n);
+                log::warn!(
+                    "mDNS discover_all: dropped {} events due to lag, continuing",
+                    n
+                );
             }
             Ok(Err(tokio::sync::broadcast::error::RecvError::Closed)) => break,
             Ok(Ok(mdns2::MdnsEvent::ServiceExpired { .. })) => {}
@@ -489,16 +496,23 @@ pub async fn discover_all(
     Ok(out)
 }
 
-pub async fn extract_matter_info(target: &str, mdns: &mdns2::MdnsService) -> Result<MatterDeviceInfo> {
+pub async fn extract_matter_info(
+    target: &str,
+    mdns: &mdns2::MdnsService,
+) -> Result<MatterDeviceInfo> {
     let txt_records = mdns.lookup(target, mdns::TYPE_TXT).await;
     let mut txt_info = HashMap::new();
     for txt_rr in txt_records {
         txt_info.extend(parse_txt_records(&txt_rr.rdata)?);
     }
     let srv_records = mdns.lookup(target, mdns::TYPE_SRV).await;
-    let srv_rr = srv_records.first().ok_or_else(|| anyhow::anyhow!("No SRV record found for {}", target))?;
+    let srv_rr = srv_records
+        .first()
+        .ok_or_else(|| anyhow::anyhow!("No SRV record found for {}", target))?;
     let (srv_target, port) = match srv_rr.data {
-        mdns::RRData::SRV { ref target, port, .. } => (target.clone(), port),
+        mdns::RRData::SRV {
+            ref target, port, ..
+        } => (target.clone(), port),
         _ => return Err(anyhow::anyhow!("Invalid SRV record for {}", target)),
     };
     let mut ips = Vec::new();
@@ -520,7 +534,10 @@ pub async fn extract_matter_info(target: &str, mdns: &mdns2::MdnsService) -> Res
             let mut parts = vp.split('+');
             let vendor_id = parts.next();
             let product_id = parts.next();
-            (vendor_id.map(|v| v.to_owned()), product_id.map(|p| p.to_owned()))
+            (
+                vendor_id.map(|v| v.to_owned()),
+                product_id.map(|p| p.to_owned()),
+            )
         } else {
             (None, None)
         }
@@ -528,14 +545,14 @@ pub async fn extract_matter_info(target: &str, mdns: &mdns2::MdnsService) -> Res
     let discriminator = txt_info.get("D").cloned();
     let name = txt_info.get("DN").cloned();
     let commissioning_mode = match txt_info.get("CM") {
-                Some(v) => match v.as_str() {
-                    "0" => Some(CommissioningMode::No),
-                    "1" => Some(CommissioningMode::Yes),
-                    "2" => Some(CommissioningMode::WithPasscode),
-                    _ => None,
-                },
-                None => None,
-            };
+        Some(v) => match v.as_str() {
+            "0" => Some(CommissioningMode::No),
+            "1" => Some(CommissioningMode::Yes),
+            "2" => Some(CommissioningMode::WithPasscode),
+            _ => None,
+        },
+        None => None,
+    };
     let pairing_hint = txt_info.get("PH").cloned();
     let device_type = txt_info.get("DT").cloned();
     let (sii, sai, sat) = parse_mrp_txt(&txt_info);
@@ -600,8 +617,8 @@ mod tests {
 
     #[test]
     fn test_parse_mrp_txt() {
-        let rec = parse_txt_records(&txt_rdata(&["SII=5000", "SAI=300", "SAT=4000", "D=840"]))
-            .unwrap();
+        let rec =
+            parse_txt_records(&txt_rdata(&["SII=5000", "SAI=300", "SAT=4000", "D=840"])).unwrap();
         assert_eq!(parse_mrp_txt(&rec), (Some(5000), Some(300), Some(4000)));
 
         let rec = parse_txt_records(&txt_rdata(&["SII=abc", "D=840"])).unwrap();

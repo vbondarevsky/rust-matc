@@ -9,9 +9,8 @@ use crate::tlv;
 use anyhow;
 use serde_json;
 
-
 // Import serialization helpers for octet strings
-use crate::clusters::helpers::{serialize_opt_bytes_as_hex};
+use crate::clusters::helpers::serialize_opt_bytes_as_hex;
 
 // Enum definitions
 
@@ -117,22 +116,42 @@ pub struct GroupcastAdoption {
 
 /// Encode KeySetWrite command (0x00)
 pub fn encode_key_set_write(group_key_set: GroupKeySet) -> anyhow::Result<Vec<u8>> {
-            // Encode struct GroupKeySetStruct
-            let mut group_key_set_fields = Vec::new();
-            if let Some(x) = group_key_set.group_key_set_id { group_key_set_fields.push((0, tlv::TlvItemValueEnc::UInt16(x)).into()); }
-            if let Some(x) = group_key_set.group_key_security_policy { group_key_set_fields.push((1, tlv::TlvItemValueEnc::UInt8(x.to_u8())).into()); }
-            if let Some(x) = group_key_set.epoch_key0 { group_key_set_fields.push((2, tlv::TlvItemValueEnc::OctetString(x.clone())).into()); }
-            if let Some(x) = group_key_set.epoch_start_time0 { group_key_set_fields.push((3, tlv::TlvItemValueEnc::UInt64(x)).into()); }
-            if let Some(x) = group_key_set.epoch_key1 { group_key_set_fields.push((4, tlv::TlvItemValueEnc::OctetString(x.clone())).into()); }
-            if let Some(x) = group_key_set.epoch_start_time1 { group_key_set_fields.push((5, tlv::TlvItemValueEnc::UInt64(x)).into()); }
-            if let Some(x) = group_key_set.epoch_key2 { group_key_set_fields.push((6, tlv::TlvItemValueEnc::OctetString(x.clone())).into()); }
-            if let Some(x) = group_key_set.epoch_start_time2 { group_key_set_fields.push((7, tlv::TlvItemValueEnc::UInt64(x)).into()); }
-            if let Some(x) = group_key_set.group_key_multicast_policy { group_key_set_fields.push((8, tlv::TlvItemValueEnc::UInt8(x.to_u8())).into()); }
+    // Encode struct GroupKeySetStruct
+    let mut group_key_set_fields = Vec::new();
+    if let Some(x) = group_key_set.group_key_set_id {
+        group_key_set_fields.push((0, tlv::TlvItemValueEnc::UInt16(x)).into());
+    }
+    if let Some(x) = group_key_set.group_key_security_policy {
+        group_key_set_fields.push((1, tlv::TlvItemValueEnc::UInt8(x.to_u8())).into());
+    }
+    if let Some(x) = group_key_set.epoch_key0 {
+        group_key_set_fields.push((2, tlv::TlvItemValueEnc::OctetString(x.clone())).into());
+    }
+    if let Some(x) = group_key_set.epoch_start_time0 {
+        group_key_set_fields.push((3, tlv::TlvItemValueEnc::UInt64(x)).into());
+    }
+    if let Some(x) = group_key_set.epoch_key1 {
+        group_key_set_fields.push((4, tlv::TlvItemValueEnc::OctetString(x.clone())).into());
+    }
+    if let Some(x) = group_key_set.epoch_start_time1 {
+        group_key_set_fields.push((5, tlv::TlvItemValueEnc::UInt64(x)).into());
+    }
+    if let Some(x) = group_key_set.epoch_key2 {
+        group_key_set_fields.push((6, tlv::TlvItemValueEnc::OctetString(x.clone())).into());
+    }
+    if let Some(x) = group_key_set.epoch_start_time2 {
+        group_key_set_fields.push((7, tlv::TlvItemValueEnc::UInt64(x)).into());
+    }
+    if let Some(x) = group_key_set.group_key_multicast_policy {
+        group_key_set_fields.push((8, tlv::TlvItemValueEnc::UInt8(x.to_u8())).into());
+    }
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::StructInvisible(group_key_set_fields)).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::StructInvisible(group_key_set_fields),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
@@ -141,9 +160,11 @@ pub fn encode_key_set_write(group_key_set: GroupKeySet) -> anyhow::Result<Vec<u8
 pub fn encode_key_set_read(group_key_set_id: u16) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt16(group_key_set_id)).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::UInt16(group_key_set_id),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
@@ -152,9 +173,11 @@ pub fn encode_key_set_read(group_key_set_id: u16) -> anyhow::Result<Vec<u8>> {
 pub fn encode_key_set_remove(group_key_set_id: u16) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt16(group_key_set_id)).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::UInt16(group_key_set_id),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
@@ -162,7 +185,9 @@ pub fn encode_key_set_remove(group_key_set_id: u16) -> anyhow::Result<Vec<u8>> {
 /// Encode KeySetReadAllIndices command (0x04)
 pub fn encode_key_set_read_all_indices(do_not_use: Option<u8>) -> anyhow::Result<Vec<u8>> {
     let mut tlv_fields: Vec<tlv::TlvItemEnc> = Vec::new();
-    if let Some(x) = do_not_use { tlv_fields.push((0, tlv::TlvItemValueEnc::UInt8(x)).into()); }
+    if let Some(x) = do_not_use {
+        tlv_fields.push((0, tlv::TlvItemValueEnc::UInt8(x)).into());
+    }
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(tlv_fields),
@@ -195,7 +220,16 @@ pub fn decode_group_table(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<GroupIn
                 group_id: item.get_int(&[1]).map(|v| v as u16),
                 endpoints: {
                     if let Some(tlv::TlvItemValue::List(l)) = item.get(&[2]) {
-                        let items: Vec<u16> = l.iter().filter_map(|e| { if let tlv::TlvItemValue::Int(v) = &e.value { Some(*v as u16) } else { None } }).collect();
+                        let items: Vec<u16> = l
+                            .iter()
+                            .filter_map(|e| {
+                                if let tlv::TlvItemValue::Int(v) = &e.value {
+                                    Some(*v as u16)
+                                } else {
+                                    None
+                                }
+                            })
+                            .collect();
                         Some(items)
                     } else {
                         None
@@ -227,7 +261,9 @@ pub fn decode_max_group_keys_per_fabric(inp: &tlv::TlvItemValue) -> anyhow::Resu
 }
 
 /// Decode GroupcastAdoption attribute (0x0004)
-pub fn decode_groupcast_adoption(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<GroupcastAdoption>> {
+pub fn decode_groupcast_adoption(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<Vec<GroupcastAdoption>> {
     let mut res = Vec::new();
     if let tlv::TlvItemValue::List(v) = inp {
         for item in v {
@@ -238,7 +274,6 @@ pub fn decode_groupcast_adoption(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<
     }
     Ok(res)
 }
-
 
 // JSON dispatcher function
 
@@ -251,43 +286,40 @@ pub fn decode_groupcast_adoption(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<
 ///
 /// # Returns
 /// JSON string representation of the decoded value or error
-pub fn decode_attribute_json(cluster_id: u32, attribute_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_attribute_json(
+    cluster_id: u32,
+    attribute_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     // Verify this is the correct cluster
     if ![0x003F].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x003F], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x003F], got {}\"}}",
+            cluster_id
+        );
     }
 
     match attribute_id {
-        0x0000 => {
-            match decode_group_key_map(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0001 => {
-            match decode_group_table(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0002 => {
-            match decode_max_groups_per_fabric(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0003 => {
-            match decode_max_group_keys_per_fabric(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0004 => {
-            match decode_groupcast_adoption(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x0000 => match decode_group_key_map(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0001 => match decode_group_table(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0002 => match decode_max_groups_per_fabric(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0003 => match decode_max_group_keys_per_fabric(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0004 => match decode_groupcast_adoption(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown attribute ID: {}\"}}", attribute_id),
     }
 }
@@ -329,36 +361,58 @@ pub fn get_command_name(cmd_id: u32) -> Option<&'static str> {
 
 pub fn get_command_schema(cmd_id: u32) -> Option<Vec<crate::clusters::codec::CommandField>> {
     match cmd_id {
-        0x00 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "group_key_set", kind: crate::clusters::codec::FieldKind::Struct { name: "GroupKeySetStruct" }, optional: false, nullable: false },
-        ]),
-        0x01 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "group_key_set_id", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-        ]),
-        0x03 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "group_key_set_id", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-        ]),
-        0x04 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "do_not_use", kind: crate::clusters::codec::FieldKind::U8, optional: true, nullable: false },
-        ]),
+        0x00 => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "group_key_set",
+            kind: crate::clusters::codec::FieldKind::Struct {
+                name: "GroupKeySetStruct",
+            },
+            optional: false,
+            nullable: false,
+        }]),
+        0x01 => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "group_key_set_id",
+            kind: crate::clusters::codec::FieldKind::U16,
+            optional: false,
+            nullable: false,
+        }]),
+        0x03 => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "group_key_set_id",
+            kind: crate::clusters::codec::FieldKind::U16,
+            optional: false,
+            nullable: false,
+        }]),
+        0x04 => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "do_not_use",
+            kind: crate::clusters::codec::FieldKind::U8,
+            optional: true,
+            nullable: false,
+        }]),
         _ => None,
     }
 }
 
 pub fn encode_command_json(cmd_id: u32, args: &serde_json::Value) -> anyhow::Result<Vec<u8>> {
     match cmd_id {
-        0x00 => Err(anyhow::anyhow!("command \"KeySetWrite\" has complex args: use raw mode")),
+        0x00 => Err(anyhow::anyhow!(
+            "command \"KeySetWrite\" has complex args: use raw mode"
+        )),
         0x01 => {
-        let group_key_set_id = crate::clusters::codec::json_util::get_u16(args, "group_key_set_id")?;
-        encode_key_set_read(group_key_set_id)
+            let group_key_set_id =
+                crate::clusters::codec::json_util::get_u16(args, "group_key_set_id")?;
+            encode_key_set_read(group_key_set_id)
         }
         0x03 => {
-        let group_key_set_id = crate::clusters::codec::json_util::get_u16(args, "group_key_set_id")?;
-        encode_key_set_remove(group_key_set_id)
+            let group_key_set_id =
+                crate::clusters::codec::json_util::get_u16(args, "group_key_set_id")?;
+            encode_key_set_remove(group_key_set_id)
         }
         0x04 => {
-        let do_not_use = crate::clusters::codec::json_util::get_opt_u8(args, "do_not_use")?;
-        encode_key_set_read_all_indices(do_not_use)
+            let do_not_use = crate::clusters::codec::json_util::get_opt_u8(args, "do_not_use")?;
+            encode_key_set_read_all_indices(do_not_use)
         }
         _ => Err(anyhow::anyhow!("unknown command ID: 0x{:02X}", cmd_id)),
     }
@@ -379,30 +433,40 @@ pub struct KeySetReadAllIndicesResponse {
 /// Decode KeySetReadResponse command response (02)
 pub fn decode_key_set_read_response(inp: &tlv::TlvItemValue) -> anyhow::Result<KeySetReadResponse> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(KeySetReadResponse {
-                group_key_set: {
-                    if let Some(nested_tlv) = item.get(&[0]) {
-                        if let tlv::TlvItemValue::List(_) = nested_tlv {
-                            let nested_item = tlv::TlvItem { tag: 0, value: nested_tlv.clone() };
-                            Some(GroupKeySet {
-                group_key_set_id: nested_item.get_int(&[0]).map(|v| v as u16),
-                group_key_security_policy: nested_item.get_int(&[1]).and_then(|v| GroupKeySecurityPolicy::from_u8(v as u8)),
-                epoch_key0: nested_item.get_octet_string_owned(&[2]),
-                epoch_start_time0: nested_item.get_int(&[3]),
-                epoch_key1: nested_item.get_octet_string_owned(&[4]),
-                epoch_start_time1: nested_item.get_int(&[5]),
-                epoch_key2: nested_item.get_octet_string_owned(&[6]),
-                epoch_start_time2: nested_item.get_int(&[7]),
-                group_key_multicast_policy: nested_item.get_int(&[8]).and_then(|v| GroupKeyMulticastPolicy::from_u8(v as u8)),
-                            })
-                        } else {
-                            None
-                        }
+            group_key_set: {
+                if let Some(nested_tlv) = item.get(&[0]) {
+                    if let tlv::TlvItemValue::List(_) = nested_tlv {
+                        let nested_item = tlv::TlvItem {
+                            tag: 0,
+                            value: nested_tlv.clone(),
+                        };
+                        Some(GroupKeySet {
+                            group_key_set_id: nested_item.get_int(&[0]).map(|v| v as u16),
+                            group_key_security_policy: nested_item
+                                .get_int(&[1])
+                                .and_then(|v| GroupKeySecurityPolicy::from_u8(v as u8)),
+                            epoch_key0: nested_item.get_octet_string_owned(&[2]),
+                            epoch_start_time0: nested_item.get_int(&[3]),
+                            epoch_key1: nested_item.get_octet_string_owned(&[4]),
+                            epoch_start_time1: nested_item.get_int(&[5]),
+                            epoch_key2: nested_item.get_octet_string_owned(&[6]),
+                            epoch_start_time2: nested_item.get_int(&[7]),
+                            group_key_multicast_policy: nested_item
+                                .get_int(&[8])
+                                .and_then(|v| GroupKeyMulticastPolicy::from_u8(v as u8)),
+                        })
                     } else {
                         None
                     }
-                },
+                } else {
+                    None
+                }
+            },
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -410,18 +474,32 @@ pub fn decode_key_set_read_response(inp: &tlv::TlvItemValue) -> anyhow::Result<K
 }
 
 /// Decode KeySetReadAllIndicesResponse command response (05)
-pub fn decode_key_set_read_all_indices_response(inp: &tlv::TlvItemValue) -> anyhow::Result<KeySetReadAllIndicesResponse> {
+pub fn decode_key_set_read_all_indices_response(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<KeySetReadAllIndicesResponse> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(KeySetReadAllIndicesResponse {
-                group_key_set_i_ds: {
-                    if let Some(tlv::TlvItemValue::List(l)) = item.get(&[0]) {
-                        let items: Vec<u16> = l.iter().filter_map(|e| { if let tlv::TlvItemValue::Int(v) = &e.value { Some(*v as u16) } else { None } }).collect();
-                        Some(items)
-                    } else {
-                        None
-                    }
-                },
+            group_key_set_i_ds: {
+                if let Some(tlv::TlvItemValue::List(l)) = item.get(&[0]) {
+                    let items: Vec<u16> = l
+                        .iter()
+                        .filter_map(|e| {
+                            if let tlv::TlvItemValue::Int(v) = &e.value {
+                                Some(*v as u16)
+                            } else {
+                                None
+                            }
+                        })
+                        .collect();
+                    Some(items)
+                } else {
+                    None
+                }
+            },
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -431,56 +509,142 @@ pub fn decode_key_set_read_all_indices_response(inp: &tlv::TlvItemValue) -> anyh
 // Typed facade (invokes + reads)
 
 /// Invoke `KeySetWrite` command on cluster `Group Key Management`.
-pub async fn key_set_write(conn: &crate::controller::Connection, endpoint: u16, group_key_set: GroupKeySet) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_GROUP_KEY_MANAGEMENT, crate::clusters::defs::CLUSTER_GROUP_KEY_MANAGEMENT_CMD_ID_KEYSETWRITE, &encode_key_set_write(group_key_set)?).await?;
+pub async fn key_set_write(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    group_key_set: GroupKeySet,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_GROUP_KEY_MANAGEMENT,
+        crate::clusters::defs::CLUSTER_GROUP_KEY_MANAGEMENT_CMD_ID_KEYSETWRITE,
+        &encode_key_set_write(group_key_set)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `KeySetRead` command on cluster `Group Key Management`.
-pub async fn key_set_read(conn: &crate::controller::Connection, endpoint: u16, group_key_set_id: u16) -> anyhow::Result<KeySetReadResponse> {
-    let tlv = conn.invoke_request2(endpoint, crate::clusters::defs::CLUSTER_ID_GROUP_KEY_MANAGEMENT, crate::clusters::defs::CLUSTER_GROUP_KEY_MANAGEMENT_CMD_ID_KEYSETREAD, &encode_key_set_read(group_key_set_id)?).await?;
+pub async fn key_set_read(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    group_key_set_id: u16,
+) -> anyhow::Result<KeySetReadResponse> {
+    let tlv = conn
+        .invoke_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_GROUP_KEY_MANAGEMENT,
+            crate::clusters::defs::CLUSTER_GROUP_KEY_MANAGEMENT_CMD_ID_KEYSETREAD,
+            &encode_key_set_read(group_key_set_id)?,
+        )
+        .await?;
     decode_key_set_read_response(&tlv)
 }
 
 /// Invoke `KeySetRemove` command on cluster `Group Key Management`.
-pub async fn key_set_remove(conn: &crate::controller::Connection, endpoint: u16, group_key_set_id: u16) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_GROUP_KEY_MANAGEMENT, crate::clusters::defs::CLUSTER_GROUP_KEY_MANAGEMENT_CMD_ID_KEYSETREMOVE, &encode_key_set_remove(group_key_set_id)?).await?;
+pub async fn key_set_remove(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    group_key_set_id: u16,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_GROUP_KEY_MANAGEMENT,
+        crate::clusters::defs::CLUSTER_GROUP_KEY_MANAGEMENT_CMD_ID_KEYSETREMOVE,
+        &encode_key_set_remove(group_key_set_id)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `KeySetReadAllIndices` command on cluster `Group Key Management`.
-pub async fn key_set_read_all_indices(conn: &crate::controller::Connection, endpoint: u16, do_not_use: Option<u8>) -> anyhow::Result<KeySetReadAllIndicesResponse> {
-    let tlv = conn.invoke_request2(endpoint, crate::clusters::defs::CLUSTER_ID_GROUP_KEY_MANAGEMENT, crate::clusters::defs::CLUSTER_GROUP_KEY_MANAGEMENT_CMD_ID_KEYSETREADALLINDICES, &encode_key_set_read_all_indices(do_not_use)?).await?;
+pub async fn key_set_read_all_indices(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    do_not_use: Option<u8>,
+) -> anyhow::Result<KeySetReadAllIndicesResponse> {
+    let tlv = conn
+        .invoke_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_GROUP_KEY_MANAGEMENT,
+            crate::clusters::defs::CLUSTER_GROUP_KEY_MANAGEMENT_CMD_ID_KEYSETREADALLINDICES,
+            &encode_key_set_read_all_indices(do_not_use)?,
+        )
+        .await?;
     decode_key_set_read_all_indices_response(&tlv)
 }
 
 /// Read `GroupKeyMap` attribute from cluster `Group Key Management`.
-pub async fn read_group_key_map(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<GroupKeyMap>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_GROUP_KEY_MANAGEMENT, crate::clusters::defs::CLUSTER_GROUP_KEY_MANAGEMENT_ATTR_ID_GROUPKEYMAP).await?;
+pub async fn read_group_key_map(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<GroupKeyMap>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_GROUP_KEY_MANAGEMENT,
+            crate::clusters::defs::CLUSTER_GROUP_KEY_MANAGEMENT_ATTR_ID_GROUPKEYMAP,
+        )
+        .await?;
     decode_group_key_map(&tlv)
 }
 
 /// Read `GroupTable` attribute from cluster `Group Key Management`.
-pub async fn read_group_table(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<GroupInfoMap>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_GROUP_KEY_MANAGEMENT, crate::clusters::defs::CLUSTER_GROUP_KEY_MANAGEMENT_ATTR_ID_GROUPTABLE).await?;
+pub async fn read_group_table(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<GroupInfoMap>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_GROUP_KEY_MANAGEMENT,
+            crate::clusters::defs::CLUSTER_GROUP_KEY_MANAGEMENT_ATTR_ID_GROUPTABLE,
+        )
+        .await?;
     decode_group_table(&tlv)
 }
 
 /// Read `MaxGroupsPerFabric` attribute from cluster `Group Key Management`.
-pub async fn read_max_groups_per_fabric(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_GROUP_KEY_MANAGEMENT, crate::clusters::defs::CLUSTER_GROUP_KEY_MANAGEMENT_ATTR_ID_MAXGROUPSPERFABRIC).await?;
+pub async fn read_max_groups_per_fabric(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_GROUP_KEY_MANAGEMENT,
+            crate::clusters::defs::CLUSTER_GROUP_KEY_MANAGEMENT_ATTR_ID_MAXGROUPSPERFABRIC,
+        )
+        .await?;
     decode_max_groups_per_fabric(&tlv)
 }
 
 /// Read `MaxGroupKeysPerFabric` attribute from cluster `Group Key Management`.
-pub async fn read_max_group_keys_per_fabric(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_GROUP_KEY_MANAGEMENT, crate::clusters::defs::CLUSTER_GROUP_KEY_MANAGEMENT_ATTR_ID_MAXGROUPKEYSPERFABRIC).await?;
+pub async fn read_max_group_keys_per_fabric(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_GROUP_KEY_MANAGEMENT,
+            crate::clusters::defs::CLUSTER_GROUP_KEY_MANAGEMENT_ATTR_ID_MAXGROUPKEYSPERFABRIC,
+        )
+        .await?;
     decode_max_group_keys_per_fabric(&tlv)
 }
 
 /// Read `GroupcastAdoption` attribute from cluster `Group Key Management`.
-pub async fn read_groupcast_adoption(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<GroupcastAdoption>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_GROUP_KEY_MANAGEMENT, crate::clusters::defs::CLUSTER_GROUP_KEY_MANAGEMENT_ATTR_ID_GROUPCASTADOPTION).await?;
+pub async fn read_groupcast_adoption(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<GroupcastAdoption>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_GROUP_KEY_MANAGEMENT,
+            crate::clusters::defs::CLUSTER_GROUP_KEY_MANAGEMENT_ATTR_ID_GROUPCASTADOPTION,
+        )
+        .await?;
     decode_groupcast_adoption(&tlv)
 }
-

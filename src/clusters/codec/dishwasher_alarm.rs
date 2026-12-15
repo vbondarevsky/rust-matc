@@ -5,8 +5,6 @@
 
 #![allow(clippy::too_many_arguments)]
 
-
-
 // Bitmap definitions
 
 /// Alarm bitmap type
@@ -27,4 +25,3 @@ pub mod alarm {
     /// Water level is abnormal
     pub const WATER_LEVEL_ERROR: u8 = 0x20;
 }
-

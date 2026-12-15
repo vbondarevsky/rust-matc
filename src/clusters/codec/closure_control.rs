@@ -9,7 +9,6 @@ use crate::tlv;
 use anyhow;
 use serde_json;
 
-
 // Enum definitions
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -217,11 +216,21 @@ pub struct OverallTargetState {
 // Command encoders
 
 /// Encode MoveTo command (0x01)
-pub fn encode_move_to(position: Option<TargetPosition>, latch: Option<bool>, speed: Option<u8>) -> anyhow::Result<Vec<u8>> {
+pub fn encode_move_to(
+    position: Option<TargetPosition>,
+    latch: Option<bool>,
+    speed: Option<u8>,
+) -> anyhow::Result<Vec<u8>> {
     let mut tlv_fields: Vec<tlv::TlvItemEnc> = Vec::new();
-    if let Some(x) = position { tlv_fields.push((0, tlv::TlvItemValueEnc::UInt8(x.to_u8())).into()); }
-    if let Some(x) = latch { tlv_fields.push((1, tlv::TlvItemValueEnc::Bool(x)).into()); }
-    if let Some(x) = speed { tlv_fields.push((2, tlv::TlvItemValueEnc::UInt8(x)).into()); }
+    if let Some(x) = position {
+        tlv_fields.push((0, tlv::TlvItemValueEnc::UInt8(x.to_u8())).into());
+    }
+    if let Some(x) = latch {
+        tlv_fields.push((1, tlv::TlvItemValueEnc::Bool(x)).into());
+    }
+    if let Some(x) = speed {
+        tlv_fields.push((2, tlv::TlvItemValueEnc::UInt8(x)).into());
+    }
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(tlv_fields),
@@ -265,41 +274,55 @@ pub fn decode_current_error_list(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<
 }
 
 /// Decode OverallCurrentState attribute (0x0003)
-pub fn decode_overall_current_state(inp: &tlv::TlvItemValue) -> anyhow::Result<Option<OverallCurrentState>> {
+pub fn decode_overall_current_state(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<Option<OverallCurrentState>> {
     if let tlv::TlvItemValue::List(_fields) = inp {
         // Struct with fields
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(Some(OverallCurrentState {
-                position: item.get_int(&[0]).and_then(|v| CurrentPosition::from_u8(v as u8)),
-                latch: item.get_bool(&[1]),
-                speed: item.get_int(&[2]).map(|v| v as u8),
-                secure_state: item.get_bool(&[3]),
+            position: item
+                .get_int(&[0])
+                .and_then(|v| CurrentPosition::from_u8(v as u8)),
+            latch: item.get_bool(&[1]),
+            speed: item.get_int(&[2]).map(|v| v as u8),
+            secure_state: item.get_bool(&[3]),
         }))
     //} else if let tlv::TlvItemValue::Null = inp {
     //    // Null value for nullable struct
     //    Ok(None)
     } else {
-    Ok(None)
-    //    Err(anyhow::anyhow!("Expected struct fields or null"))
+        Ok(None)
+        //    Err(anyhow::anyhow!("Expected struct fields or null"))
     }
 }
 
 /// Decode OverallTargetState attribute (0x0004)
-pub fn decode_overall_target_state(inp: &tlv::TlvItemValue) -> anyhow::Result<Option<OverallTargetState>> {
+pub fn decode_overall_target_state(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<Option<OverallTargetState>> {
     if let tlv::TlvItemValue::List(_fields) = inp {
         // Struct with fields
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(Some(OverallTargetState {
-                position: item.get_int(&[0]).and_then(|v| TargetPosition::from_u8(v as u8)),
-                latch: item.get_bool(&[1]),
-                speed: item.get_int(&[2]).map(|v| v as u8),
+            position: item
+                .get_int(&[0])
+                .and_then(|v| TargetPosition::from_u8(v as u8)),
+            latch: item.get_bool(&[1]),
+            speed: item.get_int(&[2]).map(|v| v as u8),
         }))
     //} else if let tlv::TlvItemValue::Null = inp {
     //    // Null value for nullable struct
     //    Ok(None)
     } else {
-    Ok(None)
-    //    Err(anyhow::anyhow!("Expected struct fields or null"))
+        Ok(None)
+        //    Err(anyhow::anyhow!("Expected struct fields or null"))
     }
 }
 
@@ -312,7 +335,6 @@ pub fn decode_latch_control_modes(inp: &tlv::TlvItemValue) -> anyhow::Result<Lat
     }
 }
 
-
 // JSON dispatcher function
 
 /// Decode attribute value and return as JSON string
@@ -324,49 +346,44 @@ pub fn decode_latch_control_modes(inp: &tlv::TlvItemValue) -> anyhow::Result<Lat
 ///
 /// # Returns
 /// JSON string representation of the decoded value or error
-pub fn decode_attribute_json(cluster_id: u32, attribute_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_attribute_json(
+    cluster_id: u32,
+    attribute_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     // Verify this is the correct cluster
     if ![0x0104].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x0104], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x0104], got {}\"}}",
+            cluster_id
+        );
     }
 
     match attribute_id {
-        0x0000 => {
-            match decode_countdown_time(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0001 => {
-            match decode_main_state(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0002 => {
-            match decode_current_error_list(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0003 => {
-            match decode_overall_current_state(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0004 => {
-            match decode_overall_target_state(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0005 => {
-            match decode_latch_control_modes(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x0000 => match decode_countdown_time(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0001 => match decode_main_state(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0002 => match decode_current_error_list(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0003 => match decode_overall_current_state(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0004 => match decode_overall_target_state(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0005 => match decode_latch_control_modes(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown attribute ID: {}\"}}", attribute_id),
     }
 }
@@ -389,11 +406,7 @@ pub fn get_attribute_list() -> Vec<(u32, &'static str)> {
 // Command listing
 
 pub fn get_command_list() -> Vec<(u32, &'static str)> {
-    vec![
-        (0x00, "Stop"),
-        (0x01, "MoveTo"),
-        (0x02, "Calibrate"),
-    ]
+    vec![(0x00, "Stop"), (0x01, "MoveTo"), (0x02, "Calibrate")]
 }
 
 pub fn get_command_name(cmd_id: u32) -> Option<&'static str> {
@@ -409,9 +422,36 @@ pub fn get_command_schema(cmd_id: u32) -> Option<Vec<crate::clusters::codec::Com
     match cmd_id {
         0x00 => Some(vec![]),
         0x01 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "position", kind: crate::clusters::codec::FieldKind::Enum { name: "TargetPosition", variants: &[(0, "Movetofullyclosed"), (1, "Movetofullyopen"), (2, "Movetopedestrianposition"), (3, "Movetoventilationposition"), (4, "Movetosignatureposition")] }, optional: true, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "latch", kind: crate::clusters::codec::FieldKind::Bool, optional: true, nullable: false },
-            crate::clusters::codec::CommandField { tag: 2, name: "speed", kind: crate::clusters::codec::FieldKind::U8, optional: true, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "position",
+                kind: crate::clusters::codec::FieldKind::Enum {
+                    name: "TargetPosition",
+                    variants: &[
+                        (0, "Movetofullyclosed"),
+                        (1, "Movetofullyopen"),
+                        (2, "Movetopedestrianposition"),
+                        (3, "Movetoventilationposition"),
+                        (4, "Movetosignatureposition"),
+                    ],
+                },
+                optional: true,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "latch",
+                kind: crate::clusters::codec::FieldKind::Bool,
+                optional: true,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 2,
+                name: "speed",
+                kind: crate::clusters::codec::FieldKind::U8,
+                optional: true,
+                nullable: false,
+            },
         ]),
         0x02 => Some(vec![]),
         _ => None,
@@ -422,11 +462,11 @@ pub fn encode_command_json(cmd_id: u32, args: &serde_json::Value) -> anyhow::Res
     match cmd_id {
         0x00 => Ok(vec![]),
         0x01 => {
-        let position = crate::clusters::codec::json_util::get_opt_u64(args, "position")?
-            .and_then(|n| TargetPosition::from_u8(n as u8));
-        let latch = crate::clusters::codec::json_util::get_opt_bool(args, "latch")?;
-        let speed = crate::clusters::codec::json_util::get_opt_u8(args, "speed")?;
-        encode_move_to(position, latch, speed)
+            let position = crate::clusters::codec::json_util::get_opt_u64(args, "position")?
+                .and_then(|n| TargetPosition::from_u8(n as u8));
+            let latch = crate::clusters::codec::json_util::get_opt_bool(args, "latch")?;
+            let speed = crate::clusters::codec::json_util::get_opt_u8(args, "speed")?;
+            encode_move_to(position, latch, speed)
         }
         0x02 => Ok(vec![]),
         _ => Err(anyhow::anyhow!("unknown command ID: 0x{:02X}", cmd_id)),
@@ -437,55 +477,133 @@ pub fn encode_command_json(cmd_id: u32, args: &serde_json::Value) -> anyhow::Res
 
 /// Invoke `Stop` command on cluster `Closure Control`.
 pub async fn stop(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_CLOSURE_CONTROL, crate::clusters::defs::CLUSTER_CLOSURE_CONTROL_CMD_ID_STOP, &[]).await?;
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_CLOSURE_CONTROL,
+        crate::clusters::defs::CLUSTER_CLOSURE_CONTROL_CMD_ID_STOP,
+        &[],
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `MoveTo` command on cluster `Closure Control`.
-pub async fn move_to(conn: &crate::controller::Connection, endpoint: u16, position: Option<TargetPosition>, latch: Option<bool>, speed: Option<u8>) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_CLOSURE_CONTROL, crate::clusters::defs::CLUSTER_CLOSURE_CONTROL_CMD_ID_MOVETO, &encode_move_to(position, latch, speed)?).await?;
+pub async fn move_to(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    position: Option<TargetPosition>,
+    latch: Option<bool>,
+    speed: Option<u8>,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_CLOSURE_CONTROL,
+        crate::clusters::defs::CLUSTER_CLOSURE_CONTROL_CMD_ID_MOVETO,
+        &encode_move_to(position, latch, speed)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `Calibrate` command on cluster `Closure Control`.
 pub async fn calibrate(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_CLOSURE_CONTROL, crate::clusters::defs::CLUSTER_CLOSURE_CONTROL_CMD_ID_CALIBRATE, &[]).await?;
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_CLOSURE_CONTROL,
+        crate::clusters::defs::CLUSTER_CLOSURE_CONTROL_CMD_ID_CALIBRATE,
+        &[],
+    )
+    .await?;
     Ok(())
 }
 
 /// Read `CountdownTime` attribute from cluster `Closure Control`.
-pub async fn read_countdown_time(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u32>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_CLOSURE_CONTROL, crate::clusters::defs::CLUSTER_CLOSURE_CONTROL_ATTR_ID_COUNTDOWNTIME).await?;
+pub async fn read_countdown_time(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u32>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_CLOSURE_CONTROL,
+            crate::clusters::defs::CLUSTER_CLOSURE_CONTROL_ATTR_ID_COUNTDOWNTIME,
+        )
+        .await?;
     decode_countdown_time(&tlv)
 }
 
 /// Read `MainState` attribute from cluster `Closure Control`.
-pub async fn read_main_state(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<MainState> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_CLOSURE_CONTROL, crate::clusters::defs::CLUSTER_CLOSURE_CONTROL_ATTR_ID_MAINSTATE).await?;
+pub async fn read_main_state(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<MainState> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_CLOSURE_CONTROL,
+            crate::clusters::defs::CLUSTER_CLOSURE_CONTROL_ATTR_ID_MAINSTATE,
+        )
+        .await?;
     decode_main_state(&tlv)
 }
 
 /// Read `CurrentErrorList` attribute from cluster `Closure Control`.
-pub async fn read_current_error_list(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<ClosureError>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_CLOSURE_CONTROL, crate::clusters::defs::CLUSTER_CLOSURE_CONTROL_ATTR_ID_CURRENTERRORLIST).await?;
+pub async fn read_current_error_list(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<ClosureError>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_CLOSURE_CONTROL,
+            crate::clusters::defs::CLUSTER_CLOSURE_CONTROL_ATTR_ID_CURRENTERRORLIST,
+        )
+        .await?;
     decode_current_error_list(&tlv)
 }
 
 /// Read `OverallCurrentState` attribute from cluster `Closure Control`.
-pub async fn read_overall_current_state(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<OverallCurrentState>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_CLOSURE_CONTROL, crate::clusters::defs::CLUSTER_CLOSURE_CONTROL_ATTR_ID_OVERALLCURRENTSTATE).await?;
+pub async fn read_overall_current_state(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<OverallCurrentState>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_CLOSURE_CONTROL,
+            crate::clusters::defs::CLUSTER_CLOSURE_CONTROL_ATTR_ID_OVERALLCURRENTSTATE,
+        )
+        .await?;
     decode_overall_current_state(&tlv)
 }
 
 /// Read `OverallTargetState` attribute from cluster `Closure Control`.
-pub async fn read_overall_target_state(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<OverallTargetState>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_CLOSURE_CONTROL, crate::clusters::defs::CLUSTER_CLOSURE_CONTROL_ATTR_ID_OVERALLTARGETSTATE).await?;
+pub async fn read_overall_target_state(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<OverallTargetState>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_CLOSURE_CONTROL,
+            crate::clusters::defs::CLUSTER_CLOSURE_CONTROL_ATTR_ID_OVERALLTARGETSTATE,
+        )
+        .await?;
     decode_overall_target_state(&tlv)
 }
 
 /// Read `LatchControlModes` attribute from cluster `Closure Control`.
-pub async fn read_latch_control_modes(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<LatchControlModes> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_CLOSURE_CONTROL, crate::clusters::defs::CLUSTER_CLOSURE_CONTROL_ATTR_ID_LATCHCONTROLMODES).await?;
+pub async fn read_latch_control_modes(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<LatchControlModes> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_CLOSURE_CONTROL,
+            crate::clusters::defs::CLUSTER_CLOSURE_CONTROL_ATTR_ID_LATCHCONTROLMODES,
+        )
+        .await?;
     decode_latch_control_modes(&tlv)
 }
 
@@ -507,18 +625,32 @@ pub struct SecureStateChangedEvent {
 // Event decoders
 
 /// Decode OperationalError event (0x00, priority: critical)
-pub fn decode_operational_error_event(inp: &tlv::TlvItemValue) -> anyhow::Result<OperationalErrorEvent> {
+pub fn decode_operational_error_event(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<OperationalErrorEvent> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(OperationalErrorEvent {
-                                error_state: {
-                    if let Some(tlv::TlvItemValue::List(l)) = item.get(&[0]) {
-                        let items: Vec<ClosureError> = l.iter().filter_map(|e| { if let tlv::TlvItemValue::Int(v) = &e.value { ClosureError::from_u8(*v as u8) } else { None } }).collect();
-                        Some(items)
-                    } else {
-                        None
-                    }
-                },
+            error_state: {
+                if let Some(tlv::TlvItemValue::List(l)) = item.get(&[0]) {
+                    let items: Vec<ClosureError> = l
+                        .iter()
+                        .filter_map(|e| {
+                            if let tlv::TlvItemValue::Int(v) = &e.value {
+                                ClosureError::from_u8(*v as u8)
+                            } else {
+                                None
+                            }
+                        })
+                        .collect();
+                    Some(items)
+                } else {
+                    None
+                }
+            },
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -526,11 +658,16 @@ pub fn decode_operational_error_event(inp: &tlv::TlvItemValue) -> anyhow::Result
 }
 
 /// Decode EngageStateChanged event (0x02, priority: info)
-pub fn decode_engage_state_changed_event(inp: &tlv::TlvItemValue) -> anyhow::Result<EngageStateChangedEvent> {
+pub fn decode_engage_state_changed_event(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<EngageStateChangedEvent> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(EngageStateChangedEvent {
-                                engage_value: item.get_bool(&[0]),
+            engage_value: item.get_bool(&[0]),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -538,46 +675,51 @@ pub fn decode_engage_state_changed_event(inp: &tlv::TlvItemValue) -> anyhow::Res
 }
 
 /// Decode SecureStateChanged event (0x03, priority: info)
-pub fn decode_secure_state_changed_event(inp: &tlv::TlvItemValue) -> anyhow::Result<SecureStateChangedEvent> {
+pub fn decode_secure_state_changed_event(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<SecureStateChangedEvent> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(SecureStateChangedEvent {
-                                secure_value: item.get_bool(&[0]),
+            secure_value: item.get_bool(&[0]),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
     }
 }
 
-
 // Event JSON dispatcher
 
 /// Decode event value and return as JSON string
-pub fn decode_event_json(cluster_id: u32, event_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_event_json(
+    cluster_id: u32,
+    event_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     if ![0x0104].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x0104], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x0104], got {}\"}}",
+            cluster_id
+        );
     }
 
     match event_id {
-        0x00 => {
-            match decode_operational_error_event(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x00 => match decode_operational_error_event(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         0x01 => "{}".to_string(),
-        0x02 => {
-            match decode_engage_state_changed_event(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x03 => {
-            match decode_secure_state_changed_event(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x02 => match decode_engage_state_changed_event(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x03 => match decode_secure_state_changed_event(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown event ID: {}\"}}", event_id),
     }
 }
@@ -594,4 +736,3 @@ pub fn get_event_list() -> Vec<(u32, &'static str)> {
         (0x03, "SecureStateChanged"),
     ]
 }
-

@@ -234,7 +234,10 @@ impl ActiveConnection {
             new_pause.clone(),
         ));
 
-        *self.read_loop_state.lock().await = Some(ReadLoopState { pause: new_pause, handle });
+        *self.read_loop_state.lock().await = Some(ReadLoopState {
+            pause: new_pause,
+            handle,
+        });
         Ok(())
     }
 
@@ -272,7 +275,12 @@ impl ActiveConnection {
         if !self.cancel.is_cancelled() {
             pending.insert(exchange_id, tx);
         }
-        Exchange { conn: self, id: exchange_id, rx, response_timeout }
+        Exchange {
+            conn: self,
+            id: exchange_id,
+            rx,
+            response_timeout,
+        }
     }
 
     pub async fn request(&self, exchange_id: u16, data: &[u8]) -> Result<Message> {
@@ -354,12 +362,15 @@ impl ActiveConnection {
             let mut unacked = self.unacked.lock().await;
             // Shutdown may have drained the map while we waited for the lock.
             self.ensure_open()?;
-            unacked.insert(header.message_counter, UnackedMessage {
-                data: encoded.to_vec(),
-                transmissions: 1,
-                next_retransmit: initial_retransmit_deadline(self.transport_conn.as_ref()),
-                exchange_id,
-            });
+            unacked.insert(
+                header.message_counter,
+                UnackedMessage {
+                    data: encoded.to_vec(),
+                    transmissions: 1,
+                    next_retransmit: initial_retransmit_deadline(self.transport_conn.as_ref()),
+                    exchange_id,
+                },
+            );
             log::trace!("tracking sent message counter:{}", header.message_counter);
         }
         Ok(())
@@ -397,7 +408,11 @@ impl Exchange<'_> {
         match tokio::time::timeout(waited, self.rx.recv()).await {
             Ok(Some(msg)) => Ok(msg),
             Ok(None) => Err(ExchangeLost.into()),
-            Err(_) => Err(RequestTimeout { exchange_id: self.id, waited }.into()),
+            Err(_) => Err(RequestTimeout {
+                exchange_id: self.id,
+                waited,
+            }
+            .into()),
         }
     }
 }
@@ -487,7 +502,10 @@ async fn process_incoming(
         );
     }
 
-    if !ctx.session.counter_is_new(message.message_header.message_counter) {
+    if !ctx
+        .session
+        .counter_is_new(message.message_header.message_counter)
+    {
         if message.protocol_header.exchange_flags & ProtocolMessageHeader::FLAG_RELIABILITY != 0 {
             send_ack(&ctx.session, &ctx.transport_conn, &message).await?;
         }
@@ -523,7 +541,11 @@ async fn process_incoming(
     let sender = if from_initiator {
         None
     } else {
-        ctx.pending_exchanges.lock().unwrap().get(&exchange_id).cloned()
+        ctx.pending_exchanges
+            .lock()
+            .unwrap()
+            .get(&exchange_id)
+            .cloned()
     };
 
     if let Some(tx) = sender {
@@ -540,7 +562,10 @@ async fn process_incoming(
     }
 
     if ctx.event_tx.try_send(message).is_err() {
-        log::debug!("event channel full or closed, dropping message for exchange {}", exchange_id);
+        log::debug!(
+            "event channel full or closed, dropping message for exchange {}",
+            exchange_id
+        );
     }
 
     Ok(())
@@ -561,7 +586,10 @@ async fn handle_unsolicited_report(
         Err(e) => {
             log::debug!("unparseable report data on exchange {}: {}", exchange_id, e);
             if ctx.event_tx.try_send(message).is_err() {
-                log::debug!("event channel full or closed, dropping report on exchange {}", exchange_id);
+                log::debug!(
+                    "event channel full or closed, dropping report on exchange {}",
+                    exchange_id
+                );
             }
             return Ok(());
         }
@@ -577,24 +605,32 @@ async fn handle_unsolicited_report(
         let encoded = ctx.session.encode_message(&resp)?;
         if !ctx.transport_conn.is_reliable() {
             if let Ok((header, _)) = messages::MessageHeader::decode(&encoded) {
-                ctx.unacked.lock().await.insert(header.message_counter, UnackedMessage {
-                    data: encoded.clone(),
-                    transmissions: 1,
-                    next_retransmit: initial_retransmit_deadline(ctx.transport_conn.as_ref()),
-                    exchange_id: None,
-                });
+                ctx.unacked.lock().await.insert(
+                    header.message_counter,
+                    UnackedMessage {
+                        data: encoded.clone(),
+                        transmissions: 1,
+                        next_retransmit: initial_retransmit_deadline(ctx.transport_conn.as_ref()),
+                        exchange_id: None,
+                    },
+                );
             }
         }
         ctx.transport_conn.send(&encoded).await?;
-        log::trace!("sent status response for report on exchange {}", exchange_id);
+        log::trace!(
+            "sent status response for report on exchange {}",
+            exchange_id
+        );
     }
 
     let more_chunks = report.more_chunks;
-    let partial = partial_reports.entry(exchange_id).or_insert_with(|| PartialReport {
-        merged: im::ReportData::default(),
-        raw: Vec::new(),
-        started: Instant::now(),
-    });
+    let partial = partial_reports
+        .entry(exchange_id)
+        .or_insert_with(|| PartialReport {
+            merged: im::ReportData::default(),
+            raw: Vec::new(),
+            started: Instant::now(),
+        });
     partial.merged.merge(report);
     partial.raw.push(message);
 
@@ -623,7 +659,10 @@ async fn handle_unsolicited_report(
         _ => {
             for raw in partial.raw {
                 if ctx.event_tx.try_send(raw).is_err() {
-                    log::debug!("event channel full or closed, dropping report on exchange {}", exchange_id);
+                    log::debug!(
+                        "event channel full or closed, dropping report on exchange {}",
+                        exchange_id
+                    );
                     break;
                 }
             }

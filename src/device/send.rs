@@ -55,7 +55,11 @@ impl Device {
         session_id: u16,
         data: &[u8],
     ) -> Result<()> {
-        if let Some(ses) = self.case_sessions.iter().find(|s| s.my_session_id == session_id) {
+        if let Some(ses) = self
+            .case_sessions
+            .iter()
+            .find(|s| s.my_session_id == session_id)
+        {
             return self.send_encrypted(addr, ses, data).await;
         }
         if let Some(ref ses) = self.pase_session {

@@ -9,9 +9,8 @@ use crate::tlv;
 use anyhow;
 use serde_json;
 
-
 // Import serialization helpers for octet strings
-use crate::clusters::helpers::{serialize_opt_bytes_as_hex};
+use crate::clusters::helpers::serialize_opt_bytes_as_hex;
 
 // Enum definitions
 
@@ -255,51 +254,89 @@ pub struct ChargingTarget {
 // Command encoders
 
 /// Encode EnableCharging command (0x02)
-pub fn encode_enable_charging(charging_enabled_until: Option<u64>, minimum_charge_current: u8, maximum_charge_current: u8) -> anyhow::Result<Vec<u8>> {
+pub fn encode_enable_charging(
+    charging_enabled_until: Option<u64>,
+    minimum_charge_current: u8,
+    maximum_charge_current: u8,
+) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt64(charging_enabled_until.unwrap_or(0))).into(),
-        (1, tlv::TlvItemValueEnc::UInt8(minimum_charge_current)).into(),
-        (2, tlv::TlvItemValueEnc::UInt8(maximum_charge_current)).into(),
+            (
+                0,
+                tlv::TlvItemValueEnc::UInt64(charging_enabled_until.unwrap_or(0)),
+            )
+                .into(),
+            (1, tlv::TlvItemValueEnc::UInt8(minimum_charge_current)).into(),
+            (2, tlv::TlvItemValueEnc::UInt8(maximum_charge_current)).into(),
         ]),
     };
     Ok(tlv.encode()?)
 }
 
 /// Encode EnableDischarging command (0x03)
-pub fn encode_enable_discharging(discharging_enabled_until: Option<u64>, maximum_discharge_current: u8) -> anyhow::Result<Vec<u8>> {
+pub fn encode_enable_discharging(
+    discharging_enabled_until: Option<u64>,
+    maximum_discharge_current: u8,
+) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt64(discharging_enabled_until.unwrap_or(0))).into(),
-        (1, tlv::TlvItemValueEnc::UInt8(maximum_discharge_current)).into(),
+            (
+                0,
+                tlv::TlvItemValueEnc::UInt64(discharging_enabled_until.unwrap_or(0)),
+            )
+                .into(),
+            (1, tlv::TlvItemValueEnc::UInt8(maximum_discharge_current)).into(),
         ]),
     };
     Ok(tlv.encode()?)
 }
 
 /// Encode SetTargets command (0x05)
-pub fn encode_set_targets(charging_target_schedules: Vec<ChargingTargetSchedule>) -> anyhow::Result<Vec<u8>> {
+pub fn encode_set_targets(
+    charging_target_schedules: Vec<ChargingTargetSchedule>,
+) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::Array(charging_target_schedules.into_iter().map(|v| {
-                    let mut fields = Vec::new();
-                    if let Some(x) = v.day_of_week_for_sequence { fields.push((0, tlv::TlvItemValueEnc::UInt8(x)).into()); }
-                    if let Some(listv) = v.charging_targets {
-                        let inner_vec: Vec<_> = listv.into_iter().map(|inner| {
-                            let mut nested_fields = Vec::new();
-                                if let Some(x) = inner.target_time_minutes_past_midnight { nested_fields.push((0, tlv::TlvItemValueEnc::UInt16(x)).into()); }
-                                if let Some(x) = inner.target_so_c { nested_fields.push((1, tlv::TlvItemValueEnc::UInt8(x)).into()); }
-                                if let Some(x) = inner.added_energy { nested_fields.push((2, tlv::TlvItemValueEnc::UInt64(x)).into()); }
-                            (0, tlv::TlvItemValueEnc::StructAnon(nested_fields)).into()
-                        }).collect();
-                        fields.push((1, tlv::TlvItemValueEnc::Array(inner_vec)).into());
-                    }
-                    (0, tlv::TlvItemValueEnc::StructAnon(fields)).into()
-                }).collect())).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::Array(
+                charging_target_schedules
+                    .into_iter()
+                    .map(|v| {
+                        let mut fields = Vec::new();
+                        if let Some(x) = v.day_of_week_for_sequence {
+                            fields.push((0, tlv::TlvItemValueEnc::UInt8(x)).into());
+                        }
+                        if let Some(listv) = v.charging_targets {
+                            let inner_vec: Vec<_> = listv
+                                .into_iter()
+                                .map(|inner| {
+                                    let mut nested_fields = Vec::new();
+                                    if let Some(x) = inner.target_time_minutes_past_midnight {
+                                        nested_fields
+                                            .push((0, tlv::TlvItemValueEnc::UInt16(x)).into());
+                                    }
+                                    if let Some(x) = inner.target_so_c {
+                                        nested_fields
+                                            .push((1, tlv::TlvItemValueEnc::UInt8(x)).into());
+                                    }
+                                    if let Some(x) = inner.added_energy {
+                                        nested_fields
+                                            .push((2, tlv::TlvItemValueEnc::UInt64(x)).into());
+                                    }
+                                    (0, tlv::TlvItemValueEnc::StructAnon(nested_fields)).into()
+                                })
+                                .collect();
+                            fields.push((1, tlv::TlvItemValueEnc::Array(inner_vec)).into());
+                        }
+                        (0, tlv::TlvItemValueEnc::StructAnon(fields)).into()
+                    })
+                    .collect(),
+            ),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
@@ -513,7 +550,6 @@ pub fn decode_session_energy_discharged(inp: &tlv::TlvItemValue) -> anyhow::Resu
     }
 }
 
-
 // JSON dispatcher function
 
 /// Decode attribute value and return as JSON string
@@ -525,151 +561,112 @@ pub fn decode_session_energy_discharged(inp: &tlv::TlvItemValue) -> anyhow::Resu
 ///
 /// # Returns
 /// JSON string representation of the decoded value or error
-pub fn decode_attribute_json(cluster_id: u32, attribute_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_attribute_json(
+    cluster_id: u32,
+    attribute_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     // Verify this is the correct cluster
     if ![0x0099].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x0099], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x0099], got {}\"}}",
+            cluster_id
+        );
     }
 
     match attribute_id {
-        0x0000 => {
-            match decode_state(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0001 => {
-            match decode_supply_state(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0002 => {
-            match decode_fault_state(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0003 => {
-            match decode_charging_enabled_until(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0004 => {
-            match decode_discharging_enabled_until(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0005 => {
-            match decode_circuit_capacity(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0006 => {
-            match decode_minimum_charge_current(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0007 => {
-            match decode_maximum_charge_current(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0008 => {
-            match decode_maximum_discharge_current(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0009 => {
-            match decode_user_maximum_charge_current(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x000A => {
-            match decode_randomization_delay_window(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0023 => {
-            match decode_next_charge_start_time(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0024 => {
-            match decode_next_charge_target_time(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0025 => {
-            match decode_next_charge_required_energy(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0026 => {
-            match decode_next_charge_target_so_c(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0027 => {
-            match decode_approximate_ev_efficiency(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0030 => {
-            match decode_state_of_charge(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0031 => {
-            match decode_battery_capacity(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0032 => {
-            match decode_vehicle_id(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0040 => {
-            match decode_session_id(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0041 => {
-            match decode_session_duration(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0042 => {
-            match decode_session_energy_charged(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0043 => {
-            match decode_session_energy_discharged(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x0000 => match decode_state(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0001 => match decode_supply_state(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0002 => match decode_fault_state(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0003 => match decode_charging_enabled_until(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0004 => match decode_discharging_enabled_until(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0005 => match decode_circuit_capacity(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0006 => match decode_minimum_charge_current(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0007 => match decode_maximum_charge_current(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0008 => match decode_maximum_discharge_current(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0009 => match decode_user_maximum_charge_current(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x000A => match decode_randomization_delay_window(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0023 => match decode_next_charge_start_time(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0024 => match decode_next_charge_target_time(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0025 => match decode_next_charge_required_energy(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0026 => match decode_next_charge_target_so_c(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0027 => match decode_approximate_ev_efficiency(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0030 => match decode_state_of_charge(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0031 => match decode_battery_capacity(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0032 => match decode_vehicle_id(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0040 => match decode_session_id(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0041 => match decode_session_duration(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0042 => match decode_session_energy_charged(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0043 => match decode_session_energy_discharged(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown attribute ID: {}\"}}", attribute_id),
     }
 }
@@ -737,18 +734,54 @@ pub fn get_command_schema(cmd_id: u32) -> Option<Vec<crate::clusters::codec::Com
     match cmd_id {
         0x01 => Some(vec![]),
         0x02 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "charging_enabled_until", kind: crate::clusters::codec::FieldKind::U64, optional: false, nullable: true },
-            crate::clusters::codec::CommandField { tag: 1, name: "minimum_charge_current", kind: crate::clusters::codec::FieldKind::U32, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 2, name: "maximum_charge_current", kind: crate::clusters::codec::FieldKind::U32, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "charging_enabled_until",
+                kind: crate::clusters::codec::FieldKind::U64,
+                optional: false,
+                nullable: true,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "minimum_charge_current",
+                kind: crate::clusters::codec::FieldKind::U32,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 2,
+                name: "maximum_charge_current",
+                kind: crate::clusters::codec::FieldKind::U32,
+                optional: false,
+                nullable: false,
+            },
         ]),
         0x03 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "discharging_enabled_until", kind: crate::clusters::codec::FieldKind::U64, optional: false, nullable: true },
-            crate::clusters::codec::CommandField { tag: 1, name: "maximum_discharge_current", kind: crate::clusters::codec::FieldKind::U32, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "discharging_enabled_until",
+                kind: crate::clusters::codec::FieldKind::U64,
+                optional: false,
+                nullable: true,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "maximum_discharge_current",
+                kind: crate::clusters::codec::FieldKind::U32,
+                optional: false,
+                nullable: false,
+            },
         ]),
         0x04 => Some(vec![]),
-        0x05 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "charging_target_schedules", kind: crate::clusters::codec::FieldKind::List { entry_type: "ChargingTargetScheduleStruct" }, optional: false, nullable: false },
-        ]),
+        0x05 => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "charging_target_schedules",
+            kind: crate::clusters::codec::FieldKind::List {
+                entry_type: "ChargingTargetScheduleStruct",
+            },
+            optional: false,
+            nullable: false,
+        }]),
         0x06 => Some(vec![]),
         0x07 => Some(vec![]),
         _ => None,
@@ -759,18 +792,29 @@ pub fn encode_command_json(cmd_id: u32, args: &serde_json::Value) -> anyhow::Res
     match cmd_id {
         0x01 => Ok(vec![]),
         0x02 => {
-        let charging_enabled_until = crate::clusters::codec::json_util::get_opt_u64(args, "charging_enabled_until")?;
-        let minimum_charge_current = crate::clusters::codec::json_util::get_u8(args, "minimum_charge_current")?;
-        let maximum_charge_current = crate::clusters::codec::json_util::get_u8(args, "maximum_charge_current")?;
-        encode_enable_charging(charging_enabled_until, minimum_charge_current, maximum_charge_current)
+            let charging_enabled_until =
+                crate::clusters::codec::json_util::get_opt_u64(args, "charging_enabled_until")?;
+            let minimum_charge_current =
+                crate::clusters::codec::json_util::get_u8(args, "minimum_charge_current")?;
+            let maximum_charge_current =
+                crate::clusters::codec::json_util::get_u8(args, "maximum_charge_current")?;
+            encode_enable_charging(
+                charging_enabled_until,
+                minimum_charge_current,
+                maximum_charge_current,
+            )
         }
         0x03 => {
-        let discharging_enabled_until = crate::clusters::codec::json_util::get_opt_u64(args, "discharging_enabled_until")?;
-        let maximum_discharge_current = crate::clusters::codec::json_util::get_u8(args, "maximum_discharge_current")?;
-        encode_enable_discharging(discharging_enabled_until, maximum_discharge_current)
+            let discharging_enabled_until =
+                crate::clusters::codec::json_util::get_opt_u64(args, "discharging_enabled_until")?;
+            let maximum_discharge_current =
+                crate::clusters::codec::json_util::get_u8(args, "maximum_discharge_current")?;
+            encode_enable_discharging(discharging_enabled_until, maximum_discharge_current)
         }
         0x04 => Ok(vec![]),
-        0x05 => Err(anyhow::anyhow!("command \"SetTargets\" has complex args: use raw mode")),
+        0x05 => Err(anyhow::anyhow!(
+            "command \"SetTargets\" has complex args: use raw mode"
+        )),
         0x06 => Ok(vec![]),
         0x07 => Ok(vec![]),
         _ => Err(anyhow::anyhow!("unknown command ID: 0x{:02X}", cmd_id)),
@@ -787,36 +831,41 @@ pub struct GetTargetsResponse {
 /// Decode GetTargetsResponse command response (00)
 pub fn decode_get_targets_response(inp: &tlv::TlvItemValue) -> anyhow::Result<GetTargetsResponse> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(GetTargetsResponse {
-                charging_target_schedules: {
-                    if let Some(tlv::TlvItemValue::List(l)) = item.get(&[0]) {
-                        let mut items = Vec::new();
-                        for list_item in l {
-                            items.push(ChargingTargetSchedule {
-                day_of_week_for_sequence: list_item.get_int(&[0]).map(|v| v as u8),
-                charging_targets: {
-                    if let Some(tlv::TlvItemValue::List(l)) = list_item.get(&[1]) {
-                        let mut items = Vec::new();
-                        for list_item in l {
-                            items.push(ChargingTarget {
-                target_time_minutes_past_midnight: list_item.get_int(&[0]).map(|v| v as u16),
-                target_so_c: list_item.get_int(&[1]).map(|v| v as u8),
-                added_energy: list_item.get_int(&[2]),
-                            });
-                        }
-                        Some(items)
-                    } else {
-                        None
+            charging_target_schedules: {
+                if let Some(tlv::TlvItemValue::List(l)) = item.get(&[0]) {
+                    let mut items = Vec::new();
+                    for list_item in l {
+                        items.push(ChargingTargetSchedule {
+                            day_of_week_for_sequence: list_item.get_int(&[0]).map(|v| v as u8),
+                            charging_targets: {
+                                if let Some(tlv::TlvItemValue::List(l)) = list_item.get(&[1]) {
+                                    let mut items = Vec::new();
+                                    for list_item in l {
+                                        items.push(ChargingTarget {
+                                            target_time_minutes_past_midnight: list_item
+                                                .get_int(&[0])
+                                                .map(|v| v as u16),
+                                            target_so_c: list_item.get_int(&[1]).map(|v| v as u8),
+                                            added_energy: list_item.get_int(&[2]),
+                                        });
+                                    }
+                                    Some(items)
+                                } else {
+                                    None
+                                }
+                            },
+                        });
                     }
-                },
-                            });
-                        }
-                        Some(items)
-                    } else {
-                        None
-                    }
-                },
+                    Some(items)
+                } else {
+                    None
+                }
+            },
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -827,181 +876,459 @@ pub fn decode_get_targets_response(inp: &tlv::TlvItemValue) -> anyhow::Result<Ge
 
 /// Invoke `Disable` command on cluster `Energy EVSE`.
 pub async fn disable(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_ENERGY_EVSE, crate::clusters::defs::CLUSTER_ENERGY_EVSE_CMD_ID_DISABLE, &[]).await?;
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_ENERGY_EVSE,
+        crate::clusters::defs::CLUSTER_ENERGY_EVSE_CMD_ID_DISABLE,
+        &[],
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `EnableCharging` command on cluster `Energy EVSE`.
-pub async fn enable_charging(conn: &crate::controller::Connection, endpoint: u16, charging_enabled_until: Option<u64>, minimum_charge_current: u8, maximum_charge_current: u8) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_ENERGY_EVSE, crate::clusters::defs::CLUSTER_ENERGY_EVSE_CMD_ID_ENABLECHARGING, &encode_enable_charging(charging_enabled_until, minimum_charge_current, maximum_charge_current)?).await?;
+pub async fn enable_charging(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    charging_enabled_until: Option<u64>,
+    minimum_charge_current: u8,
+    maximum_charge_current: u8,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_ENERGY_EVSE,
+        crate::clusters::defs::CLUSTER_ENERGY_EVSE_CMD_ID_ENABLECHARGING,
+        &encode_enable_charging(
+            charging_enabled_until,
+            minimum_charge_current,
+            maximum_charge_current,
+        )?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `EnableDischarging` command on cluster `Energy EVSE`.
-pub async fn enable_discharging(conn: &crate::controller::Connection, endpoint: u16, discharging_enabled_until: Option<u64>, maximum_discharge_current: u8) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_ENERGY_EVSE, crate::clusters::defs::CLUSTER_ENERGY_EVSE_CMD_ID_ENABLEDISCHARGING, &encode_enable_discharging(discharging_enabled_until, maximum_discharge_current)?).await?;
+pub async fn enable_discharging(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    discharging_enabled_until: Option<u64>,
+    maximum_discharge_current: u8,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_ENERGY_EVSE,
+        crate::clusters::defs::CLUSTER_ENERGY_EVSE_CMD_ID_ENABLEDISCHARGING,
+        &encode_enable_discharging(discharging_enabled_until, maximum_discharge_current)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `StartDiagnostics` command on cluster `Energy EVSE`.
-pub async fn start_diagnostics(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_ENERGY_EVSE, crate::clusters::defs::CLUSTER_ENERGY_EVSE_CMD_ID_STARTDIAGNOSTICS, &[]).await?;
+pub async fn start_diagnostics(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_ENERGY_EVSE,
+        crate::clusters::defs::CLUSTER_ENERGY_EVSE_CMD_ID_STARTDIAGNOSTICS,
+        &[],
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `SetTargets` command on cluster `Energy EVSE`.
-pub async fn set_targets(conn: &crate::controller::Connection, endpoint: u16, charging_target_schedules: Vec<ChargingTargetSchedule>) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_ENERGY_EVSE, crate::clusters::defs::CLUSTER_ENERGY_EVSE_CMD_ID_SETTARGETS, &encode_set_targets(charging_target_schedules)?).await?;
+pub async fn set_targets(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    charging_target_schedules: Vec<ChargingTargetSchedule>,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_ENERGY_EVSE,
+        crate::clusters::defs::CLUSTER_ENERGY_EVSE_CMD_ID_SETTARGETS,
+        &encode_set_targets(charging_target_schedules)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `GetTargets` command on cluster `Energy EVSE`.
-pub async fn get_targets(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<GetTargetsResponse> {
-    let tlv = conn.invoke_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ENERGY_EVSE, crate::clusters::defs::CLUSTER_ENERGY_EVSE_CMD_ID_GETTARGETS, &[]).await?;
+pub async fn get_targets(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<GetTargetsResponse> {
+    let tlv = conn
+        .invoke_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_ENERGY_EVSE,
+            crate::clusters::defs::CLUSTER_ENERGY_EVSE_CMD_ID_GETTARGETS,
+            &[],
+        )
+        .await?;
     decode_get_targets_response(&tlv)
 }
 
 /// Invoke `ClearTargets` command on cluster `Energy EVSE`.
-pub async fn clear_targets(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_ENERGY_EVSE, crate::clusters::defs::CLUSTER_ENERGY_EVSE_CMD_ID_CLEARTARGETS, &[]).await?;
+pub async fn clear_targets(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_ENERGY_EVSE,
+        crate::clusters::defs::CLUSTER_ENERGY_EVSE_CMD_ID_CLEARTARGETS,
+        &[],
+    )
+    .await?;
     Ok(())
 }
 
 /// Read `State` attribute from cluster `Energy EVSE`.
-pub async fn read_state(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<State>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ENERGY_EVSE, crate::clusters::defs::CLUSTER_ENERGY_EVSE_ATTR_ID_STATE).await?;
+pub async fn read_state(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<State>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_ENERGY_EVSE,
+            crate::clusters::defs::CLUSTER_ENERGY_EVSE_ATTR_ID_STATE,
+        )
+        .await?;
     decode_state(&tlv)
 }
 
 /// Read `SupplyState` attribute from cluster `Energy EVSE`.
-pub async fn read_supply_state(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<SupplyState> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ENERGY_EVSE, crate::clusters::defs::CLUSTER_ENERGY_EVSE_ATTR_ID_SUPPLYSTATE).await?;
+pub async fn read_supply_state(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<SupplyState> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_ENERGY_EVSE,
+            crate::clusters::defs::CLUSTER_ENERGY_EVSE_ATTR_ID_SUPPLYSTATE,
+        )
+        .await?;
     decode_supply_state(&tlv)
 }
 
 /// Read `FaultState` attribute from cluster `Energy EVSE`.
-pub async fn read_fault_state(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<FaultState> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ENERGY_EVSE, crate::clusters::defs::CLUSTER_ENERGY_EVSE_ATTR_ID_FAULTSTATE).await?;
+pub async fn read_fault_state(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<FaultState> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_ENERGY_EVSE,
+            crate::clusters::defs::CLUSTER_ENERGY_EVSE_ATTR_ID_FAULTSTATE,
+        )
+        .await?;
     decode_fault_state(&tlv)
 }
 
 /// Read `ChargingEnabledUntil` attribute from cluster `Energy EVSE`.
-pub async fn read_charging_enabled_until(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u64>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ENERGY_EVSE, crate::clusters::defs::CLUSTER_ENERGY_EVSE_ATTR_ID_CHARGINGENABLEDUNTIL).await?;
+pub async fn read_charging_enabled_until(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u64>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_ENERGY_EVSE,
+            crate::clusters::defs::CLUSTER_ENERGY_EVSE_ATTR_ID_CHARGINGENABLEDUNTIL,
+        )
+        .await?;
     decode_charging_enabled_until(&tlv)
 }
 
 /// Read `DischargingEnabledUntil` attribute from cluster `Energy EVSE`.
-pub async fn read_discharging_enabled_until(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u64>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ENERGY_EVSE, crate::clusters::defs::CLUSTER_ENERGY_EVSE_ATTR_ID_DISCHARGINGENABLEDUNTIL).await?;
+pub async fn read_discharging_enabled_until(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u64>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_ENERGY_EVSE,
+            crate::clusters::defs::CLUSTER_ENERGY_EVSE_ATTR_ID_DISCHARGINGENABLEDUNTIL,
+        )
+        .await?;
     decode_discharging_enabled_until(&tlv)
 }
 
 /// Read `CircuitCapacity` attribute from cluster `Energy EVSE`.
-pub async fn read_circuit_capacity(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u8> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ENERGY_EVSE, crate::clusters::defs::CLUSTER_ENERGY_EVSE_ATTR_ID_CIRCUITCAPACITY).await?;
+pub async fn read_circuit_capacity(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u8> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_ENERGY_EVSE,
+            crate::clusters::defs::CLUSTER_ENERGY_EVSE_ATTR_ID_CIRCUITCAPACITY,
+        )
+        .await?;
     decode_circuit_capacity(&tlv)
 }
 
 /// Read `MinimumChargeCurrent` attribute from cluster `Energy EVSE`.
-pub async fn read_minimum_charge_current(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u8> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ENERGY_EVSE, crate::clusters::defs::CLUSTER_ENERGY_EVSE_ATTR_ID_MINIMUMCHARGECURRENT).await?;
+pub async fn read_minimum_charge_current(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u8> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_ENERGY_EVSE,
+            crate::clusters::defs::CLUSTER_ENERGY_EVSE_ATTR_ID_MINIMUMCHARGECURRENT,
+        )
+        .await?;
     decode_minimum_charge_current(&tlv)
 }
 
 /// Read `MaximumChargeCurrent` attribute from cluster `Energy EVSE`.
-pub async fn read_maximum_charge_current(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u8> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ENERGY_EVSE, crate::clusters::defs::CLUSTER_ENERGY_EVSE_ATTR_ID_MAXIMUMCHARGECURRENT).await?;
+pub async fn read_maximum_charge_current(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u8> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_ENERGY_EVSE,
+            crate::clusters::defs::CLUSTER_ENERGY_EVSE_ATTR_ID_MAXIMUMCHARGECURRENT,
+        )
+        .await?;
     decode_maximum_charge_current(&tlv)
 }
 
 /// Read `MaximumDischargeCurrent` attribute from cluster `Energy EVSE`.
-pub async fn read_maximum_discharge_current(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u8> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ENERGY_EVSE, crate::clusters::defs::CLUSTER_ENERGY_EVSE_ATTR_ID_MAXIMUMDISCHARGECURRENT).await?;
+pub async fn read_maximum_discharge_current(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u8> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_ENERGY_EVSE,
+            crate::clusters::defs::CLUSTER_ENERGY_EVSE_ATTR_ID_MAXIMUMDISCHARGECURRENT,
+        )
+        .await?;
     decode_maximum_discharge_current(&tlv)
 }
 
 /// Read `UserMaximumChargeCurrent` attribute from cluster `Energy EVSE`.
-pub async fn read_user_maximum_charge_current(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u8> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ENERGY_EVSE, crate::clusters::defs::CLUSTER_ENERGY_EVSE_ATTR_ID_USERMAXIMUMCHARGECURRENT).await?;
+pub async fn read_user_maximum_charge_current(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u8> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_ENERGY_EVSE,
+            crate::clusters::defs::CLUSTER_ENERGY_EVSE_ATTR_ID_USERMAXIMUMCHARGECURRENT,
+        )
+        .await?;
     decode_user_maximum_charge_current(&tlv)
 }
 
 /// Read `RandomizationDelayWindow` attribute from cluster `Energy EVSE`.
-pub async fn read_randomization_delay_window(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u32> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ENERGY_EVSE, crate::clusters::defs::CLUSTER_ENERGY_EVSE_ATTR_ID_RANDOMIZATIONDELAYWINDOW).await?;
+pub async fn read_randomization_delay_window(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u32> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_ENERGY_EVSE,
+            crate::clusters::defs::CLUSTER_ENERGY_EVSE_ATTR_ID_RANDOMIZATIONDELAYWINDOW,
+        )
+        .await?;
     decode_randomization_delay_window(&tlv)
 }
 
 /// Read `NextChargeStartTime` attribute from cluster `Energy EVSE`.
-pub async fn read_next_charge_start_time(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u64>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ENERGY_EVSE, crate::clusters::defs::CLUSTER_ENERGY_EVSE_ATTR_ID_NEXTCHARGESTARTTIME).await?;
+pub async fn read_next_charge_start_time(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u64>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_ENERGY_EVSE,
+            crate::clusters::defs::CLUSTER_ENERGY_EVSE_ATTR_ID_NEXTCHARGESTARTTIME,
+        )
+        .await?;
     decode_next_charge_start_time(&tlv)
 }
 
 /// Read `NextChargeTargetTime` attribute from cluster `Energy EVSE`.
-pub async fn read_next_charge_target_time(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u64>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ENERGY_EVSE, crate::clusters::defs::CLUSTER_ENERGY_EVSE_ATTR_ID_NEXTCHARGETARGETTIME).await?;
+pub async fn read_next_charge_target_time(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u64>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_ENERGY_EVSE,
+            crate::clusters::defs::CLUSTER_ENERGY_EVSE_ATTR_ID_NEXTCHARGETARGETTIME,
+        )
+        .await?;
     decode_next_charge_target_time(&tlv)
 }
 
 /// Read `NextChargeRequiredEnergy` attribute from cluster `Energy EVSE`.
-pub async fn read_next_charge_required_energy(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u64>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ENERGY_EVSE, crate::clusters::defs::CLUSTER_ENERGY_EVSE_ATTR_ID_NEXTCHARGEREQUIREDENERGY).await?;
+pub async fn read_next_charge_required_energy(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u64>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_ENERGY_EVSE,
+            crate::clusters::defs::CLUSTER_ENERGY_EVSE_ATTR_ID_NEXTCHARGEREQUIREDENERGY,
+        )
+        .await?;
     decode_next_charge_required_energy(&tlv)
 }
 
 /// Read `NextChargeTargetSoC` attribute from cluster `Energy EVSE`.
-pub async fn read_next_charge_target_so_c(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u8>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ENERGY_EVSE, crate::clusters::defs::CLUSTER_ENERGY_EVSE_ATTR_ID_NEXTCHARGETARGETSOC).await?;
+pub async fn read_next_charge_target_so_c(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u8>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_ENERGY_EVSE,
+            crate::clusters::defs::CLUSTER_ENERGY_EVSE_ATTR_ID_NEXTCHARGETARGETSOC,
+        )
+        .await?;
     decode_next_charge_target_so_c(&tlv)
 }
 
 /// Read `ApproximateEVEfficiency` attribute from cluster `Energy EVSE`.
-pub async fn read_approximate_ev_efficiency(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u16>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ENERGY_EVSE, crate::clusters::defs::CLUSTER_ENERGY_EVSE_ATTR_ID_APPROXIMATEEVEFFICIENCY).await?;
+pub async fn read_approximate_ev_efficiency(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u16>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_ENERGY_EVSE,
+            crate::clusters::defs::CLUSTER_ENERGY_EVSE_ATTR_ID_APPROXIMATEEVEFFICIENCY,
+        )
+        .await?;
     decode_approximate_ev_efficiency(&tlv)
 }
 
 /// Read `StateOfCharge` attribute from cluster `Energy EVSE`.
-pub async fn read_state_of_charge(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u8>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ENERGY_EVSE, crate::clusters::defs::CLUSTER_ENERGY_EVSE_ATTR_ID_STATEOFCHARGE).await?;
+pub async fn read_state_of_charge(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u8>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_ENERGY_EVSE,
+            crate::clusters::defs::CLUSTER_ENERGY_EVSE_ATTR_ID_STATEOFCHARGE,
+        )
+        .await?;
     decode_state_of_charge(&tlv)
 }
 
 /// Read `BatteryCapacity` attribute from cluster `Energy EVSE`.
-pub async fn read_battery_capacity(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u64>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ENERGY_EVSE, crate::clusters::defs::CLUSTER_ENERGY_EVSE_ATTR_ID_BATTERYCAPACITY).await?;
+pub async fn read_battery_capacity(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u64>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_ENERGY_EVSE,
+            crate::clusters::defs::CLUSTER_ENERGY_EVSE_ATTR_ID_BATTERYCAPACITY,
+        )
+        .await?;
     decode_battery_capacity(&tlv)
 }
 
 /// Read `VehicleID` attribute from cluster `Energy EVSE`.
-pub async fn read_vehicle_id(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<String>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ENERGY_EVSE, crate::clusters::defs::CLUSTER_ENERGY_EVSE_ATTR_ID_VEHICLEID).await?;
+pub async fn read_vehicle_id(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<String>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_ENERGY_EVSE,
+            crate::clusters::defs::CLUSTER_ENERGY_EVSE_ATTR_ID_VEHICLEID,
+        )
+        .await?;
     decode_vehicle_id(&tlv)
 }
 
 /// Read `SessionID` attribute from cluster `Energy EVSE`.
-pub async fn read_session_id(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u32>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ENERGY_EVSE, crate::clusters::defs::CLUSTER_ENERGY_EVSE_ATTR_ID_SESSIONID).await?;
+pub async fn read_session_id(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u32>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_ENERGY_EVSE,
+            crate::clusters::defs::CLUSTER_ENERGY_EVSE_ATTR_ID_SESSIONID,
+        )
+        .await?;
     decode_session_id(&tlv)
 }
 
 /// Read `SessionDuration` attribute from cluster `Energy EVSE`.
-pub async fn read_session_duration(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u32>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ENERGY_EVSE, crate::clusters::defs::CLUSTER_ENERGY_EVSE_ATTR_ID_SESSIONDURATION).await?;
+pub async fn read_session_duration(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u32>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_ENERGY_EVSE,
+            crate::clusters::defs::CLUSTER_ENERGY_EVSE_ATTR_ID_SESSIONDURATION,
+        )
+        .await?;
     decode_session_duration(&tlv)
 }
 
 /// Read `SessionEnergyCharged` attribute from cluster `Energy EVSE`.
-pub async fn read_session_energy_charged(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u64>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ENERGY_EVSE, crate::clusters::defs::CLUSTER_ENERGY_EVSE_ATTR_ID_SESSIONENERGYCHARGED).await?;
+pub async fn read_session_energy_charged(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u64>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_ENERGY_EVSE,
+            crate::clusters::defs::CLUSTER_ENERGY_EVSE_ATTR_ID_SESSIONENERGYCHARGED,
+        )
+        .await?;
     decode_session_energy_charged(&tlv)
 }
 
 /// Read `SessionEnergyDischarged` attribute from cluster `Energy EVSE`.
-pub async fn read_session_energy_discharged(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u64>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ENERGY_EVSE, crate::clusters::defs::CLUSTER_ENERGY_EVSE_ATTR_ID_SESSIONENERGYDISCHARGED).await?;
+pub async fn read_session_energy_discharged(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u64>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_ENERGY_EVSE,
+            crate::clusters::defs::CLUSTER_ENERGY_EVSE_ATTR_ID_SESSIONENERGYDISCHARGED,
+        )
+        .await?;
     decode_session_energy_discharged(&tlv)
 }
 
@@ -1055,9 +1382,12 @@ pub struct RFIDEvent {
 /// Decode EVConnected event (0x00, priority: info)
 pub fn decode_ev_connected_event(inp: &tlv::TlvItemValue) -> anyhow::Result<EVConnectedEvent> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(EVConnectedEvent {
-                                session_id: item.get_int(&[0]).map(|v| v as u32),
+            session_id: item.get_int(&[0]).map(|v| v as u32),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -1067,13 +1397,16 @@ pub fn decode_ev_connected_event(inp: &tlv::TlvItemValue) -> anyhow::Result<EVCo
 /// Decode EVNotDetected event (0x01, priority: info)
 pub fn decode_ev_not_detected_event(inp: &tlv::TlvItemValue) -> anyhow::Result<EVNotDetectedEvent> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(EVNotDetectedEvent {
-                                session_id: item.get_int(&[0]).map(|v| v as u32),
-                                state: item.get_int(&[1]).and_then(|v| State::from_u8(v as u8)),
-                                session_duration: item.get_int(&[2]).map(|v| v as u32),
-                                session_energy_charged: item.get_int(&[3]),
-                                session_energy_discharged: item.get_int(&[4]),
+            session_id: item.get_int(&[0]).map(|v| v as u32),
+            state: item.get_int(&[1]).and_then(|v| State::from_u8(v as u8)),
+            session_duration: item.get_int(&[2]).map(|v| v as u32),
+            session_energy_charged: item.get_int(&[3]),
+            session_energy_discharged: item.get_int(&[4]),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -1081,14 +1414,19 @@ pub fn decode_ev_not_detected_event(inp: &tlv::TlvItemValue) -> anyhow::Result<E
 }
 
 /// Decode EnergyTransferStarted event (0x02, priority: info)
-pub fn decode_energy_transfer_started_event(inp: &tlv::TlvItemValue) -> anyhow::Result<EnergyTransferStartedEvent> {
+pub fn decode_energy_transfer_started_event(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<EnergyTransferStartedEvent> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(EnergyTransferStartedEvent {
-                                session_id: item.get_int(&[0]).map(|v| v as u32),
-                                state: item.get_int(&[1]).and_then(|v| State::from_u8(v as u8)),
-                                maximum_current: item.get_int(&[2]).map(|v| v as u8),
-                                maximum_discharge_current: item.get_int(&[3]).map(|v| v as u8),
+            session_id: item.get_int(&[0]).map(|v| v as u32),
+            state: item.get_int(&[1]).and_then(|v| State::from_u8(v as u8)),
+            maximum_current: item.get_int(&[2]).map(|v| v as u8),
+            maximum_discharge_current: item.get_int(&[3]).map(|v| v as u8),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -1096,15 +1434,22 @@ pub fn decode_energy_transfer_started_event(inp: &tlv::TlvItemValue) -> anyhow::
 }
 
 /// Decode EnergyTransferStopped event (0x03, priority: info)
-pub fn decode_energy_transfer_stopped_event(inp: &tlv::TlvItemValue) -> anyhow::Result<EnergyTransferStoppedEvent> {
+pub fn decode_energy_transfer_stopped_event(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<EnergyTransferStoppedEvent> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(EnergyTransferStoppedEvent {
-                                session_id: item.get_int(&[0]).map(|v| v as u32),
-                                state: item.get_int(&[1]).and_then(|v| State::from_u8(v as u8)),
-                                reason: item.get_int(&[2]).and_then(|v| EnergyTransferStoppedReason::from_u8(v as u8)),
-                                energy_transferred: item.get_int(&[4]),
-                                energy_discharged: item.get_int(&[5]),
+            session_id: item.get_int(&[0]).map(|v| v as u32),
+            state: item.get_int(&[1]).and_then(|v| State::from_u8(v as u8)),
+            reason: item
+                .get_int(&[2])
+                .and_then(|v| EnergyTransferStoppedReason::from_u8(v as u8)),
+            energy_transferred: item.get_int(&[4]),
+            energy_discharged: item.get_int(&[5]),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -1114,12 +1459,19 @@ pub fn decode_energy_transfer_stopped_event(inp: &tlv::TlvItemValue) -> anyhow::
 /// Decode Fault event (0x04, priority: critical)
 pub fn decode_fault_event(inp: &tlv::TlvItemValue) -> anyhow::Result<FaultEvent> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(FaultEvent {
-                                session_id: item.get_int(&[0]).map(|v| v as u32),
-                                state: item.get_int(&[1]).and_then(|v| State::from_u8(v as u8)),
-                                fault_state_previous_state: item.get_int(&[2]).and_then(|v| FaultState::from_u8(v as u8)),
-                                fault_state_current_state: item.get_int(&[4]).and_then(|v| FaultState::from_u8(v as u8)),
+            session_id: item.get_int(&[0]).map(|v| v as u32),
+            state: item.get_int(&[1]).and_then(|v| State::from_u8(v as u8)),
+            fault_state_previous_state: item
+                .get_int(&[2])
+                .and_then(|v| FaultState::from_u8(v as u8)),
+            fault_state_current_state: item
+                .get_int(&[4])
+                .and_then(|v| FaultState::from_u8(v as u8)),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -1129,61 +1481,58 @@ pub fn decode_fault_event(inp: &tlv::TlvItemValue) -> anyhow::Result<FaultEvent>
 /// Decode RFID event (0x05, priority: info)
 pub fn decode_rfid_event(inp: &tlv::TlvItemValue) -> anyhow::Result<RFIDEvent> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(RFIDEvent {
-                                uid: item.get_octet_string_owned(&[0]),
+            uid: item.get_octet_string_owned(&[0]),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
     }
 }
 
-
 // Event JSON dispatcher
 
 /// Decode event value and return as JSON string
-pub fn decode_event_json(cluster_id: u32, event_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_event_json(
+    cluster_id: u32,
+    event_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     if ![0x0099].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x0099], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x0099], got {}\"}}",
+            cluster_id
+        );
     }
 
     match event_id {
-        0x00 => {
-            match decode_ev_connected_event(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x01 => {
-            match decode_ev_not_detected_event(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x02 => {
-            match decode_energy_transfer_started_event(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x03 => {
-            match decode_energy_transfer_stopped_event(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x04 => {
-            match decode_fault_event(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x05 => {
-            match decode_rfid_event(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x00 => match decode_ev_connected_event(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x01 => match decode_ev_not_detected_event(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x02 => match decode_energy_transfer_started_event(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x03 => match decode_energy_transfer_stopped_event(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x04 => match decode_fault_event(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x05 => match decode_rfid_event(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown event ID: {}\"}}", event_id),
     }
 }
@@ -1202,4 +1551,3 @@ pub fn get_event_list() -> Vec<(u32, &'static str)> {
         (0x05, "RFID"),
     ]
 }
-

@@ -7,6 +7,8 @@
 
 use std::time::Duration;
 
+#[cfg(test)]
+use self::tests::backend::{CentralEvent, Manager, Peripheral};
 use anyhow::{bail, Context, Result};
 use btleplug::api::{ScanFilter, WriteType};
 #[cfg(not(test))]
@@ -14,8 +16,6 @@ use btleplug::{
     api::{Central, CentralEvent, Manager as _, Peripheral as _},
     platform::{Manager, Peripheral},
 };
-#[cfg(test)]
-use self::tests::backend::{CentralEvent, Manager, Peripheral};
 use futures::StreamExt;
 use tokio::sync::mpsc;
 use uuid::Uuid;
@@ -47,22 +47,34 @@ pub struct CommissionableDevice {
     pub peripheral: Peripheral,
 }
 
-
-pub async fn find_by_discriminator(discriminator: u16, short_match: bool, scan_timeout: Duration) -> Result<BlePeripheral> {
+pub async fn find_by_discriminator(
+    discriminator: u16,
+    short_match: bool,
+    scan_timeout: Duration,
+) -> Result<BlePeripheral> {
     let manager = Manager::new().await.context("BLE manager")?;
     let adapters = manager.adapters().await.context("listing BLE adapters")?;
-    let central = adapters.into_iter().next().context("no BLE adapter found")?;
+    let central = adapters
+        .into_iter()
+        .next()
+        .context("no BLE adapter found")?;
 
     let mut events = central.events().await.context("BLE event stream")?;
     // Matter UUID can be present only in service data, which BlueZ's UUID filter can omit.
-    central.start_scan(ScanFilter::default()).await.context("start BLE scan")?;
+    central
+        .start_scan(ScanFilter::default())
+        .await
+        .context("start BLE scan")?;
     let deadline = tokio::time::Instant::now() + scan_timeout;
 
     let found: Result<Peripheral> = async {
         loop {
             let remaining = deadline.saturating_duration_since(tokio::time::Instant::now());
             if remaining.is_zero() {
-                bail!("BLE scan timeout: no device with discriminator {} found", discriminator);
+                bail!(
+                    "BLE scan timeout: no device with discriminator {} found",
+                    discriminator
+                );
             }
             let event = tokio::time::timeout(remaining, events.next())
                 .await
@@ -76,7 +88,8 @@ pub async fn find_by_discriminator(discriminator: u16, short_match: bool, scan_t
                         Err(error) => {
                             log::debug!(
                                 "Skipping BLE candidate {}: peripheral lookup failed: {:?}",
-                                id, error,
+                                id,
+                                error,
                             );
                             continue;
                         }
@@ -87,7 +100,8 @@ pub async fn find_by_discriminator(discriminator: u16, short_match: bool, scan_t
                         Err(error) => {
                             log::debug!(
                                 "Skipping BLE candidate {}: properties unavailable: {:?}",
-                                id, error,
+                                id,
+                                error,
                             );
                             continue;
                         }
@@ -115,7 +129,8 @@ pub async fn find_by_discriminator(discriminator: u16, short_match: bool, scan_t
                     Err(error) => {
                         log::debug!(
                             "Skipping BLE candidate {}: peripheral lookup failed: {:?}",
-                            id, error,
+                            id,
+                            error,
                         );
                     }
                 }
@@ -136,7 +151,13 @@ fn matches_discriminator(svc_data: &[u8], discriminator: u16, short_match: bool)
         return false;
     }
     let (disc, vid, pid, cm_flag) = parse_service_data(svc_data);
-    log::debug!("BLE found device: disc={} vid={} pid={} cm={}", disc, vid, pid, cm_flag);
+    log::debug!(
+        "BLE found device: disc={} vid={} pid={} cm={}",
+        disc,
+        vid,
+        pid,
+        cm_flag
+    );
     if short_match {
         disc >> 8 == discriminator >> 8
     } else {
@@ -147,11 +168,20 @@ fn matches_discriminator(svc_data: &[u8], discriminator: u16, short_match: bool)
 pub async fn scan_commissionable(scan_timeout: Duration) -> Result<Vec<CommissionableDevice>> {
     let manager = Manager::new().await.context("BLE manager")?;
     let adapters = manager.adapters().await.context("listing BLE adapters")?;
-    let central = adapters.into_iter().next().context("no BLE adapter found")?;
+    let central = adapters
+        .into_iter()
+        .next()
+        .context("no BLE adapter found")?;
 
-    log::debug!("Starting BLE scan for commissionable devices ({}s timeout)...", scan_timeout.as_secs());
+    log::debug!(
+        "Starting BLE scan for commissionable devices ({}s timeout)...",
+        scan_timeout.as_secs()
+    );
     // Filter Matter service data below; the UUID need not be in the advertised service list.
-    central.start_scan(ScanFilter::default()).await.context("start BLE scan")?;
+    central
+        .start_scan(ScanFilter::default())
+        .await
+        .context("start BLE scan")?;
     log::debug!("Scanning for BLE devices...");
     tokio::time::sleep(scan_timeout).await;
     log::debug!("BLE scan complete, processing results...");
@@ -168,7 +198,8 @@ pub async fn scan_commissionable(scan_timeout: Duration) -> Result<Vec<Commissio
             Err(error) => {
                 log::debug!(
                     "Skipping BLE candidate {}: properties unavailable: {:?}",
-                    peripheral.id(), error,
+                    peripheral.id(),
+                    error,
                 );
                 continue;
             }
@@ -192,7 +223,6 @@ pub async fn scan_commissionable(scan_timeout: Duration) -> Result<Vec<Commissio
     }
     Ok(found)
 }
-
 
 /// Parse a Matter BLE advertisement service-data payload.
 /// Returns `(discriminator, vendor_id, product_id, cm_flag)`.
@@ -218,7 +248,10 @@ fn parse_service_data(data: &[u8]) -> (u16, u16, u16, bool) {
 pub async fn connect_peripheral(peripheral: Peripheral) -> Result<BlePeripheral> {
     peripheral.connect().await.context("BLE connect")?;
     log::debug!("BLE: connected, discovering services...");
-    peripheral.discover_services().await.context("BLE discover_services")?;
+    peripheral
+        .discover_services()
+        .await
+        .context("BLE discover_services")?;
 
     let chars = peripheral.characteristics();
     let c1 = chars
@@ -231,9 +264,16 @@ pub async fn connect_peripheral(peripheral: Peripheral) -> Result<BlePeripheral>
         .find(|c| c.uuid == C2_UUID)
         .cloned()
         .context("BLE: C2 characteristic not found")?;
-    log::debug!("BLE: C1 props={:?} C2 props={:?}", c1.properties, c2.properties);
+    log::debug!(
+        "BLE: C1 props={:?} C2 props={:?}",
+        c1.properties,
+        c2.properties
+    );
 
-    let mut notifs = peripheral.notifications().await.context("C2 notifications")?;
+    let mut notifs = peripheral
+        .notifications()
+        .await
+        .context("C2 notifications")?;
 
     // Wrap in mpsc channels so BtpConnection is not tied to btleplug types.
     let (write_tx, mut write_rx) = mpsc::channel::<Vec<u8>>(64);
@@ -246,7 +286,10 @@ pub async fn connect_peripheral(peripheral: Peripheral) -> Result<BlePeripheral>
         let mut first = true;
         while let Some(data) = write_rx.recv().await {
             log::debug!("BLE C1 write ({} bytes): {}", data.len(), hex_dump(&data));
-            if let Err(e) = periph_write.write(&c1_clone, &data, WriteType::WithResponse).await {
+            if let Err(e) = periph_write
+                .write(&c1_clone, &data, WriteType::WithResponse)
+                .await
+            {
                 log::warn!("BLE C1 write error: {:?}", e);
                 break;
             }
@@ -271,10 +314,9 @@ pub async fn connect_peripheral(peripheral: Peripheral) -> Result<BlePeripheral>
                 notif.value.len(),
                 hex_dump(&notif.value),
             );
-            if notif.uuid == C2_UUID
-                && read_tx.send(notif.value).await.is_err() {
-                    break;
-                }
+            if notif.uuid == C2_UUID && read_tx.send(notif.value).await.is_err() {
+                break;
+            }
         }
         log::debug!("BLE C2 notification stream ended");
     });

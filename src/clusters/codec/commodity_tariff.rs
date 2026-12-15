@@ -9,7 +9,6 @@ use crate::tlv;
 use anyhow;
 use serde_json;
 
-
 // Enum definitions
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -304,9 +303,11 @@ pub struct TariffPrice {
 pub fn encode_get_tariff_component(tariff_component_id: u32) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt32(tariff_component_id)).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::UInt32(tariff_component_id),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
@@ -315,9 +316,11 @@ pub fn encode_get_tariff_component(tariff_component_id: u32) -> anyhow::Result<V
 pub fn encode_get_day_entry(day_entry_id: u32) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt32(day_entry_id)).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::UInt32(day_entry_id),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
@@ -328,18 +331,21 @@ pub fn encode_get_day_entry(day_entry_id: u32) -> anyhow::Result<Vec<u8>> {
 pub fn decode_tariff_info(inp: &tlv::TlvItemValue) -> anyhow::Result<Option<TariffInformation>> {
     if let tlv::TlvItemValue::List(_fields) = inp {
         // Struct with fields
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(Some(TariffInformation {
-                tariff_label: item.get_string_owned(&[0]),
-                provider_name: item.get_string_owned(&[1]),
-                block_mode: item.get_int(&[3]).and_then(|v| BlockMode::from_u8(v as u8)),
+            tariff_label: item.get_string_owned(&[0]),
+            provider_name: item.get_string_owned(&[1]),
+            block_mode: item.get_int(&[3]).and_then(|v| BlockMode::from_u8(v as u8)),
         }))
     //} else if let tlv::TlvItemValue::Null = inp {
     //    // Null value for nullable struct
     //    Ok(None)
     } else {
-    Ok(None)
-    //    Err(anyhow::anyhow!("Expected struct fields or null"))
+        Ok(None)
+        //    Err(anyhow::anyhow!("Expected struct fields or null"))
     }
 }
 
@@ -371,7 +377,9 @@ pub fn decode_day_entries(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<DayEntr
                 start_time: item.get_int(&[1]).map(|v| v as u16),
                 duration: item.get_int(&[2]).map(|v| v as u16),
                 randomization_offset: item.get_int(&[3]).map(|v| v as i16),
-                randomization_type: item.get_int(&[4]).and_then(|v| DayEntryRandomizationType::from_u8(v as u8)),
+                randomization_type: item
+                    .get_int(&[4])
+                    .and_then(|v| DayEntryRandomizationType::from_u8(v as u8)),
             });
         }
     }
@@ -388,7 +396,16 @@ pub fn decode_day_patterns(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<DayPat
                 days_of_week: item.get_int(&[1]).map(|v| v as u8),
                 day_entry_i_ds: {
                     if let Some(tlv::TlvItemValue::List(l)) = item.get(&[2]) {
-                        let items: Vec<u32> = l.iter().filter_map(|e| { if let tlv::TlvItemValue::Int(v) = &e.value { Some(*v as u32) } else { None } }).collect();
+                        let items: Vec<u32> = l
+                            .iter()
+                            .filter_map(|e| {
+                                if let tlv::TlvItemValue::Int(v) = &e.value {
+                                    Some(*v as u32)
+                                } else {
+                                    None
+                                }
+                            })
+                            .collect();
                         Some(items)
                     } else {
                         None
@@ -409,7 +426,16 @@ pub fn decode_calendar_periods(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<Ca
                 start_date: item.get_int(&[0]),
                 day_pattern_i_ds: {
                     if let Some(tlv::TlvItemValue::List(l)) = item.get(&[1]) {
-                        let items: Vec<u32> = l.iter().filter_map(|e| { if let tlv::TlvItemValue::Int(v) = &e.value { Some(*v as u32) } else { None } }).collect();
+                        let items: Vec<u32> = l
+                            .iter()
+                            .filter_map(|e| {
+                                if let tlv::TlvItemValue::Int(v) = &e.value {
+                                    Some(*v as u32)
+                                } else {
+                                    None
+                                }
+                            })
+                            .collect();
                         Some(items)
                     } else {
                         None
@@ -431,7 +457,16 @@ pub fn decode_individual_days(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<Day
                 day_type: item.get_int(&[1]).and_then(|v| DayType::from_u8(v as u8)),
                 day_entry_i_ds: {
                     if let Some(tlv::TlvItemValue::List(l)) = item.get(&[2]) {
-                        let items: Vec<u32> = l.iter().filter_map(|e| { if let tlv::TlvItemValue::Int(v) = &e.value { Some(*v as u32) } else { None } }).collect();
+                        let items: Vec<u32> = l
+                            .iter()
+                            .filter_map(|e| {
+                                if let tlv::TlvItemValue::Int(v) = &e.value {
+                                    Some(*v as u32)
+                                } else {
+                                    None
+                                }
+                            })
+                            .collect();
                         Some(items)
                     } else {
                         None
@@ -447,25 +482,37 @@ pub fn decode_individual_days(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<Day
 pub fn decode_current_day(inp: &tlv::TlvItemValue) -> anyhow::Result<Option<Day>> {
     if let tlv::TlvItemValue::List(_fields) = inp {
         // Struct with fields
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(Some(Day {
-                date: item.get_int(&[0]),
-                day_type: item.get_int(&[1]).and_then(|v| DayType::from_u8(v as u8)),
-                day_entry_i_ds: {
-                    if let Some(tlv::TlvItemValue::List(l)) = item.get(&[2]) {
-                        let items: Vec<u32> = l.iter().filter_map(|e| { if let tlv::TlvItemValue::Int(v) = &e.value { Some(*v as u32) } else { None } }).collect();
-                        Some(items)
-                    } else {
-                        None
-                    }
-                },
+            date: item.get_int(&[0]),
+            day_type: item.get_int(&[1]).and_then(|v| DayType::from_u8(v as u8)),
+            day_entry_i_ds: {
+                if let Some(tlv::TlvItemValue::List(l)) = item.get(&[2]) {
+                    let items: Vec<u32> = l
+                        .iter()
+                        .filter_map(|e| {
+                            if let tlv::TlvItemValue::Int(v) = &e.value {
+                                Some(*v as u32)
+                            } else {
+                                None
+                            }
+                        })
+                        .collect();
+                    Some(items)
+                } else {
+                    None
+                }
+            },
         }))
     //} else if let tlv::TlvItemValue::Null = inp {
     //    // Null value for nullable struct
     //    Ok(None)
     } else {
-    Ok(None)
-    //    Err(anyhow::anyhow!("Expected struct fields or null"))
+        Ok(None)
+        //    Err(anyhow::anyhow!("Expected struct fields or null"))
     }
 }
 
@@ -473,25 +520,37 @@ pub fn decode_current_day(inp: &tlv::TlvItemValue) -> anyhow::Result<Option<Day>
 pub fn decode_next_day(inp: &tlv::TlvItemValue) -> anyhow::Result<Option<Day>> {
     if let tlv::TlvItemValue::List(_fields) = inp {
         // Struct with fields
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(Some(Day {
-                date: item.get_int(&[0]),
-                day_type: item.get_int(&[1]).and_then(|v| DayType::from_u8(v as u8)),
-                day_entry_i_ds: {
-                    if let Some(tlv::TlvItemValue::List(l)) = item.get(&[2]) {
-                        let items: Vec<u32> = l.iter().filter_map(|e| { if let tlv::TlvItemValue::Int(v) = &e.value { Some(*v as u32) } else { None } }).collect();
-                        Some(items)
-                    } else {
-                        None
-                    }
-                },
+            date: item.get_int(&[0]),
+            day_type: item.get_int(&[1]).and_then(|v| DayType::from_u8(v as u8)),
+            day_entry_i_ds: {
+                if let Some(tlv::TlvItemValue::List(l)) = item.get(&[2]) {
+                    let items: Vec<u32> = l
+                        .iter()
+                        .filter_map(|e| {
+                            if let tlv::TlvItemValue::Int(v) = &e.value {
+                                Some(*v as u32)
+                            } else {
+                                None
+                            }
+                        })
+                        .collect();
+                    Some(items)
+                } else {
+                    None
+                }
+            },
         }))
     //} else if let tlv::TlvItemValue::Null = inp {
     //    // Null value for nullable struct
     //    Ok(None)
     } else {
-    Ok(None)
-    //    Err(anyhow::anyhow!("Expected struct fields or null"))
+        Ok(None)
+        //    Err(anyhow::anyhow!("Expected struct fields or null"))
     }
 }
 
@@ -499,20 +558,25 @@ pub fn decode_next_day(inp: &tlv::TlvItemValue) -> anyhow::Result<Option<Day>> {
 pub fn decode_current_day_entry(inp: &tlv::TlvItemValue) -> anyhow::Result<Option<DayEntry>> {
     if let tlv::TlvItemValue::List(_fields) = inp {
         // Struct with fields
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(Some(DayEntry {
-                day_entry_id: item.get_int(&[0]).map(|v| v as u32),
-                start_time: item.get_int(&[1]).map(|v| v as u16),
-                duration: item.get_int(&[2]).map(|v| v as u16),
-                randomization_offset: item.get_int(&[3]).map(|v| v as i16),
-                randomization_type: item.get_int(&[4]).and_then(|v| DayEntryRandomizationType::from_u8(v as u8)),
+            day_entry_id: item.get_int(&[0]).map(|v| v as u32),
+            start_time: item.get_int(&[1]).map(|v| v as u16),
+            duration: item.get_int(&[2]).map(|v| v as u16),
+            randomization_offset: item.get_int(&[3]).map(|v| v as i16),
+            randomization_type: item
+                .get_int(&[4])
+                .and_then(|v| DayEntryRandomizationType::from_u8(v as u8)),
         }))
     //} else if let tlv::TlvItemValue::Null = inp {
     //    // Null value for nullable struct
     //    Ok(None)
     } else {
-    Ok(None)
-    //    Err(anyhow::anyhow!("Expected struct fields or null"))
+        Ok(None)
+        //    Err(anyhow::anyhow!("Expected struct fields or null"))
     }
 }
 
@@ -529,20 +593,25 @@ pub fn decode_current_day_entry_date(inp: &tlv::TlvItemValue) -> anyhow::Result<
 pub fn decode_next_day_entry(inp: &tlv::TlvItemValue) -> anyhow::Result<Option<DayEntry>> {
     if let tlv::TlvItemValue::List(_fields) = inp {
         // Struct with fields
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(Some(DayEntry {
-                day_entry_id: item.get_int(&[0]).map(|v| v as u32),
-                start_time: item.get_int(&[1]).map(|v| v as u16),
-                duration: item.get_int(&[2]).map(|v| v as u16),
-                randomization_offset: item.get_int(&[3]).map(|v| v as i16),
-                randomization_type: item.get_int(&[4]).and_then(|v| DayEntryRandomizationType::from_u8(v as u8)),
+            day_entry_id: item.get_int(&[0]).map(|v| v as u32),
+            start_time: item.get_int(&[1]).map(|v| v as u16),
+            duration: item.get_int(&[2]).map(|v| v as u16),
+            randomization_offset: item.get_int(&[3]).map(|v| v as i16),
+            randomization_type: item
+                .get_int(&[4])
+                .and_then(|v| DayEntryRandomizationType::from_u8(v as u8)),
         }))
     //} else if let tlv::TlvItemValue::Null = inp {
     //    // Null value for nullable struct
     //    Ok(None)
     } else {
-    Ok(None)
-    //    Err(anyhow::anyhow!("Expected struct fields or null"))
+        Ok(None)
+        //    Err(anyhow::anyhow!("Expected struct fields or null"))
     }
 }
 
@@ -565,11 +634,14 @@ pub fn decode_tariff_components(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<T
                 price: {
                     if let Some(nested_tlv) = item.get(&[1]) {
                         if let tlv::TlvItemValue::List(_) = nested_tlv {
-                            let nested_item = tlv::TlvItem { tag: 1, value: nested_tlv.clone() };
+                            let nested_item = tlv::TlvItem {
+                                tag: 1,
+                                value: nested_tlv.clone(),
+                            };
                             Some(TariffPrice {
-                price_type: nested_item.get_int(&[0]).map(|v| v as u8),
-                price: nested_item.get_int(&[1]).map(|v| v as u8),
-                price_level: nested_item.get_int(&[2]).map(|v| v as i16),
+                                price_type: nested_item.get_int(&[0]).map(|v| v as u8),
+                                price: nested_item.get_int(&[1]).map(|v| v as u8),
+                                price_level: nested_item.get_int(&[2]).map(|v| v as i16),
                             })
                         } else {
                             None
@@ -582,10 +654,15 @@ pub fn decode_tariff_components(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<T
                 auxiliary_load: {
                     if let Some(nested_tlv) = item.get(&[3]) {
                         if let tlv::TlvItemValue::List(_) = nested_tlv {
-                            let nested_item = tlv::TlvItem { tag: 3, value: nested_tlv.clone() };
+                            let nested_item = tlv::TlvItem {
+                                tag: 3,
+                                value: nested_tlv.clone(),
+                            };
                             Some(AuxiliaryLoadSwitchSettings {
-                number: nested_item.get_int(&[0]).map(|v| v as u8),
-                required_state: nested_item.get_int(&[1]).and_then(|v| AuxiliaryLoadSetting::from_u8(v as u8)),
+                                number: nested_item.get_int(&[0]).map(|v| v as u8),
+                                required_state: nested_item
+                                    .get_int(&[1])
+                                    .and_then(|v| AuxiliaryLoadSetting::from_u8(v as u8)),
                             })
                         } else {
                             None
@@ -597,10 +674,15 @@ pub fn decode_tariff_components(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<T
                 peak_period: {
                     if let Some(nested_tlv) = item.get(&[4]) {
                         if let tlv::TlvItemValue::List(_) = nested_tlv {
-                            let nested_item = tlv::TlvItem { tag: 4, value: nested_tlv.clone() };
+                            let nested_item = tlv::TlvItem {
+                                tag: 4,
+                                value: nested_tlv.clone(),
+                            };
                             Some(PeakPeriod {
-                severity: nested_item.get_int(&[0]).and_then(|v| PeakPeriodSeverity::from_u8(v as u8)),
-                peak_period: nested_item.get_int(&[1]).map(|v| v as u16),
+                                severity: nested_item
+                                    .get_int(&[0])
+                                    .and_then(|v| PeakPeriodSeverity::from_u8(v as u8)),
+                                peak_period: nested_item.get_int(&[1]).map(|v| v as u16),
                             })
                         } else {
                             None
@@ -627,7 +709,16 @@ pub fn decode_tariff_periods(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<Tari
                 label: item.get_string_owned(&[0]),
                 day_entry_i_ds: {
                     if let Some(tlv::TlvItemValue::List(l)) = item.get(&[1]) {
-                        let items: Vec<u32> = l.iter().filter_map(|e| { if let tlv::TlvItemValue::Int(v) = &e.value { Some(*v as u32) } else { None } }).collect();
+                        let items: Vec<u32> = l
+                            .iter()
+                            .filter_map(|e| {
+                                if let tlv::TlvItemValue::Int(v) = &e.value {
+                                    Some(*v as u32)
+                                } else {
+                                    None
+                                }
+                            })
+                            .collect();
                         Some(items)
                     } else {
                         None
@@ -635,7 +726,16 @@ pub fn decode_tariff_periods(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<Tari
                 },
                 tariff_component_i_ds: {
                     if let Some(tlv::TlvItemValue::List(l)) = item.get(&[2]) {
-                        let items: Vec<u32> = l.iter().filter_map(|e| { if let tlv::TlvItemValue::Int(v) = &e.value { Some(*v as u32) } else { None } }).collect();
+                        let items: Vec<u32> = l
+                            .iter()
+                            .filter_map(|e| {
+                                if let tlv::TlvItemValue::Int(v) = &e.value {
+                                    Some(*v as u32)
+                                } else {
+                                    None
+                                }
+                            })
+                            .collect();
                         Some(items)
                     } else {
                         None
@@ -648,7 +748,9 @@ pub fn decode_tariff_periods(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<Tari
 }
 
 /// Decode CurrentTariffComponents attribute (0x000F)
-pub fn decode_current_tariff_components(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<TariffComponent>> {
+pub fn decode_current_tariff_components(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<Vec<TariffComponent>> {
     let mut res = Vec::new();
     if let tlv::TlvItemValue::List(v) = inp {
         for item in v {
@@ -657,11 +759,14 @@ pub fn decode_current_tariff_components(inp: &tlv::TlvItemValue) -> anyhow::Resu
                 price: {
                     if let Some(nested_tlv) = item.get(&[1]) {
                         if let tlv::TlvItemValue::List(_) = nested_tlv {
-                            let nested_item = tlv::TlvItem { tag: 1, value: nested_tlv.clone() };
+                            let nested_item = tlv::TlvItem {
+                                tag: 1,
+                                value: nested_tlv.clone(),
+                            };
                             Some(TariffPrice {
-                price_type: nested_item.get_int(&[0]).map(|v| v as u8),
-                price: nested_item.get_int(&[1]).map(|v| v as u8),
-                price_level: nested_item.get_int(&[2]).map(|v| v as i16),
+                                price_type: nested_item.get_int(&[0]).map(|v| v as u8),
+                                price: nested_item.get_int(&[1]).map(|v| v as u8),
+                                price_level: nested_item.get_int(&[2]).map(|v| v as i16),
                             })
                         } else {
                             None
@@ -674,10 +779,15 @@ pub fn decode_current_tariff_components(inp: &tlv::TlvItemValue) -> anyhow::Resu
                 auxiliary_load: {
                     if let Some(nested_tlv) = item.get(&[3]) {
                         if let tlv::TlvItemValue::List(_) = nested_tlv {
-                            let nested_item = tlv::TlvItem { tag: 3, value: nested_tlv.clone() };
+                            let nested_item = tlv::TlvItem {
+                                tag: 3,
+                                value: nested_tlv.clone(),
+                            };
                             Some(AuxiliaryLoadSwitchSettings {
-                number: nested_item.get_int(&[0]).map(|v| v as u8),
-                required_state: nested_item.get_int(&[1]).and_then(|v| AuxiliaryLoadSetting::from_u8(v as u8)),
+                                number: nested_item.get_int(&[0]).map(|v| v as u8),
+                                required_state: nested_item
+                                    .get_int(&[1])
+                                    .and_then(|v| AuxiliaryLoadSetting::from_u8(v as u8)),
                             })
                         } else {
                             None
@@ -689,10 +799,15 @@ pub fn decode_current_tariff_components(inp: &tlv::TlvItemValue) -> anyhow::Resu
                 peak_period: {
                     if let Some(nested_tlv) = item.get(&[4]) {
                         if let tlv::TlvItemValue::List(_) = nested_tlv {
-                            let nested_item = tlv::TlvItem { tag: 4, value: nested_tlv.clone() };
+                            let nested_item = tlv::TlvItem {
+                                tag: 4,
+                                value: nested_tlv.clone(),
+                            };
                             Some(PeakPeriod {
-                severity: nested_item.get_int(&[0]).and_then(|v| PeakPeriodSeverity::from_u8(v as u8)),
-                peak_period: nested_item.get_int(&[1]).map(|v| v as u16),
+                                severity: nested_item
+                                    .get_int(&[0])
+                                    .and_then(|v| PeakPeriodSeverity::from_u8(v as u8)),
+                                peak_period: nested_item.get_int(&[1]).map(|v| v as u16),
                             })
                         } else {
                             None
@@ -711,7 +826,9 @@ pub fn decode_current_tariff_components(inp: &tlv::TlvItemValue) -> anyhow::Resu
 }
 
 /// Decode NextTariffComponents attribute (0x0010)
-pub fn decode_next_tariff_components(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<TariffComponent>> {
+pub fn decode_next_tariff_components(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<Vec<TariffComponent>> {
     let mut res = Vec::new();
     if let tlv::TlvItemValue::List(v) = inp {
         for item in v {
@@ -720,11 +837,14 @@ pub fn decode_next_tariff_components(inp: &tlv::TlvItemValue) -> anyhow::Result<
                 price: {
                     if let Some(nested_tlv) = item.get(&[1]) {
                         if let tlv::TlvItemValue::List(_) = nested_tlv {
-                            let nested_item = tlv::TlvItem { tag: 1, value: nested_tlv.clone() };
+                            let nested_item = tlv::TlvItem {
+                                tag: 1,
+                                value: nested_tlv.clone(),
+                            };
                             Some(TariffPrice {
-                price_type: nested_item.get_int(&[0]).map(|v| v as u8),
-                price: nested_item.get_int(&[1]).map(|v| v as u8),
-                price_level: nested_item.get_int(&[2]).map(|v| v as i16),
+                                price_type: nested_item.get_int(&[0]).map(|v| v as u8),
+                                price: nested_item.get_int(&[1]).map(|v| v as u8),
+                                price_level: nested_item.get_int(&[2]).map(|v| v as i16),
                             })
                         } else {
                             None
@@ -737,10 +857,15 @@ pub fn decode_next_tariff_components(inp: &tlv::TlvItemValue) -> anyhow::Result<
                 auxiliary_load: {
                     if let Some(nested_tlv) = item.get(&[3]) {
                         if let tlv::TlvItemValue::List(_) = nested_tlv {
-                            let nested_item = tlv::TlvItem { tag: 3, value: nested_tlv.clone() };
+                            let nested_item = tlv::TlvItem {
+                                tag: 3,
+                                value: nested_tlv.clone(),
+                            };
                             Some(AuxiliaryLoadSwitchSettings {
-                number: nested_item.get_int(&[0]).map(|v| v as u8),
-                required_state: nested_item.get_int(&[1]).and_then(|v| AuxiliaryLoadSetting::from_u8(v as u8)),
+                                number: nested_item.get_int(&[0]).map(|v| v as u8),
+                                required_state: nested_item
+                                    .get_int(&[1])
+                                    .and_then(|v| AuxiliaryLoadSetting::from_u8(v as u8)),
                             })
                         } else {
                             None
@@ -752,10 +877,15 @@ pub fn decode_next_tariff_components(inp: &tlv::TlvItemValue) -> anyhow::Result<
                 peak_period: {
                     if let Some(nested_tlv) = item.get(&[4]) {
                         if let tlv::TlvItemValue::List(_) = nested_tlv {
-                            let nested_item = tlv::TlvItem { tag: 4, value: nested_tlv.clone() };
+                            let nested_item = tlv::TlvItem {
+                                tag: 4,
+                                value: nested_tlv.clone(),
+                            };
                             Some(PeakPeriod {
-                severity: nested_item.get_int(&[0]).and_then(|v| PeakPeriodSeverity::from_u8(v as u8)),
-                peak_period: nested_item.get_int(&[1]).map(|v| v as u16),
+                                severity: nested_item
+                                    .get_int(&[0])
+                                    .and_then(|v| PeakPeriodSeverity::from_u8(v as u8)),
+                                peak_period: nested_item.get_int(&[1]).map(|v| v as u16),
                             })
                         } else {
                             None
@@ -783,14 +913,15 @@ pub fn decode_default_randomization_offset(inp: &tlv::TlvItemValue) -> anyhow::R
 }
 
 /// Decode DefaultRandomizationType attribute (0x0012)
-pub fn decode_default_randomization_type(inp: &tlv::TlvItemValue) -> anyhow::Result<Option<DayEntryRandomizationType>> {
+pub fn decode_default_randomization_type(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<Option<DayEntryRandomizationType>> {
     if let tlv::TlvItemValue::Int(v) = inp {
         Ok(DayEntryRandomizationType::from_u8(*v as u8))
     } else {
         Ok(None)
     }
 }
-
 
 // JSON dispatcher function
 
@@ -803,127 +934,96 @@ pub fn decode_default_randomization_type(inp: &tlv::TlvItemValue) -> anyhow::Res
 ///
 /// # Returns
 /// JSON string representation of the decoded value or error
-pub fn decode_attribute_json(cluster_id: u32, attribute_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_attribute_json(
+    cluster_id: u32,
+    attribute_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     // Verify this is the correct cluster
     if ![0x0700].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x0700], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x0700], got {}\"}}",
+            cluster_id
+        );
     }
 
     match attribute_id {
-        0x0000 => {
-            match decode_tariff_info(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0001 => {
-            match decode_tariff_unit(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0002 => {
-            match decode_start_date(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0003 => {
-            match decode_day_entries(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0004 => {
-            match decode_day_patterns(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0005 => {
-            match decode_calendar_periods(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0006 => {
-            match decode_individual_days(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0007 => {
-            match decode_current_day(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0008 => {
-            match decode_next_day(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0009 => {
-            match decode_current_day_entry(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x000A => {
-            match decode_current_day_entry_date(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x000B => {
-            match decode_next_day_entry(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x000C => {
-            match decode_next_day_entry_date(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x000D => {
-            match decode_tariff_components(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x000E => {
-            match decode_tariff_periods(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x000F => {
-            match decode_current_tariff_components(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0010 => {
-            match decode_next_tariff_components(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0011 => {
-            match decode_default_randomization_offset(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0012 => {
-            match decode_default_randomization_type(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x0000 => match decode_tariff_info(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0001 => match decode_tariff_unit(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0002 => match decode_start_date(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0003 => match decode_day_entries(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0004 => match decode_day_patterns(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0005 => match decode_calendar_periods(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0006 => match decode_individual_days(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0007 => match decode_current_day(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0008 => match decode_next_day(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0009 => match decode_current_day_entry(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x000A => match decode_current_day_entry_date(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x000B => match decode_next_day_entry(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x000C => match decode_next_day_entry_date(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x000D => match decode_tariff_components(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x000E => match decode_tariff_periods(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x000F => match decode_current_tariff_components(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0010 => match decode_next_tariff_components(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0011 => match decode_default_randomization_offset(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0012 => match decode_default_randomization_type(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown attribute ID: {}\"}}", attribute_id),
     }
 }
@@ -959,10 +1059,7 @@ pub fn get_attribute_list() -> Vec<(u32, &'static str)> {
 // Command listing
 
 pub fn get_command_list() -> Vec<(u32, &'static str)> {
-    vec![
-        (0x00, "GetTariffComponent"),
-        (0x01, "GetDayEntry"),
-    ]
+    vec![(0x00, "GetTariffComponent"), (0x01, "GetDayEntry")]
 }
 
 pub fn get_command_name(cmd_id: u32) -> Option<&'static str> {
@@ -975,12 +1072,20 @@ pub fn get_command_name(cmd_id: u32) -> Option<&'static str> {
 
 pub fn get_command_schema(cmd_id: u32) -> Option<Vec<crate::clusters::codec::CommandField>> {
     match cmd_id {
-        0x00 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "tariff_component_id", kind: crate::clusters::codec::FieldKind::U32, optional: false, nullable: false },
-        ]),
-        0x01 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "day_entry_id", kind: crate::clusters::codec::FieldKind::U32, optional: false, nullable: false },
-        ]),
+        0x00 => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "tariff_component_id",
+            kind: crate::clusters::codec::FieldKind::U32,
+            optional: false,
+            nullable: false,
+        }]),
+        0x01 => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "day_entry_id",
+            kind: crate::clusters::codec::FieldKind::U32,
+            optional: false,
+            nullable: false,
+        }]),
         _ => None,
     }
 }
@@ -988,12 +1093,13 @@ pub fn get_command_schema(cmd_id: u32) -> Option<Vec<crate::clusters::codec::Com
 pub fn encode_command_json(cmd_id: u32, args: &serde_json::Value) -> anyhow::Result<Vec<u8>> {
     match cmd_id {
         0x00 => {
-        let tariff_component_id = crate::clusters::codec::json_util::get_u32(args, "tariff_component_id")?;
-        encode_get_tariff_component(tariff_component_id)
+            let tariff_component_id =
+                crate::clusters::codec::json_util::get_u32(args, "tariff_component_id")?;
+            encode_get_tariff_component(tariff_component_id)
         }
         0x01 => {
-        let day_entry_id = crate::clusters::codec::json_util::get_u32(args, "day_entry_id")?;
-        encode_get_day_entry(day_entry_id)
+            let day_entry_id = crate::clusters::codec::json_util::get_u32(args, "day_entry_id")?;
+            encode_get_day_entry(day_entry_id)
         }
         _ => Err(anyhow::anyhow!("unknown command ID: 0x{:02X}", cmd_id)),
     }
@@ -1014,83 +1120,117 @@ pub struct GetDayEntryResponse {
 // Command response decoders
 
 /// Decode GetTariffComponentResponse command response (00)
-pub fn decode_get_tariff_component_response(inp: &tlv::TlvItemValue) -> anyhow::Result<GetTariffComponentResponse> {
+pub fn decode_get_tariff_component_response(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<GetTariffComponentResponse> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(GetTariffComponentResponse {
-                label: item.get_string_owned(&[0]),
-                day_entry_i_ds: {
-                    if let Some(tlv::TlvItemValue::List(l)) = item.get(&[1]) {
-                        let items: Vec<u32> = l.iter().filter_map(|e| { if let tlv::TlvItemValue::Int(v) = &e.value { Some(*v as u32) } else { None } }).collect();
-                        Some(items)
+            label: item.get_string_owned(&[0]),
+            day_entry_i_ds: {
+                if let Some(tlv::TlvItemValue::List(l)) = item.get(&[1]) {
+                    let items: Vec<u32> = l
+                        .iter()
+                        .filter_map(|e| {
+                            if let tlv::TlvItemValue::Int(v) = &e.value {
+                                Some(*v as u32)
+                            } else {
+                                None
+                            }
+                        })
+                        .collect();
+                    Some(items)
+                } else {
+                    None
+                }
+            },
+            tariff_component: {
+                if let Some(nested_tlv) = item.get(&[2]) {
+                    if let tlv::TlvItemValue::List(_) = nested_tlv {
+                        let nested_item = tlv::TlvItem {
+                            tag: 2,
+                            value: nested_tlv.clone(),
+                        };
+                        Some(TariffComponent {
+                            tariff_component_id: nested_item.get_int(&[0]).map(|v| v as u32),
+                            price: {
+                                if let Some(nested_tlv) = nested_item.get(&[1]) {
+                                    if let tlv::TlvItemValue::List(_) = nested_tlv {
+                                        let nested_item = tlv::TlvItem {
+                                            tag: 1,
+                                            value: nested_tlv.clone(),
+                                        };
+                                        Some(TariffPrice {
+                                            price_type: nested_item.get_int(&[0]).map(|v| v as u8),
+                                            price: nested_item.get_int(&[1]).map(|v| v as u8),
+                                            price_level: nested_item
+                                                .get_int(&[2])
+                                                .map(|v| v as i16),
+                                        })
+                                    } else {
+                                        None
+                                    }
+                                } else {
+                                    None
+                                }
+                            },
+                            friendly_credit: nested_item.get_bool(&[2]),
+                            auxiliary_load: {
+                                if let Some(nested_tlv) = nested_item.get(&[3]) {
+                                    if let tlv::TlvItemValue::List(_) = nested_tlv {
+                                        let nested_item = tlv::TlvItem {
+                                            tag: 3,
+                                            value: nested_tlv.clone(),
+                                        };
+                                        Some(AuxiliaryLoadSwitchSettings {
+                                            number: nested_item.get_int(&[0]).map(|v| v as u8),
+                                            required_state: nested_item.get_int(&[1]).and_then(
+                                                |v| AuxiliaryLoadSetting::from_u8(v as u8),
+                                            ),
+                                        })
+                                    } else {
+                                        None
+                                    }
+                                } else {
+                                    None
+                                }
+                            },
+                            peak_period: {
+                                if let Some(nested_tlv) = nested_item.get(&[4]) {
+                                    if let tlv::TlvItemValue::List(_) = nested_tlv {
+                                        let nested_item = tlv::TlvItem {
+                                            tag: 4,
+                                            value: nested_tlv.clone(),
+                                        };
+                                        Some(PeakPeriod {
+                                            severity: nested_item
+                                                .get_int(&[0])
+                                                .and_then(|v| PeakPeriodSeverity::from_u8(v as u8)),
+                                            peak_period: nested_item
+                                                .get_int(&[1])
+                                                .map(|v| v as u16),
+                                        })
+                                    } else {
+                                        None
+                                    }
+                                } else {
+                                    None
+                                }
+                            },
+                            threshold: nested_item.get_int(&[6]).map(|v| v as i64),
+                            label: nested_item.get_string_owned(&[7]),
+                            predicted: nested_item.get_bool(&[8]),
+                        })
                     } else {
                         None
                     }
-                },
-                tariff_component: {
-                    if let Some(nested_tlv) = item.get(&[2]) {
-                        if let tlv::TlvItemValue::List(_) = nested_tlv {
-                            let nested_item = tlv::TlvItem { tag: 2, value: nested_tlv.clone() };
-                            Some(TariffComponent {
-                tariff_component_id: nested_item.get_int(&[0]).map(|v| v as u32),
-                price: {
-                    if let Some(nested_tlv) = nested_item.get(&[1]) {
-                        if let tlv::TlvItemValue::List(_) = nested_tlv {
-                            let nested_item = tlv::TlvItem { tag: 1, value: nested_tlv.clone() };
-                            Some(TariffPrice {
-                price_type: nested_item.get_int(&[0]).map(|v| v as u8),
-                price: nested_item.get_int(&[1]).map(|v| v as u8),
-                price_level: nested_item.get_int(&[2]).map(|v| v as i16),
-                            })
-                        } else {
-                            None
-                        }
-                    } else {
-                        None
-                    }
-                },
-                friendly_credit: nested_item.get_bool(&[2]),
-                auxiliary_load: {
-                    if let Some(nested_tlv) = nested_item.get(&[3]) {
-                        if let tlv::TlvItemValue::List(_) = nested_tlv {
-                            let nested_item = tlv::TlvItem { tag: 3, value: nested_tlv.clone() };
-                            Some(AuxiliaryLoadSwitchSettings {
-                number: nested_item.get_int(&[0]).map(|v| v as u8),
-                required_state: nested_item.get_int(&[1]).and_then(|v| AuxiliaryLoadSetting::from_u8(v as u8)),
-                            })
-                        } else {
-                            None
-                        }
-                    } else {
-                        None
-                    }
-                },
-                peak_period: {
-                    if let Some(nested_tlv) = nested_item.get(&[4]) {
-                        if let tlv::TlvItemValue::List(_) = nested_tlv {
-                            let nested_item = tlv::TlvItem { tag: 4, value: nested_tlv.clone() };
-                            Some(PeakPeriod {
-                severity: nested_item.get_int(&[0]).and_then(|v| PeakPeriodSeverity::from_u8(v as u8)),
-                peak_period: nested_item.get_int(&[1]).map(|v| v as u16),
-                            })
-                        } else {
-                            None
-                        }
-                    } else {
-                        None
-                    }
-                },
-                threshold: nested_item.get_int(&[6]).map(|v| v as i64),
-                label: nested_item.get_string_owned(&[7]),
-                predicted: nested_item.get_bool(&[8]),
-                            })
-                        } else {
-                            None
-                        }
-                    } else {
-                        None
-                    }
-                },
+                } else {
+                    None
+                }
+            },
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -1098,28 +1238,38 @@ pub fn decode_get_tariff_component_response(inp: &tlv::TlvItemValue) -> anyhow::
 }
 
 /// Decode GetDayEntryResponse command response (01)
-pub fn decode_get_day_entry_response(inp: &tlv::TlvItemValue) -> anyhow::Result<GetDayEntryResponse> {
+pub fn decode_get_day_entry_response(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<GetDayEntryResponse> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(GetDayEntryResponse {
-                day_entry: {
-                    if let Some(nested_tlv) = item.get(&[0]) {
-                        if let tlv::TlvItemValue::List(_) = nested_tlv {
-                            let nested_item = tlv::TlvItem { tag: 0, value: nested_tlv.clone() };
-                            Some(DayEntry {
-                day_entry_id: nested_item.get_int(&[0]).map(|v| v as u32),
-                start_time: nested_item.get_int(&[1]).map(|v| v as u16),
-                duration: nested_item.get_int(&[2]).map(|v| v as u16),
-                randomization_offset: nested_item.get_int(&[3]).map(|v| v as i16),
-                randomization_type: nested_item.get_int(&[4]).and_then(|v| DayEntryRandomizationType::from_u8(v as u8)),
-                            })
-                        } else {
-                            None
-                        }
+            day_entry: {
+                if let Some(nested_tlv) = item.get(&[0]) {
+                    if let tlv::TlvItemValue::List(_) = nested_tlv {
+                        let nested_item = tlv::TlvItem {
+                            tag: 0,
+                            value: nested_tlv.clone(),
+                        };
+                        Some(DayEntry {
+                            day_entry_id: nested_item.get_int(&[0]).map(|v| v as u32),
+                            start_time: nested_item.get_int(&[1]).map(|v| v as u16),
+                            duration: nested_item.get_int(&[2]).map(|v| v as u16),
+                            randomization_offset: nested_item.get_int(&[3]).map(|v| v as i16),
+                            randomization_type: nested_item
+                                .get_int(&[4])
+                                .and_then(|v| DayEntryRandomizationType::from_u8(v as u8)),
+                        })
                     } else {
                         None
                     }
-                },
+                } else {
+                    None
+                }
+            },
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -1129,128 +1279,320 @@ pub fn decode_get_day_entry_response(inp: &tlv::TlvItemValue) -> anyhow::Result<
 // Typed facade (invokes + reads)
 
 /// Invoke `GetTariffComponent` command on cluster `Commodity Tariff`.
-pub async fn get_tariff_component(conn: &crate::controller::Connection, endpoint: u16, tariff_component_id: u32) -> anyhow::Result<GetTariffComponentResponse> {
-    let tlv = conn.invoke_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COMMODITY_TARIFF, crate::clusters::defs::CLUSTER_COMMODITY_TARIFF_CMD_ID_GETTARIFFCOMPONENT, &encode_get_tariff_component(tariff_component_id)?).await?;
+pub async fn get_tariff_component(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    tariff_component_id: u32,
+) -> anyhow::Result<GetTariffComponentResponse> {
+    let tlv = conn
+        .invoke_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COMMODITY_TARIFF,
+            crate::clusters::defs::CLUSTER_COMMODITY_TARIFF_CMD_ID_GETTARIFFCOMPONENT,
+            &encode_get_tariff_component(tariff_component_id)?,
+        )
+        .await?;
     decode_get_tariff_component_response(&tlv)
 }
 
 /// Invoke `GetDayEntry` command on cluster `Commodity Tariff`.
-pub async fn get_day_entry(conn: &crate::controller::Connection, endpoint: u16, day_entry_id: u32) -> anyhow::Result<GetDayEntryResponse> {
-    let tlv = conn.invoke_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COMMODITY_TARIFF, crate::clusters::defs::CLUSTER_COMMODITY_TARIFF_CMD_ID_GETDAYENTRY, &encode_get_day_entry(day_entry_id)?).await?;
+pub async fn get_day_entry(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    day_entry_id: u32,
+) -> anyhow::Result<GetDayEntryResponse> {
+    let tlv = conn
+        .invoke_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COMMODITY_TARIFF,
+            crate::clusters::defs::CLUSTER_COMMODITY_TARIFF_CMD_ID_GETDAYENTRY,
+            &encode_get_day_entry(day_entry_id)?,
+        )
+        .await?;
     decode_get_day_entry_response(&tlv)
 }
 
 /// Read `TariffInfo` attribute from cluster `Commodity Tariff`.
-pub async fn read_tariff_info(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<TariffInformation>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COMMODITY_TARIFF, crate::clusters::defs::CLUSTER_COMMODITY_TARIFF_ATTR_ID_TARIFFINFO).await?;
+pub async fn read_tariff_info(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<TariffInformation>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COMMODITY_TARIFF,
+            crate::clusters::defs::CLUSTER_COMMODITY_TARIFF_ATTR_ID_TARIFFINFO,
+        )
+        .await?;
     decode_tariff_info(&tlv)
 }
 
 /// Read `TariffUnit` attribute from cluster `Commodity Tariff`.
-pub async fn read_tariff_unit(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u8>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COMMODITY_TARIFF, crate::clusters::defs::CLUSTER_COMMODITY_TARIFF_ATTR_ID_TARIFFUNIT).await?;
+pub async fn read_tariff_unit(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u8>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COMMODITY_TARIFF,
+            crate::clusters::defs::CLUSTER_COMMODITY_TARIFF_ATTR_ID_TARIFFUNIT,
+        )
+        .await?;
     decode_tariff_unit(&tlv)
 }
 
 /// Read `StartDate` attribute from cluster `Commodity Tariff`.
-pub async fn read_start_date(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u64>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COMMODITY_TARIFF, crate::clusters::defs::CLUSTER_COMMODITY_TARIFF_ATTR_ID_STARTDATE).await?;
+pub async fn read_start_date(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u64>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COMMODITY_TARIFF,
+            crate::clusters::defs::CLUSTER_COMMODITY_TARIFF_ATTR_ID_STARTDATE,
+        )
+        .await?;
     decode_start_date(&tlv)
 }
 
 /// Read `DayEntries` attribute from cluster `Commodity Tariff`.
-pub async fn read_day_entries(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<DayEntry>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COMMODITY_TARIFF, crate::clusters::defs::CLUSTER_COMMODITY_TARIFF_ATTR_ID_DAYENTRIES).await?;
+pub async fn read_day_entries(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<DayEntry>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COMMODITY_TARIFF,
+            crate::clusters::defs::CLUSTER_COMMODITY_TARIFF_ATTR_ID_DAYENTRIES,
+        )
+        .await?;
     decode_day_entries(&tlv)
 }
 
 /// Read `DayPatterns` attribute from cluster `Commodity Tariff`.
-pub async fn read_day_patterns(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<DayPattern>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COMMODITY_TARIFF, crate::clusters::defs::CLUSTER_COMMODITY_TARIFF_ATTR_ID_DAYPATTERNS).await?;
+pub async fn read_day_patterns(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<DayPattern>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COMMODITY_TARIFF,
+            crate::clusters::defs::CLUSTER_COMMODITY_TARIFF_ATTR_ID_DAYPATTERNS,
+        )
+        .await?;
     decode_day_patterns(&tlv)
 }
 
 /// Read `CalendarPeriods` attribute from cluster `Commodity Tariff`.
-pub async fn read_calendar_periods(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<CalendarPeriod>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COMMODITY_TARIFF, crate::clusters::defs::CLUSTER_COMMODITY_TARIFF_ATTR_ID_CALENDARPERIODS).await?;
+pub async fn read_calendar_periods(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<CalendarPeriod>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COMMODITY_TARIFF,
+            crate::clusters::defs::CLUSTER_COMMODITY_TARIFF_ATTR_ID_CALENDARPERIODS,
+        )
+        .await?;
     decode_calendar_periods(&tlv)
 }
 
 /// Read `IndividualDays` attribute from cluster `Commodity Tariff`.
-pub async fn read_individual_days(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<Day>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COMMODITY_TARIFF, crate::clusters::defs::CLUSTER_COMMODITY_TARIFF_ATTR_ID_INDIVIDUALDAYS).await?;
+pub async fn read_individual_days(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<Day>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COMMODITY_TARIFF,
+            crate::clusters::defs::CLUSTER_COMMODITY_TARIFF_ATTR_ID_INDIVIDUALDAYS,
+        )
+        .await?;
     decode_individual_days(&tlv)
 }
 
 /// Read `CurrentDay` attribute from cluster `Commodity Tariff`.
-pub async fn read_current_day(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<Day>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COMMODITY_TARIFF, crate::clusters::defs::CLUSTER_COMMODITY_TARIFF_ATTR_ID_CURRENTDAY).await?;
+pub async fn read_current_day(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<Day>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COMMODITY_TARIFF,
+            crate::clusters::defs::CLUSTER_COMMODITY_TARIFF_ATTR_ID_CURRENTDAY,
+        )
+        .await?;
     decode_current_day(&tlv)
 }
 
 /// Read `NextDay` attribute from cluster `Commodity Tariff`.
-pub async fn read_next_day(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<Day>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COMMODITY_TARIFF, crate::clusters::defs::CLUSTER_COMMODITY_TARIFF_ATTR_ID_NEXTDAY).await?;
+pub async fn read_next_day(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<Day>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COMMODITY_TARIFF,
+            crate::clusters::defs::CLUSTER_COMMODITY_TARIFF_ATTR_ID_NEXTDAY,
+        )
+        .await?;
     decode_next_day(&tlv)
 }
 
 /// Read `CurrentDayEntry` attribute from cluster `Commodity Tariff`.
-pub async fn read_current_day_entry(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<DayEntry>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COMMODITY_TARIFF, crate::clusters::defs::CLUSTER_COMMODITY_TARIFF_ATTR_ID_CURRENTDAYENTRY).await?;
+pub async fn read_current_day_entry(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<DayEntry>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COMMODITY_TARIFF,
+            crate::clusters::defs::CLUSTER_COMMODITY_TARIFF_ATTR_ID_CURRENTDAYENTRY,
+        )
+        .await?;
     decode_current_day_entry(&tlv)
 }
 
 /// Read `CurrentDayEntryDate` attribute from cluster `Commodity Tariff`.
-pub async fn read_current_day_entry_date(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u64>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COMMODITY_TARIFF, crate::clusters::defs::CLUSTER_COMMODITY_TARIFF_ATTR_ID_CURRENTDAYENTRYDATE).await?;
+pub async fn read_current_day_entry_date(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u64>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COMMODITY_TARIFF,
+            crate::clusters::defs::CLUSTER_COMMODITY_TARIFF_ATTR_ID_CURRENTDAYENTRYDATE,
+        )
+        .await?;
     decode_current_day_entry_date(&tlv)
 }
 
 /// Read `NextDayEntry` attribute from cluster `Commodity Tariff`.
-pub async fn read_next_day_entry(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<DayEntry>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COMMODITY_TARIFF, crate::clusters::defs::CLUSTER_COMMODITY_TARIFF_ATTR_ID_NEXTDAYENTRY).await?;
+pub async fn read_next_day_entry(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<DayEntry>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COMMODITY_TARIFF,
+            crate::clusters::defs::CLUSTER_COMMODITY_TARIFF_ATTR_ID_NEXTDAYENTRY,
+        )
+        .await?;
     decode_next_day_entry(&tlv)
 }
 
 /// Read `NextDayEntryDate` attribute from cluster `Commodity Tariff`.
-pub async fn read_next_day_entry_date(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u64>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COMMODITY_TARIFF, crate::clusters::defs::CLUSTER_COMMODITY_TARIFF_ATTR_ID_NEXTDAYENTRYDATE).await?;
+pub async fn read_next_day_entry_date(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u64>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COMMODITY_TARIFF,
+            crate::clusters::defs::CLUSTER_COMMODITY_TARIFF_ATTR_ID_NEXTDAYENTRYDATE,
+        )
+        .await?;
     decode_next_day_entry_date(&tlv)
 }
 
 /// Read `TariffComponents` attribute from cluster `Commodity Tariff`.
-pub async fn read_tariff_components(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<TariffComponent>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COMMODITY_TARIFF, crate::clusters::defs::CLUSTER_COMMODITY_TARIFF_ATTR_ID_TARIFFCOMPONENTS).await?;
+pub async fn read_tariff_components(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<TariffComponent>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COMMODITY_TARIFF,
+            crate::clusters::defs::CLUSTER_COMMODITY_TARIFF_ATTR_ID_TARIFFCOMPONENTS,
+        )
+        .await?;
     decode_tariff_components(&tlv)
 }
 
 /// Read `TariffPeriods` attribute from cluster `Commodity Tariff`.
-pub async fn read_tariff_periods(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<TariffPeriod>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COMMODITY_TARIFF, crate::clusters::defs::CLUSTER_COMMODITY_TARIFF_ATTR_ID_TARIFFPERIODS).await?;
+pub async fn read_tariff_periods(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<TariffPeriod>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COMMODITY_TARIFF,
+            crate::clusters::defs::CLUSTER_COMMODITY_TARIFF_ATTR_ID_TARIFFPERIODS,
+        )
+        .await?;
     decode_tariff_periods(&tlv)
 }
 
 /// Read `CurrentTariffComponents` attribute from cluster `Commodity Tariff`.
-pub async fn read_current_tariff_components(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<TariffComponent>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COMMODITY_TARIFF, crate::clusters::defs::CLUSTER_COMMODITY_TARIFF_ATTR_ID_CURRENTTARIFFCOMPONENTS).await?;
+pub async fn read_current_tariff_components(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<TariffComponent>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COMMODITY_TARIFF,
+            crate::clusters::defs::CLUSTER_COMMODITY_TARIFF_ATTR_ID_CURRENTTARIFFCOMPONENTS,
+        )
+        .await?;
     decode_current_tariff_components(&tlv)
 }
 
 /// Read `NextTariffComponents` attribute from cluster `Commodity Tariff`.
-pub async fn read_next_tariff_components(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<TariffComponent>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COMMODITY_TARIFF, crate::clusters::defs::CLUSTER_COMMODITY_TARIFF_ATTR_ID_NEXTTARIFFCOMPONENTS).await?;
+pub async fn read_next_tariff_components(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<TariffComponent>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COMMODITY_TARIFF,
+            crate::clusters::defs::CLUSTER_COMMODITY_TARIFF_ATTR_ID_NEXTTARIFFCOMPONENTS,
+        )
+        .await?;
     decode_next_tariff_components(&tlv)
 }
 
 /// Read `DefaultRandomizationOffset` attribute from cluster `Commodity Tariff`.
-pub async fn read_default_randomization_offset(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<i16>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COMMODITY_TARIFF, crate::clusters::defs::CLUSTER_COMMODITY_TARIFF_ATTR_ID_DEFAULTRANDOMIZATIONOFFSET).await?;
+pub async fn read_default_randomization_offset(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<i16>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COMMODITY_TARIFF,
+            crate::clusters::defs::CLUSTER_COMMODITY_TARIFF_ATTR_ID_DEFAULTRANDOMIZATIONOFFSET,
+        )
+        .await?;
     decode_default_randomization_offset(&tlv)
 }
 
 /// Read `DefaultRandomizationType` attribute from cluster `Commodity Tariff`.
-pub async fn read_default_randomization_type(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<DayEntryRandomizationType>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COMMODITY_TARIFF, crate::clusters::defs::CLUSTER_COMMODITY_TARIFF_ATTR_ID_DEFAULTRANDOMIZATIONTYPE).await?;
+pub async fn read_default_randomization_type(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<DayEntryRandomizationType>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COMMODITY_TARIFF,
+            crate::clusters::defs::CLUSTER_COMMODITY_TARIFF_ATTR_ID_DEFAULTRANDOMIZATIONTYPE,
+        )
+        .await?;
     decode_default_randomization_type(&tlv)
 }
-

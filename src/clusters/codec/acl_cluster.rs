@@ -9,9 +9,8 @@ use crate::tlv;
 use anyhow;
 use serde_json;
 
-
 // Import serialization helpers for octet strings
-use crate::clusters::helpers::{serialize_opt_bytes_as_hex};
+use crate::clusters::helpers::serialize_opt_bytes_as_hex;
 
 // Enum definitions
 
@@ -237,26 +236,48 @@ pub struct CommissioningAccessRestrictionEntry {
 // Command encoders
 
 /// Encode ReviewFabricRestrictions command (0x00)
-pub fn encode_review_fabric_restrictions(arl: Vec<CommissioningAccessRestrictionEntry>) -> anyhow::Result<Vec<u8>> {
+pub fn encode_review_fabric_restrictions(
+    arl: Vec<CommissioningAccessRestrictionEntry>,
+) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::Array(arl.into_iter().map(|v| {
-                    let mut fields = Vec::new();
-                    if let Some(x) = v.endpoint { fields.push((0, tlv::TlvItemValueEnc::UInt16(x)).into()); }
-                    if let Some(x) = v.cluster { fields.push((1, tlv::TlvItemValueEnc::UInt32(x)).into()); }
-                    if let Some(listv) = v.restrictions {
-                        let inner_vec: Vec<_> = listv.into_iter().map(|inner| {
-                            let mut nested_fields = Vec::new();
-                                if let Some(x) = inner.type_ { nested_fields.push((0, tlv::TlvItemValueEnc::UInt8(x.to_u8())).into()); }
-                                if let Some(x) = inner.id { nested_fields.push((1, tlv::TlvItemValueEnc::UInt32(x)).into()); }
-                            (0, tlv::TlvItemValueEnc::StructAnon(nested_fields)).into()
-                        }).collect();
-                        fields.push((2, tlv::TlvItemValueEnc::Array(inner_vec)).into());
-                    }
-                    (0, tlv::TlvItemValueEnc::StructAnon(fields)).into()
-                }).collect())).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::Array(
+                arl.into_iter()
+                    .map(|v| {
+                        let mut fields = Vec::new();
+                        if let Some(x) = v.endpoint {
+                            fields.push((0, tlv::TlvItemValueEnc::UInt16(x)).into());
+                        }
+                        if let Some(x) = v.cluster {
+                            fields.push((1, tlv::TlvItemValueEnc::UInt32(x)).into());
+                        }
+                        if let Some(listv) = v.restrictions {
+                            let inner_vec: Vec<_> = listv
+                                .into_iter()
+                                .map(|inner| {
+                                    let mut nested_fields = Vec::new();
+                                    if let Some(x) = inner.type_ {
+                                        nested_fields.push(
+                                            (0, tlv::TlvItemValueEnc::UInt8(x.to_u8())).into(),
+                                        );
+                                    }
+                                    if let Some(x) = inner.id {
+                                        nested_fields
+                                            .push((1, tlv::TlvItemValueEnc::UInt32(x)).into());
+                                    }
+                                    (0, tlv::TlvItemValueEnc::StructAnon(nested_fields)).into()
+                                })
+                                .collect();
+                            fields.push((2, tlv::TlvItemValueEnc::Array(inner_vec)).into());
+                        }
+                        (0, tlv::TlvItemValueEnc::StructAnon(fields)).into()
+                    })
+                    .collect(),
+            ),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
@@ -269,11 +290,24 @@ pub fn decode_acl(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<AccessControlEn
     if let tlv::TlvItemValue::List(v) = inp {
         for item in v {
             res.push(AccessControlEntry {
-                privilege: item.get_int(&[1]).and_then(|v| AccessControlEntryPrivilege::from_u8(v as u8)),
-                auth_mode: item.get_int(&[2]).and_then(|v| AccessControlEntryAuthMode::from_u8(v as u8)),
+                privilege: item
+                    .get_int(&[1])
+                    .and_then(|v| AccessControlEntryPrivilege::from_u8(v as u8)),
+                auth_mode: item
+                    .get_int(&[2])
+                    .and_then(|v| AccessControlEntryAuthMode::from_u8(v as u8)),
                 subjects: {
                     if let Some(tlv::TlvItemValue::List(l)) = item.get(&[3]) {
-                        let items: Vec<u64> = l.iter().filter_map(|e| { if let tlv::TlvItemValue::Int(v) = &e.value { Some(*v) } else { None } }).collect();
+                        let items: Vec<u64> = l
+                            .iter()
+                            .filter_map(|e| {
+                                if let tlv::TlvItemValue::Int(v) = &e.value {
+                                    Some(*v)
+                                } else {
+                                    None
+                                }
+                            })
+                            .collect();
                         Some(items)
                     } else {
                         None
@@ -284,9 +318,9 @@ pub fn decode_acl(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<AccessControlEn
                         let mut items = Vec::new();
                         for list_item in l {
                             items.push(AccessControlTarget {
-                cluster: list_item.get_int(&[0]).map(|v| v as u32),
-                endpoint: list_item.get_int(&[1]).map(|v| v as u16),
-                device_type: list_item.get_int(&[2]).map(|v| v as u32),
+                                cluster: list_item.get_int(&[0]).map(|v| v as u32),
+                                endpoint: list_item.get_int(&[1]).map(|v| v as u16),
+                                device_type: list_item.get_int(&[2]).map(|v| v as u32),
                             });
                         }
                         Some(items)
@@ -294,7 +328,9 @@ pub fn decode_acl(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<AccessControlEn
                         None
                     }
                 },
-                auxiliary_type: item.get_int(&[5]).and_then(|v| AccessControlAuxiliaryType::from_u8(v as u8)),
+                auxiliary_type: item
+                    .get_int(&[5])
+                    .and_then(|v| AccessControlAuxiliaryType::from_u8(v as u8)),
             });
         }
     }
@@ -342,7 +378,9 @@ pub fn decode_access_control_entries_per_fabric(inp: &tlv::TlvItemValue) -> anyh
 }
 
 /// Decode CommissioningARL attribute (0x0005)
-pub fn decode_commissioning_arl(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<CommissioningAccessRestrictionEntry>> {
+pub fn decode_commissioning_arl(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<Vec<CommissioningAccessRestrictionEntry>> {
     let mut res = Vec::new();
     if let tlv::TlvItemValue::List(v) = inp {
         for item in v {
@@ -354,8 +392,10 @@ pub fn decode_commissioning_arl(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<C
                         let mut items = Vec::new();
                         for list_item in l {
                             items.push(AccessRestriction {
-                type_: list_item.get_int(&[0]).and_then(|v| AccessRestrictionType::from_u8(v as u8)),
-                id: list_item.get_int(&[1]).map(|v| v as u32),
+                                type_: list_item
+                                    .get_int(&[0])
+                                    .and_then(|v| AccessRestrictionType::from_u8(v as u8)),
+                                id: list_item.get_int(&[1]).map(|v| v as u32),
                             });
                         }
                         Some(items)
@@ -382,8 +422,10 @@ pub fn decode_arl(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<AccessRestricti
                         let mut items = Vec::new();
                         for list_item in l {
                             items.push(AccessRestriction {
-                type_: list_item.get_int(&[0]).and_then(|v| AccessRestrictionType::from_u8(v as u8)),
-                id: list_item.get_int(&[1]).map(|v| v as u32),
+                                type_: list_item
+                                    .get_int(&[0])
+                                    .and_then(|v| AccessRestrictionType::from_u8(v as u8)),
+                                id: list_item.get_int(&[1]).map(|v| v as u32),
                             });
                         }
                         Some(items)
@@ -403,11 +445,24 @@ pub fn decode_auxiliary_acl(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<Acces
     if let tlv::TlvItemValue::List(v) = inp {
         for item in v {
             res.push(AccessControlEntry {
-                privilege: item.get_int(&[1]).and_then(|v| AccessControlEntryPrivilege::from_u8(v as u8)),
-                auth_mode: item.get_int(&[2]).and_then(|v| AccessControlEntryAuthMode::from_u8(v as u8)),
+                privilege: item
+                    .get_int(&[1])
+                    .and_then(|v| AccessControlEntryPrivilege::from_u8(v as u8)),
+                auth_mode: item
+                    .get_int(&[2])
+                    .and_then(|v| AccessControlEntryAuthMode::from_u8(v as u8)),
                 subjects: {
                     if let Some(tlv::TlvItemValue::List(l)) = item.get(&[3]) {
-                        let items: Vec<u64> = l.iter().filter_map(|e| { if let tlv::TlvItemValue::Int(v) = &e.value { Some(*v) } else { None } }).collect();
+                        let items: Vec<u64> = l
+                            .iter()
+                            .filter_map(|e| {
+                                if let tlv::TlvItemValue::Int(v) = &e.value {
+                                    Some(*v)
+                                } else {
+                                    None
+                                }
+                            })
+                            .collect();
                         Some(items)
                     } else {
                         None
@@ -418,9 +473,9 @@ pub fn decode_auxiliary_acl(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<Acces
                         let mut items = Vec::new();
                         for list_item in l {
                             items.push(AccessControlTarget {
-                cluster: list_item.get_int(&[0]).map(|v| v as u32),
-                endpoint: list_item.get_int(&[1]).map(|v| v as u16),
-                device_type: list_item.get_int(&[2]).map(|v| v as u32),
+                                cluster: list_item.get_int(&[0]).map(|v| v as u32),
+                                endpoint: list_item.get_int(&[1]).map(|v| v as u16),
+                                device_type: list_item.get_int(&[2]).map(|v| v as u32),
                             });
                         }
                         Some(items)
@@ -428,13 +483,14 @@ pub fn decode_auxiliary_acl(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<Acces
                         None
                     }
                 },
-                auxiliary_type: item.get_int(&[5]).and_then(|v| AccessControlAuxiliaryType::from_u8(v as u8)),
+                auxiliary_type: item
+                    .get_int(&[5])
+                    .and_then(|v| AccessControlAuxiliaryType::from_u8(v as u8)),
             });
         }
     }
     Ok(res)
 }
-
 
 // JSON dispatcher function
 
@@ -447,61 +503,52 @@ pub fn decode_auxiliary_acl(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<Acces
 ///
 /// # Returns
 /// JSON string representation of the decoded value or error
-pub fn decode_attribute_json(cluster_id: u32, attribute_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_attribute_json(
+    cluster_id: u32,
+    attribute_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     // Verify this is the correct cluster
     if ![0x001F].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x001F], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x001F], got {}\"}}",
+            cluster_id
+        );
     }
 
     match attribute_id {
-        0x0000 => {
-            match decode_acl(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0001 => {
-            match decode_extension(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0002 => {
-            match decode_subjects_per_access_control_entry(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0003 => {
-            match decode_targets_per_access_control_entry(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0004 => {
-            match decode_access_control_entries_per_fabric(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0005 => {
-            match decode_commissioning_arl(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0006 => {
-            match decode_arl(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0007 => {
-            match decode_auxiliary_acl(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x0000 => match decode_acl(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0001 => match decode_extension(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0002 => match decode_subjects_per_access_control_entry(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0003 => match decode_targets_per_access_control_entry(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0004 => match decode_access_control_entries_per_fabric(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0005 => match decode_commissioning_arl(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0006 => match decode_arl(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0007 => match decode_auxiliary_acl(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown attribute ID: {}\"}}", attribute_id),
     }
 }
@@ -526,9 +573,7 @@ pub fn get_attribute_list() -> Vec<(u32, &'static str)> {
 // Command listing
 
 pub fn get_command_list() -> Vec<(u32, &'static str)> {
-    vec![
-        (0x00, "ReviewFabricRestrictions"),
-    ]
+    vec![(0x00, "ReviewFabricRestrictions")]
 }
 
 pub fn get_command_name(cmd_id: u32) -> Option<&'static str> {
@@ -540,16 +585,24 @@ pub fn get_command_name(cmd_id: u32) -> Option<&'static str> {
 
 pub fn get_command_schema(cmd_id: u32) -> Option<Vec<crate::clusters::codec::CommandField>> {
     match cmd_id {
-        0x00 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "arl", kind: crate::clusters::codec::FieldKind::List { entry_type: "CommissioningAccessRestrictionEntryStruct" }, optional: false, nullable: false },
-        ]),
+        0x00 => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "arl",
+            kind: crate::clusters::codec::FieldKind::List {
+                entry_type: "CommissioningAccessRestrictionEntryStruct",
+            },
+            optional: false,
+            nullable: false,
+        }]),
         _ => None,
     }
 }
 
 pub fn encode_command_json(cmd_id: u32, _args: &serde_json::Value) -> anyhow::Result<Vec<u8>> {
     match cmd_id {
-        0x00 => Err(anyhow::anyhow!("command \"ReviewFabricRestrictions\" has complex args: use raw mode")),
+        0x00 => Err(anyhow::anyhow!(
+            "command \"ReviewFabricRestrictions\" has complex args: use raw mode"
+        )),
         _ => Err(anyhow::anyhow!("unknown command ID: 0x{:02X}", cmd_id)),
     }
 }
@@ -562,11 +615,16 @@ pub struct ReviewFabricRestrictionsResponse {
 // Command response decoders
 
 /// Decode ReviewFabricRestrictionsResponse command response (01)
-pub fn decode_review_fabric_restrictions_response(inp: &tlv::TlvItemValue) -> anyhow::Result<ReviewFabricRestrictionsResponse> {
+pub fn decode_review_fabric_restrictions_response(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<ReviewFabricRestrictionsResponse> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(ReviewFabricRestrictionsResponse {
-                token: item.get_int(&[0]),
+            token: item.get_int(&[0]),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -576,56 +634,139 @@ pub fn decode_review_fabric_restrictions_response(inp: &tlv::TlvItemValue) -> an
 // Typed facade (invokes + reads)
 
 /// Invoke `ReviewFabricRestrictions` command on cluster `Access Control`.
-pub async fn review_fabric_restrictions(conn: &crate::controller::Connection, endpoint: u16, arl: Vec<CommissioningAccessRestrictionEntry>) -> anyhow::Result<ReviewFabricRestrictionsResponse> {
-    let tlv = conn.invoke_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ACCESS_CONTROL, crate::clusters::defs::CLUSTER_ACCESS_CONTROL_CMD_ID_REVIEWFABRICRESTRICTIONS, &encode_review_fabric_restrictions(arl)?).await?;
+pub async fn review_fabric_restrictions(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    arl: Vec<CommissioningAccessRestrictionEntry>,
+) -> anyhow::Result<ReviewFabricRestrictionsResponse> {
+    let tlv = conn
+        .invoke_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_ACCESS_CONTROL,
+            crate::clusters::defs::CLUSTER_ACCESS_CONTROL_CMD_ID_REVIEWFABRICRESTRICTIONS,
+            &encode_review_fabric_restrictions(arl)?,
+        )
+        .await?;
     decode_review_fabric_restrictions_response(&tlv)
 }
 
 /// Read `ACL` attribute from cluster `Access Control`.
-pub async fn read_acl(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<AccessControlEntry>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ACCESS_CONTROL, crate::clusters::defs::CLUSTER_ACCESS_CONTROL_ATTR_ID_ACL).await?;
+pub async fn read_acl(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<AccessControlEntry>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_ACCESS_CONTROL,
+            crate::clusters::defs::CLUSTER_ACCESS_CONTROL_ATTR_ID_ACL,
+        )
+        .await?;
     decode_acl(&tlv)
 }
 
 /// Read `Extension` attribute from cluster `Access Control`.
-pub async fn read_extension(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<AccessControlExtension>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ACCESS_CONTROL, crate::clusters::defs::CLUSTER_ACCESS_CONTROL_ATTR_ID_EXTENSION).await?;
+pub async fn read_extension(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<AccessControlExtension>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_ACCESS_CONTROL,
+            crate::clusters::defs::CLUSTER_ACCESS_CONTROL_ATTR_ID_EXTENSION,
+        )
+        .await?;
     decode_extension(&tlv)
 }
 
 /// Read `SubjectsPerAccessControlEntry` attribute from cluster `Access Control`.
-pub async fn read_subjects_per_access_control_entry(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ACCESS_CONTROL, crate::clusters::defs::CLUSTER_ACCESS_CONTROL_ATTR_ID_SUBJECTSPERACCESSCONTROLENTRY).await?;
+pub async fn read_subjects_per_access_control_entry(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_ACCESS_CONTROL,
+            crate::clusters::defs::CLUSTER_ACCESS_CONTROL_ATTR_ID_SUBJECTSPERACCESSCONTROLENTRY,
+        )
+        .await?;
     decode_subjects_per_access_control_entry(&tlv)
 }
 
 /// Read `TargetsPerAccessControlEntry` attribute from cluster `Access Control`.
-pub async fn read_targets_per_access_control_entry(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ACCESS_CONTROL, crate::clusters::defs::CLUSTER_ACCESS_CONTROL_ATTR_ID_TARGETSPERACCESSCONTROLENTRY).await?;
+pub async fn read_targets_per_access_control_entry(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_ACCESS_CONTROL,
+            crate::clusters::defs::CLUSTER_ACCESS_CONTROL_ATTR_ID_TARGETSPERACCESSCONTROLENTRY,
+        )
+        .await?;
     decode_targets_per_access_control_entry(&tlv)
 }
 
 /// Read `AccessControlEntriesPerFabric` attribute from cluster `Access Control`.
-pub async fn read_access_control_entries_per_fabric(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ACCESS_CONTROL, crate::clusters::defs::CLUSTER_ACCESS_CONTROL_ATTR_ID_ACCESSCONTROLENTRIESPERFABRIC).await?;
+pub async fn read_access_control_entries_per_fabric(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_ACCESS_CONTROL,
+            crate::clusters::defs::CLUSTER_ACCESS_CONTROL_ATTR_ID_ACCESSCONTROLENTRIESPERFABRIC,
+        )
+        .await?;
     decode_access_control_entries_per_fabric(&tlv)
 }
 
 /// Read `CommissioningARL` attribute from cluster `Access Control`.
-pub async fn read_commissioning_arl(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<CommissioningAccessRestrictionEntry>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ACCESS_CONTROL, crate::clusters::defs::CLUSTER_ACCESS_CONTROL_ATTR_ID_COMMISSIONINGARL).await?;
+pub async fn read_commissioning_arl(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<CommissioningAccessRestrictionEntry>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_ACCESS_CONTROL,
+            crate::clusters::defs::CLUSTER_ACCESS_CONTROL_ATTR_ID_COMMISSIONINGARL,
+        )
+        .await?;
     decode_commissioning_arl(&tlv)
 }
 
 /// Read `ARL` attribute from cluster `Access Control`.
-pub async fn read_arl(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<AccessRestrictionEntry>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ACCESS_CONTROL, crate::clusters::defs::CLUSTER_ACCESS_CONTROL_ATTR_ID_ARL).await?;
+pub async fn read_arl(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<AccessRestrictionEntry>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_ACCESS_CONTROL,
+            crate::clusters::defs::CLUSTER_ACCESS_CONTROL_ATTR_ID_ARL,
+        )
+        .await?;
     decode_arl(&tlv)
 }
 
 /// Read `AuxiliaryACL` attribute from cluster `Access Control`.
-pub async fn read_auxiliary_acl(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<AccessControlEntry>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ACCESS_CONTROL, crate::clusters::defs::CLUSTER_ACCESS_CONTROL_ATTR_ID_AUXILIARYACL).await?;
+pub async fn read_auxiliary_acl(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<AccessControlEntry>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_ACCESS_CONTROL,
+            crate::clusters::defs::CLUSTER_ACCESS_CONTROL_ATTR_ID_AUXILIARYACL,
+        )
+        .await?;
     decode_auxiliary_acl(&tlv)
 }
 
@@ -660,52 +801,77 @@ pub struct AuxiliaryAccessUpdatedEvent {
 // Event decoders
 
 /// Decode AccessControlEntryChanged event (0x00, priority: info)
-pub fn decode_access_control_entry_changed_event(inp: &tlv::TlvItemValue) -> anyhow::Result<AccessControlEntryChangedEvent> {
+pub fn decode_access_control_entry_changed_event(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<AccessControlEntryChangedEvent> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(AccessControlEntryChangedEvent {
-                                admin_node_id: item.get_int(&[1]),
-                                admin_passcode_id: item.get_int(&[2]).map(|v| v as u16),
-                                change_type: item.get_int(&[3]).and_then(|v| ChangeType::from_u8(v as u8)),
-                                latest_value: {
-                    if let Some(nested_tlv) = item.get(&[4]) {
-                        if let tlv::TlvItemValue::List(_) = nested_tlv {
-                            let nested_item = tlv::TlvItem { tag: 4, value: nested_tlv.clone() };
-                            Some(AccessControlEntry {
-                privilege: nested_item.get_int(&[1]).and_then(|v| AccessControlEntryPrivilege::from_u8(v as u8)),
-                auth_mode: nested_item.get_int(&[2]).and_then(|v| AccessControlEntryAuthMode::from_u8(v as u8)),
-                subjects: {
-                    if let Some(tlv::TlvItemValue::List(l)) = nested_item.get(&[3]) {
-                        let items: Vec<u64> = l.iter().filter_map(|e| { if let tlv::TlvItemValue::Int(v) = &e.value { Some(*v) } else { None } }).collect();
-                        Some(items)
+            admin_node_id: item.get_int(&[1]),
+            admin_passcode_id: item.get_int(&[2]).map(|v| v as u16),
+            change_type: item
+                .get_int(&[3])
+                .and_then(|v| ChangeType::from_u8(v as u8)),
+            latest_value: {
+                if let Some(nested_tlv) = item.get(&[4]) {
+                    if let tlv::TlvItemValue::List(_) = nested_tlv {
+                        let nested_item = tlv::TlvItem {
+                            tag: 4,
+                            value: nested_tlv.clone(),
+                        };
+                        Some(AccessControlEntry {
+                            privilege: nested_item
+                                .get_int(&[1])
+                                .and_then(|v| AccessControlEntryPrivilege::from_u8(v as u8)),
+                            auth_mode: nested_item
+                                .get_int(&[2])
+                                .and_then(|v| AccessControlEntryAuthMode::from_u8(v as u8)),
+                            subjects: {
+                                if let Some(tlv::TlvItemValue::List(l)) = nested_item.get(&[3]) {
+                                    let items: Vec<u64> = l
+                                        .iter()
+                                        .filter_map(|e| {
+                                            if let tlv::TlvItemValue::Int(v) = &e.value {
+                                                Some(*v)
+                                            } else {
+                                                None
+                                            }
+                                        })
+                                        .collect();
+                                    Some(items)
+                                } else {
+                                    None
+                                }
+                            },
+                            targets: {
+                                if let Some(tlv::TlvItemValue::List(l)) = nested_item.get(&[4]) {
+                                    let mut items = Vec::new();
+                                    for list_item in l {
+                                        items.push(AccessControlTarget {
+                                            cluster: list_item.get_int(&[0]).map(|v| v as u32),
+                                            endpoint: list_item.get_int(&[1]).map(|v| v as u16),
+                                            device_type: list_item.get_int(&[2]).map(|v| v as u32),
+                                        });
+                                    }
+                                    Some(items)
+                                } else {
+                                    None
+                                }
+                            },
+                            auxiliary_type: nested_item
+                                .get_int(&[5])
+                                .and_then(|v| AccessControlAuxiliaryType::from_u8(v as u8)),
+                        })
                     } else {
                         None
                     }
-                },
-                targets: {
-                    if let Some(tlv::TlvItemValue::List(l)) = nested_item.get(&[4]) {
-                        let mut items = Vec::new();
-                        for list_item in l {
-                            items.push(AccessControlTarget {
-                cluster: list_item.get_int(&[0]).map(|v| v as u32),
-                endpoint: list_item.get_int(&[1]).map(|v| v as u16),
-                device_type: list_item.get_int(&[2]).map(|v| v as u32),
-                            });
-                        }
-                        Some(items)
-                    } else {
-                        None
-                    }
-                },
-                auxiliary_type: nested_item.get_int(&[5]).and_then(|v| AccessControlAuxiliaryType::from_u8(v as u8)),
-                            })
-                        } else {
-                            None
-                        }
-                    } else {
-                        None
-                    }
-                },
+                } else {
+                    None
+                }
+            },
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -713,27 +879,37 @@ pub fn decode_access_control_entry_changed_event(inp: &tlv::TlvItemValue) -> any
 }
 
 /// Decode AccessControlExtensionChanged event (0x01, priority: info)
-pub fn decode_access_control_extension_changed_event(inp: &tlv::TlvItemValue) -> anyhow::Result<AccessControlExtensionChangedEvent> {
+pub fn decode_access_control_extension_changed_event(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<AccessControlExtensionChangedEvent> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(AccessControlExtensionChangedEvent {
-                                admin_node_id: item.get_int(&[1]),
-                                admin_passcode_id: item.get_int(&[2]).map(|v| v as u16),
-                                change_type: item.get_int(&[3]).and_then(|v| ChangeType::from_u8(v as u8)),
-                                latest_value: {
-                    if let Some(nested_tlv) = item.get(&[4]) {
-                        if let tlv::TlvItemValue::List(_) = nested_tlv {
-                            let nested_item = tlv::TlvItem { tag: 4, value: nested_tlv.clone() };
-                            Some(AccessControlExtension {
-                data: nested_item.get_octet_string_owned(&[1]),
-                            })
-                        } else {
-                            None
-                        }
+            admin_node_id: item.get_int(&[1]),
+            admin_passcode_id: item.get_int(&[2]).map(|v| v as u16),
+            change_type: item
+                .get_int(&[3])
+                .and_then(|v| ChangeType::from_u8(v as u8)),
+            latest_value: {
+                if let Some(nested_tlv) = item.get(&[4]) {
+                    if let tlv::TlvItemValue::List(_) = nested_tlv {
+                        let nested_item = tlv::TlvItem {
+                            tag: 4,
+                            value: nested_tlv.clone(),
+                        };
+                        Some(AccessControlExtension {
+                            data: nested_item.get_octet_string_owned(&[1]),
+                        })
                     } else {
                         None
                     }
-                },
+                } else {
+                    None
+                }
+            },
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -741,13 +917,18 @@ pub fn decode_access_control_extension_changed_event(inp: &tlv::TlvItemValue) ->
 }
 
 /// Decode FabricRestrictionReviewUpdate event (0x02, priority: info)
-pub fn decode_fabric_restriction_review_update_event(inp: &tlv::TlvItemValue) -> anyhow::Result<FabricRestrictionReviewUpdateEvent> {
+pub fn decode_fabric_restriction_review_update_event(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<FabricRestrictionReviewUpdateEvent> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(FabricRestrictionReviewUpdateEvent {
-                                token: item.get_int(&[0]),
-                                instruction: item.get_string_owned(&[1]),
-                                arl_request_flow_url: item.get_string_owned(&[2]),
+            token: item.get_int(&[0]),
+            instruction: item.get_string_owned(&[1]),
+            arl_request_flow_url: item.get_string_owned(&[2]),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -755,51 +936,54 @@ pub fn decode_fabric_restriction_review_update_event(inp: &tlv::TlvItemValue) ->
 }
 
 /// Decode AuxiliaryAccessUpdated event (0x03, priority: info)
-pub fn decode_auxiliary_access_updated_event(inp: &tlv::TlvItemValue) -> anyhow::Result<AuxiliaryAccessUpdatedEvent> {
+pub fn decode_auxiliary_access_updated_event(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<AuxiliaryAccessUpdatedEvent> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(AuxiliaryAccessUpdatedEvent {
-                                admin_node_id: item.get_int(&[0]),
+            admin_node_id: item.get_int(&[0]),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
     }
 }
 
-
 // Event JSON dispatcher
 
 /// Decode event value and return as JSON string
-pub fn decode_event_json(cluster_id: u32, event_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_event_json(
+    cluster_id: u32,
+    event_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     if ![0x001F].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x001F], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x001F], got {}\"}}",
+            cluster_id
+        );
     }
 
     match event_id {
-        0x00 => {
-            match decode_access_control_entry_changed_event(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x01 => {
-            match decode_access_control_extension_changed_event(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x02 => {
-            match decode_fabric_restriction_review_update_event(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x03 => {
-            match decode_auxiliary_access_updated_event(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x00 => match decode_access_control_entry_changed_event(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x01 => match decode_access_control_extension_changed_event(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x02 => match decode_fabric_restriction_review_update_event(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x03 => match decode_auxiliary_access_updated_event(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown event ID: {}\"}}", event_id),
     }
 }
@@ -816,4 +1000,3 @@ pub fn get_event_list() -> Vec<(u32, &'static str)> {
         (0x03, "AuxiliaryAccessUpdated"),
     ]
 }
-

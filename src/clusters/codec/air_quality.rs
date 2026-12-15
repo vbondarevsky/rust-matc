@@ -9,7 +9,6 @@ use crate::tlv;
 use anyhow;
 use serde_json;
 
-
 // Enum definitions
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -69,7 +68,6 @@ pub fn decode_air_quality(inp: &tlv::TlvItemValue) -> anyhow::Result<AirQuality>
     }
 }
 
-
 // JSON dispatcher function
 
 /// Decode attribute value and return as JSON string
@@ -81,19 +79,24 @@ pub fn decode_air_quality(inp: &tlv::TlvItemValue) -> anyhow::Result<AirQuality>
 ///
 /// # Returns
 /// JSON string representation of the decoded value or error
-pub fn decode_attribute_json(cluster_id: u32, attribute_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_attribute_json(
+    cluster_id: u32,
+    attribute_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     // Verify this is the correct cluster
     if ![0x005B].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x005B], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x005B], got {}\"}}",
+            cluster_id
+        );
     }
 
     match attribute_id {
-        0x0000 => {
-            match decode_air_quality(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x0000 => match decode_air_quality(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown attribute ID: {}\"}}", attribute_id),
     }
 }
@@ -103,16 +106,22 @@ pub fn decode_attribute_json(cluster_id: u32, attribute_id: u32, tlv_value: &cra
 /// # Returns
 /// Vector of tuples containing (attribute_id, attribute_name)
 pub fn get_attribute_list() -> Vec<(u32, &'static str)> {
-    vec![
-        (0x0000, "AirQuality"),
-    ]
+    vec![(0x0000, "AirQuality")]
 }
 
 // Typed facade (invokes + reads)
 
 /// Read `AirQuality` attribute from cluster `Air Quality`.
-pub async fn read_air_quality(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<AirQuality> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_AIR_QUALITY, crate::clusters::defs::CLUSTER_AIR_QUALITY_ATTR_ID_AIRQUALITY).await?;
+pub async fn read_air_quality(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<AirQuality> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_AIR_QUALITY,
+            crate::clusters::defs::CLUSTER_AIR_QUALITY_ATTR_ID_AIRQUALITY,
+        )
+        .await?;
     decode_air_quality(&tlv)
 }
-

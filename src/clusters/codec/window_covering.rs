@@ -9,7 +9,6 @@ use crate::tlv;
 use anyhow;
 use serde_json;
 
-
 // Enum definitions
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -247,9 +246,11 @@ pub mod safetystatus {
 pub fn encode_go_to_lift_percentage(lift_percent100ths_value: u16) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt16(lift_percent100ths_value)).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::UInt16(lift_percent100ths_value),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
@@ -258,9 +259,11 @@ pub fn encode_go_to_lift_percentage(lift_percent100ths_value: u16) -> anyhow::Re
 pub fn encode_go_to_tilt_percentage(tilt_percent100ths_value: u16) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt16(tilt_percent100ths_value)).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::UInt16(tilt_percent100ths_value),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
@@ -304,7 +307,9 @@ pub fn decode_config_status(inp: &tlv::TlvItemValue) -> anyhow::Result<ConfigSta
 }
 
 /// Decode CurrentPositionLiftPercentage attribute (0x0008)
-pub fn decode_current_position_lift_percentage(inp: &tlv::TlvItemValue) -> anyhow::Result<Option<u8>> {
+pub fn decode_current_position_lift_percentage(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<Option<u8>> {
     if let tlv::TlvItemValue::Int(v) = inp {
         Ok(Some(*v as u8))
     } else {
@@ -313,7 +318,9 @@ pub fn decode_current_position_lift_percentage(inp: &tlv::TlvItemValue) -> anyho
 }
 
 /// Decode CurrentPositionTiltPercentage attribute (0x0009)
-pub fn decode_current_position_tilt_percentage(inp: &tlv::TlvItemValue) -> anyhow::Result<Option<u8>> {
+pub fn decode_current_position_tilt_percentage(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<Option<u8>> {
     if let tlv::TlvItemValue::Int(v) = inp {
         Ok(Some(*v as u8))
     } else {
@@ -331,7 +338,9 @@ pub fn decode_operational_status(inp: &tlv::TlvItemValue) -> anyhow::Result<Oper
 }
 
 /// Decode TargetPositionLiftPercent100ths attribute (0x000B)
-pub fn decode_target_position_lift_percent100ths(inp: &tlv::TlvItemValue) -> anyhow::Result<Option<u16>> {
+pub fn decode_target_position_lift_percent100ths(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<Option<u16>> {
     if let tlv::TlvItemValue::Int(v) = inp {
         Ok(Some(*v as u16))
     } else {
@@ -340,7 +349,9 @@ pub fn decode_target_position_lift_percent100ths(inp: &tlv::TlvItemValue) -> any
 }
 
 /// Decode TargetPositionTiltPercent100ths attribute (0x000C)
-pub fn decode_target_position_tilt_percent100ths(inp: &tlv::TlvItemValue) -> anyhow::Result<Option<u16>> {
+pub fn decode_target_position_tilt_percent100ths(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<Option<u16>> {
     if let tlv::TlvItemValue::Int(v) = inp {
         Ok(Some(*v as u16))
     } else {
@@ -358,7 +369,9 @@ pub fn decode_end_product_type(inp: &tlv::TlvItemValue) -> anyhow::Result<EndPro
 }
 
 /// Decode CurrentPositionLiftPercent100ths attribute (0x000E)
-pub fn decode_current_position_lift_percent100ths(inp: &tlv::TlvItemValue) -> anyhow::Result<Option<u16>> {
+pub fn decode_current_position_lift_percent100ths(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<Option<u16>> {
     if let tlv::TlvItemValue::Int(v) = inp {
         Ok(Some(*v as u16))
     } else {
@@ -367,7 +380,9 @@ pub fn decode_current_position_lift_percent100ths(inp: &tlv::TlvItemValue) -> an
 }
 
 /// Decode CurrentPositionTiltPercent100ths attribute (0x000F)
-pub fn decode_current_position_tilt_percent100ths(inp: &tlv::TlvItemValue) -> anyhow::Result<Option<u16>> {
+pub fn decode_current_position_tilt_percent100ths(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<Option<u16>> {
     if let tlv::TlvItemValue::Int(v) = inp {
         Ok(Some(*v as u16))
     } else {
@@ -393,7 +408,6 @@ pub fn decode_safety_status(inp: &tlv::TlvItemValue) -> anyhow::Result<SafetySta
     }
 }
 
-
 // JSON dispatcher function
 
 /// Decode attribute value and return as JSON string
@@ -405,97 +419,76 @@ pub fn decode_safety_status(inp: &tlv::TlvItemValue) -> anyhow::Result<SafetySta
 ///
 /// # Returns
 /// JSON string representation of the decoded value or error
-pub fn decode_attribute_json(cluster_id: u32, attribute_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_attribute_json(
+    cluster_id: u32,
+    attribute_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     // Verify this is the correct cluster
     if ![0x0102].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x0102], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x0102], got {}\"}}",
+            cluster_id
+        );
     }
 
     match attribute_id {
-        0x0000 => {
-            match decode_type_(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0005 => {
-            match decode_number_of_actuations_lift(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0006 => {
-            match decode_number_of_actuations_tilt(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0007 => {
-            match decode_config_status(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0008 => {
-            match decode_current_position_lift_percentage(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0009 => {
-            match decode_current_position_tilt_percentage(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x000A => {
-            match decode_operational_status(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x000B => {
-            match decode_target_position_lift_percent100ths(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x000C => {
-            match decode_target_position_tilt_percent100ths(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x000D => {
-            match decode_end_product_type(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x000E => {
-            match decode_current_position_lift_percent100ths(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x000F => {
-            match decode_current_position_tilt_percent100ths(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0017 => {
-            match decode_mode(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x001A => {
-            match decode_safety_status(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x0000 => match decode_type_(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0005 => match decode_number_of_actuations_lift(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0006 => match decode_number_of_actuations_tilt(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0007 => match decode_config_status(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0008 => match decode_current_position_lift_percentage(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0009 => match decode_current_position_tilt_percentage(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x000A => match decode_operational_status(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x000B => match decode_target_position_lift_percent100ths(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x000C => match decode_target_position_tilt_percent100ths(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x000D => match decode_end_product_type(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x000E => match decode_current_position_lift_percent100ths(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x000F => match decode_current_position_tilt_percent100ths(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0017 => match decode_mode(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x001A => match decode_safety_status(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown attribute ID: {}\"}}", attribute_id),
     }
 }
@@ -551,12 +544,20 @@ pub fn get_command_schema(cmd_id: u32) -> Option<Vec<crate::clusters::codec::Com
         0x00 => Some(vec![]),
         0x01 => Some(vec![]),
         0x02 => Some(vec![]),
-        0x05 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "lift_percent100ths_value", kind: crate::clusters::codec::FieldKind::U32, optional: false, nullable: false },
-        ]),
-        0x08 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "tilt_percent100ths_value", kind: crate::clusters::codec::FieldKind::U32, optional: false, nullable: false },
-        ]),
+        0x05 => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "lift_percent100ths_value",
+            kind: crate::clusters::codec::FieldKind::U32,
+            optional: false,
+            nullable: false,
+        }]),
+        0x08 => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "tilt_percent100ths_value",
+            kind: crate::clusters::codec::FieldKind::U32,
+            optional: false,
+            nullable: false,
+        }]),
         _ => None,
     }
 }
@@ -567,12 +568,14 @@ pub fn encode_command_json(cmd_id: u32, args: &serde_json::Value) -> anyhow::Res
         0x01 => Ok(vec![]),
         0x02 => Ok(vec![]),
         0x05 => {
-        let lift_percent100ths_value = crate::clusters::codec::json_util::get_u16(args, "lift_percent100ths_value")?;
-        encode_go_to_lift_percentage(lift_percent100ths_value)
+            let lift_percent100ths_value =
+                crate::clusters::codec::json_util::get_u16(args, "lift_percent100ths_value")?;
+            encode_go_to_lift_percentage(lift_percent100ths_value)
         }
         0x08 => {
-        let tilt_percent100ths_value = crate::clusters::codec::json_util::get_u16(args, "tilt_percent100ths_value")?;
-        encode_go_to_tilt_percentage(tilt_percent100ths_value)
+            let tilt_percent100ths_value =
+                crate::clusters::codec::json_util::get_u16(args, "tilt_percent100ths_value")?;
+            encode_go_to_tilt_percentage(tilt_percent100ths_value)
         }
         _ => Err(anyhow::anyhow!("unknown command ID: 0x{:02X}", cmd_id)),
     }
@@ -582,115 +585,284 @@ pub fn encode_command_json(cmd_id: u32, args: &serde_json::Value) -> anyhow::Res
 
 /// Invoke `UpOrOpen` command on cluster `Window Covering`.
 pub async fn up_or_open(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_WINDOW_COVERING, crate::clusters::defs::CLUSTER_WINDOW_COVERING_CMD_ID_UPOROPEN, &[]).await?;
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_WINDOW_COVERING,
+        crate::clusters::defs::CLUSTER_WINDOW_COVERING_CMD_ID_UPOROPEN,
+        &[],
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `DownOrClose` command on cluster `Window Covering`.
-pub async fn down_or_close(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_WINDOW_COVERING, crate::clusters::defs::CLUSTER_WINDOW_COVERING_CMD_ID_DOWNORCLOSE, &[]).await?;
+pub async fn down_or_close(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_WINDOW_COVERING,
+        crate::clusters::defs::CLUSTER_WINDOW_COVERING_CMD_ID_DOWNORCLOSE,
+        &[],
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `StopMotion` command on cluster `Window Covering`.
-pub async fn stop_motion(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_WINDOW_COVERING, crate::clusters::defs::CLUSTER_WINDOW_COVERING_CMD_ID_STOPMOTION, &[]).await?;
+pub async fn stop_motion(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_WINDOW_COVERING,
+        crate::clusters::defs::CLUSTER_WINDOW_COVERING_CMD_ID_STOPMOTION,
+        &[],
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `GoToLiftPercentage` command on cluster `Window Covering`.
-pub async fn go_to_lift_percentage(conn: &crate::controller::Connection, endpoint: u16, lift_percent100ths_value: u16) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_WINDOW_COVERING, crate::clusters::defs::CLUSTER_WINDOW_COVERING_CMD_ID_GOTOLIFTPERCENTAGE, &encode_go_to_lift_percentage(lift_percent100ths_value)?).await?;
+pub async fn go_to_lift_percentage(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    lift_percent100ths_value: u16,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_WINDOW_COVERING,
+        crate::clusters::defs::CLUSTER_WINDOW_COVERING_CMD_ID_GOTOLIFTPERCENTAGE,
+        &encode_go_to_lift_percentage(lift_percent100ths_value)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `GoToTiltPercentage` command on cluster `Window Covering`.
-pub async fn go_to_tilt_percentage(conn: &crate::controller::Connection, endpoint: u16, tilt_percent100ths_value: u16) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_WINDOW_COVERING, crate::clusters::defs::CLUSTER_WINDOW_COVERING_CMD_ID_GOTOTILTPERCENTAGE, &encode_go_to_tilt_percentage(tilt_percent100ths_value)?).await?;
+pub async fn go_to_tilt_percentage(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    tilt_percent100ths_value: u16,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_WINDOW_COVERING,
+        crate::clusters::defs::CLUSTER_WINDOW_COVERING_CMD_ID_GOTOTILTPERCENTAGE,
+        &encode_go_to_tilt_percentage(tilt_percent100ths_value)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Read `Type` attribute from cluster `Window Covering`.
-pub async fn read_type_(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Type> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_WINDOW_COVERING, crate::clusters::defs::CLUSTER_WINDOW_COVERING_ATTR_ID_TYPE).await?;
+pub async fn read_type_(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Type> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_WINDOW_COVERING,
+            crate::clusters::defs::CLUSTER_WINDOW_COVERING_ATTR_ID_TYPE,
+        )
+        .await?;
     decode_type_(&tlv)
 }
 
 /// Read `NumberOfActuationsLift` attribute from cluster `Window Covering`.
-pub async fn read_number_of_actuations_lift(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_WINDOW_COVERING, crate::clusters::defs::CLUSTER_WINDOW_COVERING_ATTR_ID_NUMBEROFACTUATIONSLIFT).await?;
+pub async fn read_number_of_actuations_lift(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_WINDOW_COVERING,
+            crate::clusters::defs::CLUSTER_WINDOW_COVERING_ATTR_ID_NUMBEROFACTUATIONSLIFT,
+        )
+        .await?;
     decode_number_of_actuations_lift(&tlv)
 }
 
 /// Read `NumberOfActuationsTilt` attribute from cluster `Window Covering`.
-pub async fn read_number_of_actuations_tilt(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_WINDOW_COVERING, crate::clusters::defs::CLUSTER_WINDOW_COVERING_ATTR_ID_NUMBEROFACTUATIONSTILT).await?;
+pub async fn read_number_of_actuations_tilt(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_WINDOW_COVERING,
+            crate::clusters::defs::CLUSTER_WINDOW_COVERING_ATTR_ID_NUMBEROFACTUATIONSTILT,
+        )
+        .await?;
     decode_number_of_actuations_tilt(&tlv)
 }
 
 /// Read `ConfigStatus` attribute from cluster `Window Covering`.
-pub async fn read_config_status(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<ConfigStatus> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_WINDOW_COVERING, crate::clusters::defs::CLUSTER_WINDOW_COVERING_ATTR_ID_CONFIGSTATUS).await?;
+pub async fn read_config_status(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<ConfigStatus> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_WINDOW_COVERING,
+            crate::clusters::defs::CLUSTER_WINDOW_COVERING_ATTR_ID_CONFIGSTATUS,
+        )
+        .await?;
     decode_config_status(&tlv)
 }
 
 /// Read `CurrentPositionLiftPercentage` attribute from cluster `Window Covering`.
-pub async fn read_current_position_lift_percentage(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u8>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_WINDOW_COVERING, crate::clusters::defs::CLUSTER_WINDOW_COVERING_ATTR_ID_CURRENTPOSITIONLIFTPERCENTAGE).await?;
+pub async fn read_current_position_lift_percentage(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u8>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_WINDOW_COVERING,
+            crate::clusters::defs::CLUSTER_WINDOW_COVERING_ATTR_ID_CURRENTPOSITIONLIFTPERCENTAGE,
+        )
+        .await?;
     decode_current_position_lift_percentage(&tlv)
 }
 
 /// Read `CurrentPositionTiltPercentage` attribute from cluster `Window Covering`.
-pub async fn read_current_position_tilt_percentage(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u8>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_WINDOW_COVERING, crate::clusters::defs::CLUSTER_WINDOW_COVERING_ATTR_ID_CURRENTPOSITIONTILTPERCENTAGE).await?;
+pub async fn read_current_position_tilt_percentage(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u8>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_WINDOW_COVERING,
+            crate::clusters::defs::CLUSTER_WINDOW_COVERING_ATTR_ID_CURRENTPOSITIONTILTPERCENTAGE,
+        )
+        .await?;
     decode_current_position_tilt_percentage(&tlv)
 }
 
 /// Read `OperationalStatus` attribute from cluster `Window Covering`.
-pub async fn read_operational_status(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<OperationalStatus> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_WINDOW_COVERING, crate::clusters::defs::CLUSTER_WINDOW_COVERING_ATTR_ID_OPERATIONALSTATUS).await?;
+pub async fn read_operational_status(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<OperationalStatus> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_WINDOW_COVERING,
+            crate::clusters::defs::CLUSTER_WINDOW_COVERING_ATTR_ID_OPERATIONALSTATUS,
+        )
+        .await?;
     decode_operational_status(&tlv)
 }
 
 /// Read `TargetPositionLiftPercent100ths` attribute from cluster `Window Covering`.
-pub async fn read_target_position_lift_percent100ths(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u16>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_WINDOW_COVERING, crate::clusters::defs::CLUSTER_WINDOW_COVERING_ATTR_ID_TARGETPOSITIONLIFTPERCENT100THS).await?;
+pub async fn read_target_position_lift_percent100ths(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u16>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_WINDOW_COVERING,
+            crate::clusters::defs::CLUSTER_WINDOW_COVERING_ATTR_ID_TARGETPOSITIONLIFTPERCENT100THS,
+        )
+        .await?;
     decode_target_position_lift_percent100ths(&tlv)
 }
 
 /// Read `TargetPositionTiltPercent100ths` attribute from cluster `Window Covering`.
-pub async fn read_target_position_tilt_percent100ths(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u16>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_WINDOW_COVERING, crate::clusters::defs::CLUSTER_WINDOW_COVERING_ATTR_ID_TARGETPOSITIONTILTPERCENT100THS).await?;
+pub async fn read_target_position_tilt_percent100ths(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u16>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_WINDOW_COVERING,
+            crate::clusters::defs::CLUSTER_WINDOW_COVERING_ATTR_ID_TARGETPOSITIONTILTPERCENT100THS,
+        )
+        .await?;
     decode_target_position_tilt_percent100ths(&tlv)
 }
 
 /// Read `EndProductType` attribute from cluster `Window Covering`.
-pub async fn read_end_product_type(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<EndProductType> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_WINDOW_COVERING, crate::clusters::defs::CLUSTER_WINDOW_COVERING_ATTR_ID_ENDPRODUCTTYPE).await?;
+pub async fn read_end_product_type(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<EndProductType> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_WINDOW_COVERING,
+            crate::clusters::defs::CLUSTER_WINDOW_COVERING_ATTR_ID_ENDPRODUCTTYPE,
+        )
+        .await?;
     decode_end_product_type(&tlv)
 }
 
 /// Read `CurrentPositionLiftPercent100ths` attribute from cluster `Window Covering`.
-pub async fn read_current_position_lift_percent100ths(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u16>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_WINDOW_COVERING, crate::clusters::defs::CLUSTER_WINDOW_COVERING_ATTR_ID_CURRENTPOSITIONLIFTPERCENT100THS).await?;
+pub async fn read_current_position_lift_percent100ths(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u16>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_WINDOW_COVERING,
+            crate::clusters::defs::CLUSTER_WINDOW_COVERING_ATTR_ID_CURRENTPOSITIONLIFTPERCENT100THS,
+        )
+        .await?;
     decode_current_position_lift_percent100ths(&tlv)
 }
 
 /// Read `CurrentPositionTiltPercent100ths` attribute from cluster `Window Covering`.
-pub async fn read_current_position_tilt_percent100ths(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u16>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_WINDOW_COVERING, crate::clusters::defs::CLUSTER_WINDOW_COVERING_ATTR_ID_CURRENTPOSITIONTILTPERCENT100THS).await?;
+pub async fn read_current_position_tilt_percent100ths(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u16>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_WINDOW_COVERING,
+            crate::clusters::defs::CLUSTER_WINDOW_COVERING_ATTR_ID_CURRENTPOSITIONTILTPERCENT100THS,
+        )
+        .await?;
     decode_current_position_tilt_percent100ths(&tlv)
 }
 
 /// Read `Mode` attribute from cluster `Window Covering`.
-pub async fn read_mode(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Mode> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_WINDOW_COVERING, crate::clusters::defs::CLUSTER_WINDOW_COVERING_ATTR_ID_MODE).await?;
+pub async fn read_mode(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Mode> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_WINDOW_COVERING,
+            crate::clusters::defs::CLUSTER_WINDOW_COVERING_ATTR_ID_MODE,
+        )
+        .await?;
     decode_mode(&tlv)
 }
 
 /// Read `SafetyStatus` attribute from cluster `Window Covering`.
-pub async fn read_safety_status(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<SafetyStatus> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_WINDOW_COVERING, crate::clusters::defs::CLUSTER_WINDOW_COVERING_ATTR_ID_SAFETYSTATUS).await?;
+pub async fn read_safety_status(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<SafetyStatus> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_WINDOW_COVERING,
+            crate::clusters::defs::CLUSTER_WINDOW_COVERING_ATTR_ID_SAFETYSTATUS,
+        )
+        .await?;
     decode_safety_status(&tlv)
 }
-

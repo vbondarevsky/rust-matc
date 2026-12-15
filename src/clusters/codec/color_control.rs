@@ -9,7 +9,6 @@ use crate::tlv;
 use anyhow;
 use serde_json;
 
-
 // Enum definitions
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -336,281 +335,407 @@ pub mod updateflags {
 // Command encoders
 
 /// Encode MoveToHue command (0x00)
-pub fn encode_move_to_hue(hue: u8, direction: Direction, transition_time: u16, options_mask: Options, options_override: Options) -> anyhow::Result<Vec<u8>> {
+pub fn encode_move_to_hue(
+    hue: u8,
+    direction: Direction,
+    transition_time: u16,
+    options_mask: Options,
+    options_override: Options,
+) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt8(hue)).into(),
-        (1, tlv::TlvItemValueEnc::UInt8(direction.to_u8())).into(),
-        (2, tlv::TlvItemValueEnc::UInt16(transition_time)).into(),
-        (3, tlv::TlvItemValueEnc::UInt8(options_mask)).into(),
-        (4, tlv::TlvItemValueEnc::UInt8(options_override)).into(),
+            (0, tlv::TlvItemValueEnc::UInt8(hue)).into(),
+            (1, tlv::TlvItemValueEnc::UInt8(direction.to_u8())).into(),
+            (2, tlv::TlvItemValueEnc::UInt16(transition_time)).into(),
+            (3, tlv::TlvItemValueEnc::UInt8(options_mask)).into(),
+            (4, tlv::TlvItemValueEnc::UInt8(options_override)).into(),
         ]),
     };
     Ok(tlv.encode()?)
 }
 
 /// Encode MoveHue command (0x01)
-pub fn encode_move_hue(move_mode: MoveMode, rate: u8, options_mask: Options, options_override: Options) -> anyhow::Result<Vec<u8>> {
+pub fn encode_move_hue(
+    move_mode: MoveMode,
+    rate: u8,
+    options_mask: Options,
+    options_override: Options,
+) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt8(move_mode.to_u8())).into(),
-        (1, tlv::TlvItemValueEnc::UInt8(rate)).into(),
-        (2, tlv::TlvItemValueEnc::UInt8(options_mask)).into(),
-        (3, tlv::TlvItemValueEnc::UInt8(options_override)).into(),
+            (0, tlv::TlvItemValueEnc::UInt8(move_mode.to_u8())).into(),
+            (1, tlv::TlvItemValueEnc::UInt8(rate)).into(),
+            (2, tlv::TlvItemValueEnc::UInt8(options_mask)).into(),
+            (3, tlv::TlvItemValueEnc::UInt8(options_override)).into(),
         ]),
     };
     Ok(tlv.encode()?)
 }
 
 /// Encode StepHue command (0x02)
-pub fn encode_step_hue(step_mode: StepMode, step_size: u8, transition_time: u8, options_mask: Options, options_override: Options) -> anyhow::Result<Vec<u8>> {
+pub fn encode_step_hue(
+    step_mode: StepMode,
+    step_size: u8,
+    transition_time: u8,
+    options_mask: Options,
+    options_override: Options,
+) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt8(step_mode.to_u8())).into(),
-        (1, tlv::TlvItemValueEnc::UInt8(step_size)).into(),
-        (2, tlv::TlvItemValueEnc::UInt8(transition_time)).into(),
-        (3, tlv::TlvItemValueEnc::UInt8(options_mask)).into(),
-        (4, tlv::TlvItemValueEnc::UInt8(options_override)).into(),
+            (0, tlv::TlvItemValueEnc::UInt8(step_mode.to_u8())).into(),
+            (1, tlv::TlvItemValueEnc::UInt8(step_size)).into(),
+            (2, tlv::TlvItemValueEnc::UInt8(transition_time)).into(),
+            (3, tlv::TlvItemValueEnc::UInt8(options_mask)).into(),
+            (4, tlv::TlvItemValueEnc::UInt8(options_override)).into(),
         ]),
     };
     Ok(tlv.encode()?)
 }
 
 /// Encode MoveToSaturation command (0x03)
-pub fn encode_move_to_saturation(saturation: u8, transition_time: u16, options_mask: Options, options_override: Options) -> anyhow::Result<Vec<u8>> {
+pub fn encode_move_to_saturation(
+    saturation: u8,
+    transition_time: u16,
+    options_mask: Options,
+    options_override: Options,
+) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt8(saturation)).into(),
-        (1, tlv::TlvItemValueEnc::UInt16(transition_time)).into(),
-        (2, tlv::TlvItemValueEnc::UInt8(options_mask)).into(),
-        (3, tlv::TlvItemValueEnc::UInt8(options_override)).into(),
+            (0, tlv::TlvItemValueEnc::UInt8(saturation)).into(),
+            (1, tlv::TlvItemValueEnc::UInt16(transition_time)).into(),
+            (2, tlv::TlvItemValueEnc::UInt8(options_mask)).into(),
+            (3, tlv::TlvItemValueEnc::UInt8(options_override)).into(),
         ]),
     };
     Ok(tlv.encode()?)
 }
 
 /// Encode MoveSaturation command (0x04)
-pub fn encode_move_saturation(move_mode: MoveMode, rate: u8, options_mask: Options, options_override: Options) -> anyhow::Result<Vec<u8>> {
+pub fn encode_move_saturation(
+    move_mode: MoveMode,
+    rate: u8,
+    options_mask: Options,
+    options_override: Options,
+) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt8(move_mode.to_u8())).into(),
-        (1, tlv::TlvItemValueEnc::UInt8(rate)).into(),
-        (2, tlv::TlvItemValueEnc::UInt8(options_mask)).into(),
-        (3, tlv::TlvItemValueEnc::UInt8(options_override)).into(),
+            (0, tlv::TlvItemValueEnc::UInt8(move_mode.to_u8())).into(),
+            (1, tlv::TlvItemValueEnc::UInt8(rate)).into(),
+            (2, tlv::TlvItemValueEnc::UInt8(options_mask)).into(),
+            (3, tlv::TlvItemValueEnc::UInt8(options_override)).into(),
         ]),
     };
     Ok(tlv.encode()?)
 }
 
 /// Encode StepSaturation command (0x05)
-pub fn encode_step_saturation(step_mode: StepMode, step_size: u8, transition_time: u8, options_mask: Options, options_override: Options) -> anyhow::Result<Vec<u8>> {
+pub fn encode_step_saturation(
+    step_mode: StepMode,
+    step_size: u8,
+    transition_time: u8,
+    options_mask: Options,
+    options_override: Options,
+) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt8(step_mode.to_u8())).into(),
-        (1, tlv::TlvItemValueEnc::UInt8(step_size)).into(),
-        (2, tlv::TlvItemValueEnc::UInt8(transition_time)).into(),
-        (3, tlv::TlvItemValueEnc::UInt8(options_mask)).into(),
-        (4, tlv::TlvItemValueEnc::UInt8(options_override)).into(),
+            (0, tlv::TlvItemValueEnc::UInt8(step_mode.to_u8())).into(),
+            (1, tlv::TlvItemValueEnc::UInt8(step_size)).into(),
+            (2, tlv::TlvItemValueEnc::UInt8(transition_time)).into(),
+            (3, tlv::TlvItemValueEnc::UInt8(options_mask)).into(),
+            (4, tlv::TlvItemValueEnc::UInt8(options_override)).into(),
         ]),
     };
     Ok(tlv.encode()?)
 }
 
 /// Encode MoveToHueAndSaturation command (0x06)
-pub fn encode_move_to_hue_and_saturation(hue: u8, saturation: u8, transition_time: u16, options_mask: Options, options_override: Options) -> anyhow::Result<Vec<u8>> {
+pub fn encode_move_to_hue_and_saturation(
+    hue: u8,
+    saturation: u8,
+    transition_time: u16,
+    options_mask: Options,
+    options_override: Options,
+) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt8(hue)).into(),
-        (1, tlv::TlvItemValueEnc::UInt8(saturation)).into(),
-        (2, tlv::TlvItemValueEnc::UInt16(transition_time)).into(),
-        (3, tlv::TlvItemValueEnc::UInt8(options_mask)).into(),
-        (4, tlv::TlvItemValueEnc::UInt8(options_override)).into(),
+            (0, tlv::TlvItemValueEnc::UInt8(hue)).into(),
+            (1, tlv::TlvItemValueEnc::UInt8(saturation)).into(),
+            (2, tlv::TlvItemValueEnc::UInt16(transition_time)).into(),
+            (3, tlv::TlvItemValueEnc::UInt8(options_mask)).into(),
+            (4, tlv::TlvItemValueEnc::UInt8(options_override)).into(),
         ]),
     };
     Ok(tlv.encode()?)
 }
 
 /// Encode MoveToColor command (0x07)
-pub fn encode_move_to_color(color_x: u16, color_y: u16, transition_time: u16, options_mask: Options, options_override: Options) -> anyhow::Result<Vec<u8>> {
+pub fn encode_move_to_color(
+    color_x: u16,
+    color_y: u16,
+    transition_time: u16,
+    options_mask: Options,
+    options_override: Options,
+) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt16(color_x)).into(),
-        (1, tlv::TlvItemValueEnc::UInt16(color_y)).into(),
-        (2, tlv::TlvItemValueEnc::UInt16(transition_time)).into(),
-        (3, tlv::TlvItemValueEnc::UInt8(options_mask)).into(),
-        (4, tlv::TlvItemValueEnc::UInt8(options_override)).into(),
+            (0, tlv::TlvItemValueEnc::UInt16(color_x)).into(),
+            (1, tlv::TlvItemValueEnc::UInt16(color_y)).into(),
+            (2, tlv::TlvItemValueEnc::UInt16(transition_time)).into(),
+            (3, tlv::TlvItemValueEnc::UInt8(options_mask)).into(),
+            (4, tlv::TlvItemValueEnc::UInt8(options_override)).into(),
         ]),
     };
     Ok(tlv.encode()?)
 }
 
 /// Encode MoveColor command (0x08)
-pub fn encode_move_color(rate_x: i16, rate_y: i16, options_mask: Options, options_override: Options) -> anyhow::Result<Vec<u8>> {
+pub fn encode_move_color(
+    rate_x: i16,
+    rate_y: i16,
+    options_mask: Options,
+    options_override: Options,
+) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::Int16(rate_x)).into(),
-        (1, tlv::TlvItemValueEnc::Int16(rate_y)).into(),
-        (2, tlv::TlvItemValueEnc::UInt8(options_mask)).into(),
-        (3, tlv::TlvItemValueEnc::UInt8(options_override)).into(),
+            (0, tlv::TlvItemValueEnc::Int16(rate_x)).into(),
+            (1, tlv::TlvItemValueEnc::Int16(rate_y)).into(),
+            (2, tlv::TlvItemValueEnc::UInt8(options_mask)).into(),
+            (3, tlv::TlvItemValueEnc::UInt8(options_override)).into(),
         ]),
     };
     Ok(tlv.encode()?)
 }
 
 /// Encode StepColor command (0x09)
-pub fn encode_step_color(step_x: i16, step_y: i16, transition_time: u16, options_mask: Options, options_override: Options) -> anyhow::Result<Vec<u8>> {
+pub fn encode_step_color(
+    step_x: i16,
+    step_y: i16,
+    transition_time: u16,
+    options_mask: Options,
+    options_override: Options,
+) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::Int16(step_x)).into(),
-        (1, tlv::TlvItemValueEnc::Int16(step_y)).into(),
-        (2, tlv::TlvItemValueEnc::UInt16(transition_time)).into(),
-        (3, tlv::TlvItemValueEnc::UInt8(options_mask)).into(),
-        (4, tlv::TlvItemValueEnc::UInt8(options_override)).into(),
+            (0, tlv::TlvItemValueEnc::Int16(step_x)).into(),
+            (1, tlv::TlvItemValueEnc::Int16(step_y)).into(),
+            (2, tlv::TlvItemValueEnc::UInt16(transition_time)).into(),
+            (3, tlv::TlvItemValueEnc::UInt8(options_mask)).into(),
+            (4, tlv::TlvItemValueEnc::UInt8(options_override)).into(),
         ]),
     };
     Ok(tlv.encode()?)
 }
 
 /// Encode MoveToColorTemperature command (0x0A)
-pub fn encode_move_to_color_temperature(color_temperature_mireds: u16, transition_time: u16, options_mask: Options, options_override: Options) -> anyhow::Result<Vec<u8>> {
+pub fn encode_move_to_color_temperature(
+    color_temperature_mireds: u16,
+    transition_time: u16,
+    options_mask: Options,
+    options_override: Options,
+) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt16(color_temperature_mireds)).into(),
-        (1, tlv::TlvItemValueEnc::UInt16(transition_time)).into(),
-        (2, tlv::TlvItemValueEnc::UInt8(options_mask)).into(),
-        (3, tlv::TlvItemValueEnc::UInt8(options_override)).into(),
+            (0, tlv::TlvItemValueEnc::UInt16(color_temperature_mireds)).into(),
+            (1, tlv::TlvItemValueEnc::UInt16(transition_time)).into(),
+            (2, tlv::TlvItemValueEnc::UInt8(options_mask)).into(),
+            (3, tlv::TlvItemValueEnc::UInt8(options_override)).into(),
         ]),
     };
     Ok(tlv.encode()?)
 }
 
 /// Encode EnhancedMoveToHue command (0x40)
-pub fn encode_enhanced_move_to_hue(enhanced_hue: u16, direction: Direction, transition_time: u16, options_mask: Options, options_override: Options) -> anyhow::Result<Vec<u8>> {
+pub fn encode_enhanced_move_to_hue(
+    enhanced_hue: u16,
+    direction: Direction,
+    transition_time: u16,
+    options_mask: Options,
+    options_override: Options,
+) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt16(enhanced_hue)).into(),
-        (1, tlv::TlvItemValueEnc::UInt8(direction.to_u8())).into(),
-        (2, tlv::TlvItemValueEnc::UInt16(transition_time)).into(),
-        (3, tlv::TlvItemValueEnc::UInt8(options_mask)).into(),
-        (4, tlv::TlvItemValueEnc::UInt8(options_override)).into(),
+            (0, tlv::TlvItemValueEnc::UInt16(enhanced_hue)).into(),
+            (1, tlv::TlvItemValueEnc::UInt8(direction.to_u8())).into(),
+            (2, tlv::TlvItemValueEnc::UInt16(transition_time)).into(),
+            (3, tlv::TlvItemValueEnc::UInt8(options_mask)).into(),
+            (4, tlv::TlvItemValueEnc::UInt8(options_override)).into(),
         ]),
     };
     Ok(tlv.encode()?)
 }
 
 /// Encode EnhancedMoveHue command (0x41)
-pub fn encode_enhanced_move_hue(move_mode: MoveMode, rate: u16, options_mask: Options, options_override: Options) -> anyhow::Result<Vec<u8>> {
+pub fn encode_enhanced_move_hue(
+    move_mode: MoveMode,
+    rate: u16,
+    options_mask: Options,
+    options_override: Options,
+) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt8(move_mode.to_u8())).into(),
-        (1, tlv::TlvItemValueEnc::UInt16(rate)).into(),
-        (2, tlv::TlvItemValueEnc::UInt8(options_mask)).into(),
-        (3, tlv::TlvItemValueEnc::UInt8(options_override)).into(),
+            (0, tlv::TlvItemValueEnc::UInt8(move_mode.to_u8())).into(),
+            (1, tlv::TlvItemValueEnc::UInt16(rate)).into(),
+            (2, tlv::TlvItemValueEnc::UInt8(options_mask)).into(),
+            (3, tlv::TlvItemValueEnc::UInt8(options_override)).into(),
         ]),
     };
     Ok(tlv.encode()?)
 }
 
 /// Encode EnhancedStepHue command (0x42)
-pub fn encode_enhanced_step_hue(step_mode: StepMode, step_size: u16, transition_time: u16, options_mask: Options, options_override: Options) -> anyhow::Result<Vec<u8>> {
+pub fn encode_enhanced_step_hue(
+    step_mode: StepMode,
+    step_size: u16,
+    transition_time: u16,
+    options_mask: Options,
+    options_override: Options,
+) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt8(step_mode.to_u8())).into(),
-        (1, tlv::TlvItemValueEnc::UInt16(step_size)).into(),
-        (2, tlv::TlvItemValueEnc::UInt16(transition_time)).into(),
-        (3, tlv::TlvItemValueEnc::UInt8(options_mask)).into(),
-        (4, tlv::TlvItemValueEnc::UInt8(options_override)).into(),
+            (0, tlv::TlvItemValueEnc::UInt8(step_mode.to_u8())).into(),
+            (1, tlv::TlvItemValueEnc::UInt16(step_size)).into(),
+            (2, tlv::TlvItemValueEnc::UInt16(transition_time)).into(),
+            (3, tlv::TlvItemValueEnc::UInt8(options_mask)).into(),
+            (4, tlv::TlvItemValueEnc::UInt8(options_override)).into(),
         ]),
     };
     Ok(tlv.encode()?)
 }
 
 /// Encode EnhancedMoveToHueAndSaturation command (0x43)
-pub fn encode_enhanced_move_to_hue_and_saturation(enhanced_hue: u16, saturation: u8, transition_time: u16, options_mask: Options, options_override: Options) -> anyhow::Result<Vec<u8>> {
+pub fn encode_enhanced_move_to_hue_and_saturation(
+    enhanced_hue: u16,
+    saturation: u8,
+    transition_time: u16,
+    options_mask: Options,
+    options_override: Options,
+) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt16(enhanced_hue)).into(),
-        (1, tlv::TlvItemValueEnc::UInt8(saturation)).into(),
-        (2, tlv::TlvItemValueEnc::UInt16(transition_time)).into(),
-        (3, tlv::TlvItemValueEnc::UInt8(options_mask)).into(),
-        (4, tlv::TlvItemValueEnc::UInt8(options_override)).into(),
+            (0, tlv::TlvItemValueEnc::UInt16(enhanced_hue)).into(),
+            (1, tlv::TlvItemValueEnc::UInt8(saturation)).into(),
+            (2, tlv::TlvItemValueEnc::UInt16(transition_time)).into(),
+            (3, tlv::TlvItemValueEnc::UInt8(options_mask)).into(),
+            (4, tlv::TlvItemValueEnc::UInt8(options_override)).into(),
         ]),
     };
     Ok(tlv.encode()?)
 }
 
 /// Encode ColorLoopSet command (0x44)
-pub fn encode_color_loop_set(update_flags: UpdateFlags, action: ColorLoopAction, direction: ColorLoopDirection, time: u16, start_hue: u16, options_mask: Options, options_override: Options) -> anyhow::Result<Vec<u8>> {
+pub fn encode_color_loop_set(
+    update_flags: UpdateFlags,
+    action: ColorLoopAction,
+    direction: ColorLoopDirection,
+    time: u16,
+    start_hue: u16,
+    options_mask: Options,
+    options_override: Options,
+) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt8(update_flags)).into(),
-        (1, tlv::TlvItemValueEnc::UInt8(action.to_u8())).into(),
-        (2, tlv::TlvItemValueEnc::UInt8(direction.to_u8())).into(),
-        (3, tlv::TlvItemValueEnc::UInt16(time)).into(),
-        (4, tlv::TlvItemValueEnc::UInt16(start_hue)).into(),
-        (5, tlv::TlvItemValueEnc::UInt8(options_mask)).into(),
-        (6, tlv::TlvItemValueEnc::UInt8(options_override)).into(),
+            (0, tlv::TlvItemValueEnc::UInt8(update_flags)).into(),
+            (1, tlv::TlvItemValueEnc::UInt8(action.to_u8())).into(),
+            (2, tlv::TlvItemValueEnc::UInt8(direction.to_u8())).into(),
+            (3, tlv::TlvItemValueEnc::UInt16(time)).into(),
+            (4, tlv::TlvItemValueEnc::UInt16(start_hue)).into(),
+            (5, tlv::TlvItemValueEnc::UInt8(options_mask)).into(),
+            (6, tlv::TlvItemValueEnc::UInt8(options_override)).into(),
         ]),
     };
     Ok(tlv.encode()?)
 }
 
 /// Encode StopMoveStep command (0x47)
-pub fn encode_stop_move_step(options_mask: Options, options_override: Options) -> anyhow::Result<Vec<u8>> {
+pub fn encode_stop_move_step(
+    options_mask: Options,
+    options_override: Options,
+) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt8(options_mask)).into(),
-        (1, tlv::TlvItemValueEnc::UInt8(options_override)).into(),
+            (0, tlv::TlvItemValueEnc::UInt8(options_mask)).into(),
+            (1, tlv::TlvItemValueEnc::UInt8(options_override)).into(),
         ]),
     };
     Ok(tlv.encode()?)
 }
 
 /// Encode MoveColorTemperature command (0x4B)
-pub fn encode_move_color_temperature(move_mode: MoveMode, rate: u16, color_temperature_minimum_mireds: u16, color_temperature_maximum_mireds: u16, options_mask: Options, options_override: Options) -> anyhow::Result<Vec<u8>> {
+pub fn encode_move_color_temperature(
+    move_mode: MoveMode,
+    rate: u16,
+    color_temperature_minimum_mireds: u16,
+    color_temperature_maximum_mireds: u16,
+    options_mask: Options,
+    options_override: Options,
+) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt8(move_mode.to_u8())).into(),
-        (1, tlv::TlvItemValueEnc::UInt16(rate)).into(),
-        (2, tlv::TlvItemValueEnc::UInt16(color_temperature_minimum_mireds)).into(),
-        (3, tlv::TlvItemValueEnc::UInt16(color_temperature_maximum_mireds)).into(),
-        (4, tlv::TlvItemValueEnc::UInt8(options_mask)).into(),
-        (5, tlv::TlvItemValueEnc::UInt8(options_override)).into(),
+            (0, tlv::TlvItemValueEnc::UInt8(move_mode.to_u8())).into(),
+            (1, tlv::TlvItemValueEnc::UInt16(rate)).into(),
+            (
+                2,
+                tlv::TlvItemValueEnc::UInt16(color_temperature_minimum_mireds),
+            )
+                .into(),
+            (
+                3,
+                tlv::TlvItemValueEnc::UInt16(color_temperature_maximum_mireds),
+            )
+                .into(),
+            (4, tlv::TlvItemValueEnc::UInt8(options_mask)).into(),
+            (5, tlv::TlvItemValueEnc::UInt8(options_override)).into(),
         ]),
     };
     Ok(tlv.encode()?)
 }
 
 /// Encode StepColorTemperature command (0x4C)
-pub fn encode_step_color_temperature(step_mode: StepMode, step_size: u16, transition_time: u16, color_temperature_minimum_mireds: u16, color_temperature_maximum_mireds: u16, options_mask: Options, options_override: Options) -> anyhow::Result<Vec<u8>> {
+pub fn encode_step_color_temperature(
+    step_mode: StepMode,
+    step_size: u16,
+    transition_time: u16,
+    color_temperature_minimum_mireds: u16,
+    color_temperature_maximum_mireds: u16,
+    options_mask: Options,
+    options_override: Options,
+) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt8(step_mode.to_u8())).into(),
-        (1, tlv::TlvItemValueEnc::UInt16(step_size)).into(),
-        (2, tlv::TlvItemValueEnc::UInt16(transition_time)).into(),
-        (3, tlv::TlvItemValueEnc::UInt16(color_temperature_minimum_mireds)).into(),
-        (4, tlv::TlvItemValueEnc::UInt16(color_temperature_maximum_mireds)).into(),
-        (5, tlv::TlvItemValueEnc::UInt8(options_mask)).into(),
-        (6, tlv::TlvItemValueEnc::UInt8(options_override)).into(),
+            (0, tlv::TlvItemValueEnc::UInt8(step_mode.to_u8())).into(),
+            (1, tlv::TlvItemValueEnc::UInt16(step_size)).into(),
+            (2, tlv::TlvItemValueEnc::UInt16(transition_time)).into(),
+            (
+                3,
+                tlv::TlvItemValueEnc::UInt16(color_temperature_minimum_mireds),
+            )
+                .into(),
+            (
+                4,
+                tlv::TlvItemValueEnc::UInt16(color_temperature_maximum_mireds),
+            )
+                .into(),
+            (5, tlv::TlvItemValueEnc::UInt8(options_mask)).into(),
+            (6, tlv::TlvItemValueEnc::UInt8(options_override)).into(),
         ]),
     };
     Ok(tlv.encode()?)
@@ -1069,7 +1194,9 @@ pub fn decode_color_temp_physical_max_mireds(inp: &tlv::TlvItemValue) -> anyhow:
 }
 
 /// Decode CoupleColorTempToLevelMinMireds attribute (0x400D)
-pub fn decode_couple_color_temp_to_level_min_mireds(inp: &tlv::TlvItemValue) -> anyhow::Result<u16> {
+pub fn decode_couple_color_temp_to_level_min_mireds(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<u16> {
     if let tlv::TlvItemValue::Int(v) = inp {
         Ok(*v as u16)
     } else {
@@ -1078,14 +1205,15 @@ pub fn decode_couple_color_temp_to_level_min_mireds(inp: &tlv::TlvItemValue) -> 
 }
 
 /// Decode StartUpColorTemperatureMireds attribute (0x4010)
-pub fn decode_start_up_color_temperature_mireds(inp: &tlv::TlvItemValue) -> anyhow::Result<Option<u16>> {
+pub fn decode_start_up_color_temperature_mireds(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<Option<u16>> {
     if let tlv::TlvItemValue::Int(v) = inp {
         Ok(Some(*v as u16))
     } else {
         Ok(None)
     }
 }
-
 
 // JSON dispatcher function
 
@@ -1098,325 +1226,228 @@ pub fn decode_start_up_color_temperature_mireds(inp: &tlv::TlvItemValue) -> anyh
 ///
 /// # Returns
 /// JSON string representation of the decoded value or error
-pub fn decode_attribute_json(cluster_id: u32, attribute_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_attribute_json(
+    cluster_id: u32,
+    attribute_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     // Verify this is the correct cluster
     if ![0x0300].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x0300], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x0300], got {}\"}}",
+            cluster_id
+        );
     }
 
     match attribute_id {
-        0x0000 => {
-            match decode_current_hue(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0001 => {
-            match decode_current_saturation(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0002 => {
-            match decode_remaining_time(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0003 => {
-            match decode_current_x(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0004 => {
-            match decode_current_y(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0005 => {
-            match decode_drift_compensation(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0006 => {
-            match decode_compensation_text(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0007 => {
-            match decode_color_temperature_mireds(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0008 => {
-            match decode_color_mode(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x000F => {
-            match decode_options(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0010 => {
-            match decode_number_of_primaries(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0011 => {
-            match decode_primary1_x(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0012 => {
-            match decode_primary1_y(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0013 => {
-            match decode_primary1_intensity(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0015 => {
-            match decode_primary2_x(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0016 => {
-            match decode_primary2_y(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0017 => {
-            match decode_primary2_intensity(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0019 => {
-            match decode_primary3_x(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x001A => {
-            match decode_primary3_y(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x001B => {
-            match decode_primary3_intensity(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0020 => {
-            match decode_primary4_x(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0021 => {
-            match decode_primary4_y(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0022 => {
-            match decode_primary4_intensity(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0024 => {
-            match decode_primary5_x(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0025 => {
-            match decode_primary5_y(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0026 => {
-            match decode_primary5_intensity(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0028 => {
-            match decode_primary6_x(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0029 => {
-            match decode_primary6_y(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x002A => {
-            match decode_primary6_intensity(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0030 => {
-            match decode_white_point_x(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0031 => {
-            match decode_white_point_y(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0032 => {
-            match decode_color_point_rx(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0033 => {
-            match decode_color_point_ry(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0034 => {
-            match decode_color_point_r_intensity(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0036 => {
-            match decode_color_point_gx(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0037 => {
-            match decode_color_point_gy(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0038 => {
-            match decode_color_point_g_intensity(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x003A => {
-            match decode_color_point_bx(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x003B => {
-            match decode_color_point_by(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x003C => {
-            match decode_color_point_b_intensity(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x4000 => {
-            match decode_enhanced_current_hue(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x4001 => {
-            match decode_enhanced_color_mode(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x4002 => {
-            match decode_color_loop_active(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x4003 => {
-            match decode_color_loop_direction(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x4004 => {
-            match decode_color_loop_time(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x4005 => {
-            match decode_color_loop_start_enhanced_hue(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x4006 => {
-            match decode_color_loop_stored_enhanced_hue(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x400A => {
-            match decode_color_capabilities(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x400B => {
-            match decode_color_temp_physical_min_mireds(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x400C => {
-            match decode_color_temp_physical_max_mireds(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x400D => {
-            match decode_couple_color_temp_to_level_min_mireds(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x4010 => {
-            match decode_start_up_color_temperature_mireds(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x0000 => match decode_current_hue(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0001 => match decode_current_saturation(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0002 => match decode_remaining_time(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0003 => match decode_current_x(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0004 => match decode_current_y(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0005 => match decode_drift_compensation(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0006 => match decode_compensation_text(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0007 => match decode_color_temperature_mireds(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0008 => match decode_color_mode(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x000F => match decode_options(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0010 => match decode_number_of_primaries(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0011 => match decode_primary1_x(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0012 => match decode_primary1_y(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0013 => match decode_primary1_intensity(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0015 => match decode_primary2_x(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0016 => match decode_primary2_y(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0017 => match decode_primary2_intensity(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0019 => match decode_primary3_x(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x001A => match decode_primary3_y(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x001B => match decode_primary3_intensity(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0020 => match decode_primary4_x(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0021 => match decode_primary4_y(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0022 => match decode_primary4_intensity(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0024 => match decode_primary5_x(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0025 => match decode_primary5_y(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0026 => match decode_primary5_intensity(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0028 => match decode_primary6_x(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0029 => match decode_primary6_y(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x002A => match decode_primary6_intensity(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0030 => match decode_white_point_x(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0031 => match decode_white_point_y(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0032 => match decode_color_point_rx(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0033 => match decode_color_point_ry(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0034 => match decode_color_point_r_intensity(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0036 => match decode_color_point_gx(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0037 => match decode_color_point_gy(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0038 => match decode_color_point_g_intensity(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x003A => match decode_color_point_bx(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x003B => match decode_color_point_by(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x003C => match decode_color_point_b_intensity(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x4000 => match decode_enhanced_current_hue(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x4001 => match decode_enhanced_color_mode(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x4002 => match decode_color_loop_active(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x4003 => match decode_color_loop_direction(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x4004 => match decode_color_loop_time(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x4005 => match decode_color_loop_start_enhanced_hue(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x4006 => match decode_color_loop_stored_enhanced_hue(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x400A => match decode_color_capabilities(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x400B => match decode_color_temp_physical_min_mireds(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x400C => match decode_color_temp_physical_max_mireds(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x400D => match decode_couple_color_temp_to_level_min_mireds(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x4010 => match decode_start_up_color_temperature_mireds(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown attribute ID: {}\"}}", attribute_id),
     }
 }
@@ -1536,133 +1567,841 @@ pub fn get_command_name(cmd_id: u32) -> Option<&'static str> {
 pub fn get_command_schema(cmd_id: u32) -> Option<Vec<crate::clusters::codec::CommandField>> {
     match cmd_id {
         0x00 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "hue", kind: crate::clusters::codec::FieldKind::U8, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "direction", kind: crate::clusters::codec::FieldKind::Enum { name: "Direction", variants: &[(0, "Shortest"), (1, "Longest"), (2, "Up"), (3, "Down")] }, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 2, name: "transition_time", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 3, name: "options_mask", kind: crate::clusters::codec::FieldKind::Bitmap { name: "Options", bits: &[(1, "EXECUTE_IF_OFF")] }, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 4, name: "options_override", kind: crate::clusters::codec::FieldKind::Bitmap { name: "Options", bits: &[(1, "EXECUTE_IF_OFF")] }, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "hue",
+                kind: crate::clusters::codec::FieldKind::U8,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "direction",
+                kind: crate::clusters::codec::FieldKind::Enum {
+                    name: "Direction",
+                    variants: &[(0, "Shortest"), (1, "Longest"), (2, "Up"), (3, "Down")],
+                },
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 2,
+                name: "transition_time",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 3,
+                name: "options_mask",
+                kind: crate::clusters::codec::FieldKind::Bitmap {
+                    name: "Options",
+                    bits: &[(1, "EXECUTE_IF_OFF")],
+                },
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 4,
+                name: "options_override",
+                kind: crate::clusters::codec::FieldKind::Bitmap {
+                    name: "Options",
+                    bits: &[(1, "EXECUTE_IF_OFF")],
+                },
+                optional: false,
+                nullable: false,
+            },
         ]),
         0x01 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "move_mode", kind: crate::clusters::codec::FieldKind::Enum { name: "MoveMode", variants: &[(0, "Stop"), (1, "Up"), (3, "Down")] }, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "rate", kind: crate::clusters::codec::FieldKind::U8, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 2, name: "options_mask", kind: crate::clusters::codec::FieldKind::Bitmap { name: "Options", bits: &[(1, "EXECUTE_IF_OFF")] }, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 3, name: "options_override", kind: crate::clusters::codec::FieldKind::Bitmap { name: "Options", bits: &[(1, "EXECUTE_IF_OFF")] }, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "move_mode",
+                kind: crate::clusters::codec::FieldKind::Enum {
+                    name: "MoveMode",
+                    variants: &[(0, "Stop"), (1, "Up"), (3, "Down")],
+                },
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "rate",
+                kind: crate::clusters::codec::FieldKind::U8,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 2,
+                name: "options_mask",
+                kind: crate::clusters::codec::FieldKind::Bitmap {
+                    name: "Options",
+                    bits: &[(1, "EXECUTE_IF_OFF")],
+                },
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 3,
+                name: "options_override",
+                kind: crate::clusters::codec::FieldKind::Bitmap {
+                    name: "Options",
+                    bits: &[(1, "EXECUTE_IF_OFF")],
+                },
+                optional: false,
+                nullable: false,
+            },
         ]),
         0x02 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "step_mode", kind: crate::clusters::codec::FieldKind::Enum { name: "StepMode", variants: &[(1, "Up"), (3, "Down")] }, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "step_size", kind: crate::clusters::codec::FieldKind::U8, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 2, name: "transition_time", kind: crate::clusters::codec::FieldKind::U8, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 3, name: "options_mask", kind: crate::clusters::codec::FieldKind::Bitmap { name: "Options", bits: &[(1, "EXECUTE_IF_OFF")] }, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 4, name: "options_override", kind: crate::clusters::codec::FieldKind::Bitmap { name: "Options", bits: &[(1, "EXECUTE_IF_OFF")] }, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "step_mode",
+                kind: crate::clusters::codec::FieldKind::Enum {
+                    name: "StepMode",
+                    variants: &[(1, "Up"), (3, "Down")],
+                },
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "step_size",
+                kind: crate::clusters::codec::FieldKind::U8,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 2,
+                name: "transition_time",
+                kind: crate::clusters::codec::FieldKind::U8,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 3,
+                name: "options_mask",
+                kind: crate::clusters::codec::FieldKind::Bitmap {
+                    name: "Options",
+                    bits: &[(1, "EXECUTE_IF_OFF")],
+                },
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 4,
+                name: "options_override",
+                kind: crate::clusters::codec::FieldKind::Bitmap {
+                    name: "Options",
+                    bits: &[(1, "EXECUTE_IF_OFF")],
+                },
+                optional: false,
+                nullable: false,
+            },
         ]),
         0x03 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "saturation", kind: crate::clusters::codec::FieldKind::U8, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "transition_time", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 2, name: "options_mask", kind: crate::clusters::codec::FieldKind::Bitmap { name: "Options", bits: &[(1, "EXECUTE_IF_OFF")] }, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 3, name: "options_override", kind: crate::clusters::codec::FieldKind::Bitmap { name: "Options", bits: &[(1, "EXECUTE_IF_OFF")] }, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "saturation",
+                kind: crate::clusters::codec::FieldKind::U8,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "transition_time",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 2,
+                name: "options_mask",
+                kind: crate::clusters::codec::FieldKind::Bitmap {
+                    name: "Options",
+                    bits: &[(1, "EXECUTE_IF_OFF")],
+                },
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 3,
+                name: "options_override",
+                kind: crate::clusters::codec::FieldKind::Bitmap {
+                    name: "Options",
+                    bits: &[(1, "EXECUTE_IF_OFF")],
+                },
+                optional: false,
+                nullable: false,
+            },
         ]),
         0x04 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "move_mode", kind: crate::clusters::codec::FieldKind::Enum { name: "MoveMode", variants: &[(0, "Stop"), (1, "Up"), (3, "Down")] }, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "rate", kind: crate::clusters::codec::FieldKind::U8, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 2, name: "options_mask", kind: crate::clusters::codec::FieldKind::Bitmap { name: "Options", bits: &[(1, "EXECUTE_IF_OFF")] }, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 3, name: "options_override", kind: crate::clusters::codec::FieldKind::Bitmap { name: "Options", bits: &[(1, "EXECUTE_IF_OFF")] }, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "move_mode",
+                kind: crate::clusters::codec::FieldKind::Enum {
+                    name: "MoveMode",
+                    variants: &[(0, "Stop"), (1, "Up"), (3, "Down")],
+                },
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "rate",
+                kind: crate::clusters::codec::FieldKind::U8,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 2,
+                name: "options_mask",
+                kind: crate::clusters::codec::FieldKind::Bitmap {
+                    name: "Options",
+                    bits: &[(1, "EXECUTE_IF_OFF")],
+                },
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 3,
+                name: "options_override",
+                kind: crate::clusters::codec::FieldKind::Bitmap {
+                    name: "Options",
+                    bits: &[(1, "EXECUTE_IF_OFF")],
+                },
+                optional: false,
+                nullable: false,
+            },
         ]),
         0x05 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "step_mode", kind: crate::clusters::codec::FieldKind::Enum { name: "StepMode", variants: &[(1, "Up"), (3, "Down")] }, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "step_size", kind: crate::clusters::codec::FieldKind::U8, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 2, name: "transition_time", kind: crate::clusters::codec::FieldKind::U8, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 3, name: "options_mask", kind: crate::clusters::codec::FieldKind::Bitmap { name: "Options", bits: &[(1, "EXECUTE_IF_OFF")] }, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 4, name: "options_override", kind: crate::clusters::codec::FieldKind::Bitmap { name: "Options", bits: &[(1, "EXECUTE_IF_OFF")] }, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "step_mode",
+                kind: crate::clusters::codec::FieldKind::Enum {
+                    name: "StepMode",
+                    variants: &[(1, "Up"), (3, "Down")],
+                },
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "step_size",
+                kind: crate::clusters::codec::FieldKind::U8,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 2,
+                name: "transition_time",
+                kind: crate::clusters::codec::FieldKind::U8,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 3,
+                name: "options_mask",
+                kind: crate::clusters::codec::FieldKind::Bitmap {
+                    name: "Options",
+                    bits: &[(1, "EXECUTE_IF_OFF")],
+                },
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 4,
+                name: "options_override",
+                kind: crate::clusters::codec::FieldKind::Bitmap {
+                    name: "Options",
+                    bits: &[(1, "EXECUTE_IF_OFF")],
+                },
+                optional: false,
+                nullable: false,
+            },
         ]),
         0x06 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "hue", kind: crate::clusters::codec::FieldKind::U8, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "saturation", kind: crate::clusters::codec::FieldKind::U8, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 2, name: "transition_time", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 3, name: "options_mask", kind: crate::clusters::codec::FieldKind::Bitmap { name: "Options", bits: &[(1, "EXECUTE_IF_OFF")] }, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 4, name: "options_override", kind: crate::clusters::codec::FieldKind::Bitmap { name: "Options", bits: &[(1, "EXECUTE_IF_OFF")] }, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "hue",
+                kind: crate::clusters::codec::FieldKind::U8,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "saturation",
+                kind: crate::clusters::codec::FieldKind::U8,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 2,
+                name: "transition_time",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 3,
+                name: "options_mask",
+                kind: crate::clusters::codec::FieldKind::Bitmap {
+                    name: "Options",
+                    bits: &[(1, "EXECUTE_IF_OFF")],
+                },
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 4,
+                name: "options_override",
+                kind: crate::clusters::codec::FieldKind::Bitmap {
+                    name: "Options",
+                    bits: &[(1, "EXECUTE_IF_OFF")],
+                },
+                optional: false,
+                nullable: false,
+            },
         ]),
         0x07 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "color_x", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "color_y", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 2, name: "transition_time", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 3, name: "options_mask", kind: crate::clusters::codec::FieldKind::Bitmap { name: "Options", bits: &[(1, "EXECUTE_IF_OFF")] }, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 4, name: "options_override", kind: crate::clusters::codec::FieldKind::Bitmap { name: "Options", bits: &[(1, "EXECUTE_IF_OFF")] }, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "color_x",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "color_y",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 2,
+                name: "transition_time",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 3,
+                name: "options_mask",
+                kind: crate::clusters::codec::FieldKind::Bitmap {
+                    name: "Options",
+                    bits: &[(1, "EXECUTE_IF_OFF")],
+                },
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 4,
+                name: "options_override",
+                kind: crate::clusters::codec::FieldKind::Bitmap {
+                    name: "Options",
+                    bits: &[(1, "EXECUTE_IF_OFF")],
+                },
+                optional: false,
+                nullable: false,
+            },
         ]),
         0x08 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "rate_x", kind: crate::clusters::codec::FieldKind::I16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "rate_y", kind: crate::clusters::codec::FieldKind::I16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 2, name: "options_mask", kind: crate::clusters::codec::FieldKind::Bitmap { name: "Options", bits: &[(1, "EXECUTE_IF_OFF")] }, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 3, name: "options_override", kind: crate::clusters::codec::FieldKind::Bitmap { name: "Options", bits: &[(1, "EXECUTE_IF_OFF")] }, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "rate_x",
+                kind: crate::clusters::codec::FieldKind::I16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "rate_y",
+                kind: crate::clusters::codec::FieldKind::I16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 2,
+                name: "options_mask",
+                kind: crate::clusters::codec::FieldKind::Bitmap {
+                    name: "Options",
+                    bits: &[(1, "EXECUTE_IF_OFF")],
+                },
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 3,
+                name: "options_override",
+                kind: crate::clusters::codec::FieldKind::Bitmap {
+                    name: "Options",
+                    bits: &[(1, "EXECUTE_IF_OFF")],
+                },
+                optional: false,
+                nullable: false,
+            },
         ]),
         0x09 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "step_x", kind: crate::clusters::codec::FieldKind::I16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "step_y", kind: crate::clusters::codec::FieldKind::I16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 2, name: "transition_time", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 3, name: "options_mask", kind: crate::clusters::codec::FieldKind::Bitmap { name: "Options", bits: &[(1, "EXECUTE_IF_OFF")] }, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 4, name: "options_override", kind: crate::clusters::codec::FieldKind::Bitmap { name: "Options", bits: &[(1, "EXECUTE_IF_OFF")] }, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "step_x",
+                kind: crate::clusters::codec::FieldKind::I16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "step_y",
+                kind: crate::clusters::codec::FieldKind::I16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 2,
+                name: "transition_time",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 3,
+                name: "options_mask",
+                kind: crate::clusters::codec::FieldKind::Bitmap {
+                    name: "Options",
+                    bits: &[(1, "EXECUTE_IF_OFF")],
+                },
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 4,
+                name: "options_override",
+                kind: crate::clusters::codec::FieldKind::Bitmap {
+                    name: "Options",
+                    bits: &[(1, "EXECUTE_IF_OFF")],
+                },
+                optional: false,
+                nullable: false,
+            },
         ]),
         0x0A => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "color_temperature_mireds", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "transition_time", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 2, name: "options_mask", kind: crate::clusters::codec::FieldKind::Bitmap { name: "Options", bits: &[(1, "EXECUTE_IF_OFF")] }, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 3, name: "options_override", kind: crate::clusters::codec::FieldKind::Bitmap { name: "Options", bits: &[(1, "EXECUTE_IF_OFF")] }, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "color_temperature_mireds",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "transition_time",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 2,
+                name: "options_mask",
+                kind: crate::clusters::codec::FieldKind::Bitmap {
+                    name: "Options",
+                    bits: &[(1, "EXECUTE_IF_OFF")],
+                },
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 3,
+                name: "options_override",
+                kind: crate::clusters::codec::FieldKind::Bitmap {
+                    name: "Options",
+                    bits: &[(1, "EXECUTE_IF_OFF")],
+                },
+                optional: false,
+                nullable: false,
+            },
         ]),
         0x40 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "enhanced_hue", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "direction", kind: crate::clusters::codec::FieldKind::Enum { name: "Direction", variants: &[(0, "Shortest"), (1, "Longest"), (2, "Up"), (3, "Down")] }, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 2, name: "transition_time", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 3, name: "options_mask", kind: crate::clusters::codec::FieldKind::Bitmap { name: "Options", bits: &[(1, "EXECUTE_IF_OFF")] }, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 4, name: "options_override", kind: crate::clusters::codec::FieldKind::Bitmap { name: "Options", bits: &[(1, "EXECUTE_IF_OFF")] }, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "enhanced_hue",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "direction",
+                kind: crate::clusters::codec::FieldKind::Enum {
+                    name: "Direction",
+                    variants: &[(0, "Shortest"), (1, "Longest"), (2, "Up"), (3, "Down")],
+                },
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 2,
+                name: "transition_time",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 3,
+                name: "options_mask",
+                kind: crate::clusters::codec::FieldKind::Bitmap {
+                    name: "Options",
+                    bits: &[(1, "EXECUTE_IF_OFF")],
+                },
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 4,
+                name: "options_override",
+                kind: crate::clusters::codec::FieldKind::Bitmap {
+                    name: "Options",
+                    bits: &[(1, "EXECUTE_IF_OFF")],
+                },
+                optional: false,
+                nullable: false,
+            },
         ]),
         0x41 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "move_mode", kind: crate::clusters::codec::FieldKind::Enum { name: "MoveMode", variants: &[(0, "Stop"), (1, "Up"), (3, "Down")] }, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "rate", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 2, name: "options_mask", kind: crate::clusters::codec::FieldKind::Bitmap { name: "Options", bits: &[(1, "EXECUTE_IF_OFF")] }, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 3, name: "options_override", kind: crate::clusters::codec::FieldKind::Bitmap { name: "Options", bits: &[(1, "EXECUTE_IF_OFF")] }, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "move_mode",
+                kind: crate::clusters::codec::FieldKind::Enum {
+                    name: "MoveMode",
+                    variants: &[(0, "Stop"), (1, "Up"), (3, "Down")],
+                },
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "rate",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 2,
+                name: "options_mask",
+                kind: crate::clusters::codec::FieldKind::Bitmap {
+                    name: "Options",
+                    bits: &[(1, "EXECUTE_IF_OFF")],
+                },
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 3,
+                name: "options_override",
+                kind: crate::clusters::codec::FieldKind::Bitmap {
+                    name: "Options",
+                    bits: &[(1, "EXECUTE_IF_OFF")],
+                },
+                optional: false,
+                nullable: false,
+            },
         ]),
         0x42 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "step_mode", kind: crate::clusters::codec::FieldKind::Enum { name: "StepMode", variants: &[(1, "Up"), (3, "Down")] }, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "step_size", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 2, name: "transition_time", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 3, name: "options_mask", kind: crate::clusters::codec::FieldKind::Bitmap { name: "Options", bits: &[(1, "EXECUTE_IF_OFF")] }, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 4, name: "options_override", kind: crate::clusters::codec::FieldKind::Bitmap { name: "Options", bits: &[(1, "EXECUTE_IF_OFF")] }, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "step_mode",
+                kind: crate::clusters::codec::FieldKind::Enum {
+                    name: "StepMode",
+                    variants: &[(1, "Up"), (3, "Down")],
+                },
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "step_size",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 2,
+                name: "transition_time",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 3,
+                name: "options_mask",
+                kind: crate::clusters::codec::FieldKind::Bitmap {
+                    name: "Options",
+                    bits: &[(1, "EXECUTE_IF_OFF")],
+                },
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 4,
+                name: "options_override",
+                kind: crate::clusters::codec::FieldKind::Bitmap {
+                    name: "Options",
+                    bits: &[(1, "EXECUTE_IF_OFF")],
+                },
+                optional: false,
+                nullable: false,
+            },
         ]),
         0x43 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "enhanced_hue", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "saturation", kind: crate::clusters::codec::FieldKind::U8, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 2, name: "transition_time", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 3, name: "options_mask", kind: crate::clusters::codec::FieldKind::Bitmap { name: "Options", bits: &[(1, "EXECUTE_IF_OFF")] }, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 4, name: "options_override", kind: crate::clusters::codec::FieldKind::Bitmap { name: "Options", bits: &[(1, "EXECUTE_IF_OFF")] }, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "enhanced_hue",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "saturation",
+                kind: crate::clusters::codec::FieldKind::U8,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 2,
+                name: "transition_time",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 3,
+                name: "options_mask",
+                kind: crate::clusters::codec::FieldKind::Bitmap {
+                    name: "Options",
+                    bits: &[(1, "EXECUTE_IF_OFF")],
+                },
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 4,
+                name: "options_override",
+                kind: crate::clusters::codec::FieldKind::Bitmap {
+                    name: "Options",
+                    bits: &[(1, "EXECUTE_IF_OFF")],
+                },
+                optional: false,
+                nullable: false,
+            },
         ]),
         0x44 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "update_flags", kind: crate::clusters::codec::FieldKind::Bitmap { name: "UpdateFlags", bits: &[(1, "UPDATE_ACTION"), (2, "UPDATE_DIRECTION"), (4, "UPDATE_TIME"), (8, "UPDATE_START_HUE")] }, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "action", kind: crate::clusters::codec::FieldKind::Enum { name: "ColorLoopAction", variants: &[(0, "Deactivate"), (1, "Activatefromcolorloopstartenhancedhue"), (2, "Activatefromenhancedcurrenthue")] }, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 2, name: "direction", kind: crate::clusters::codec::FieldKind::Enum { name: "ColorLoopDirection", variants: &[(0, "Decrement"), (1, "Increment")] }, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 3, name: "time", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 4, name: "start_hue", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 5, name: "options_mask", kind: crate::clusters::codec::FieldKind::Bitmap { name: "Options", bits: &[(1, "EXECUTE_IF_OFF")] }, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 6, name: "options_override", kind: crate::clusters::codec::FieldKind::Bitmap { name: "Options", bits: &[(1, "EXECUTE_IF_OFF")] }, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "update_flags",
+                kind: crate::clusters::codec::FieldKind::Bitmap {
+                    name: "UpdateFlags",
+                    bits: &[
+                        (1, "UPDATE_ACTION"),
+                        (2, "UPDATE_DIRECTION"),
+                        (4, "UPDATE_TIME"),
+                        (8, "UPDATE_START_HUE"),
+                    ],
+                },
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "action",
+                kind: crate::clusters::codec::FieldKind::Enum {
+                    name: "ColorLoopAction",
+                    variants: &[
+                        (0, "Deactivate"),
+                        (1, "Activatefromcolorloopstartenhancedhue"),
+                        (2, "Activatefromenhancedcurrenthue"),
+                    ],
+                },
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 2,
+                name: "direction",
+                kind: crate::clusters::codec::FieldKind::Enum {
+                    name: "ColorLoopDirection",
+                    variants: &[(0, "Decrement"), (1, "Increment")],
+                },
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 3,
+                name: "time",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 4,
+                name: "start_hue",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 5,
+                name: "options_mask",
+                kind: crate::clusters::codec::FieldKind::Bitmap {
+                    name: "Options",
+                    bits: &[(1, "EXECUTE_IF_OFF")],
+                },
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 6,
+                name: "options_override",
+                kind: crate::clusters::codec::FieldKind::Bitmap {
+                    name: "Options",
+                    bits: &[(1, "EXECUTE_IF_OFF")],
+                },
+                optional: false,
+                nullable: false,
+            },
         ]),
         0x47 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "options_mask", kind: crate::clusters::codec::FieldKind::Bitmap { name: "Options", bits: &[(1, "EXECUTE_IF_OFF")] }, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "options_override", kind: crate::clusters::codec::FieldKind::Bitmap { name: "Options", bits: &[(1, "EXECUTE_IF_OFF")] }, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "options_mask",
+                kind: crate::clusters::codec::FieldKind::Bitmap {
+                    name: "Options",
+                    bits: &[(1, "EXECUTE_IF_OFF")],
+                },
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "options_override",
+                kind: crate::clusters::codec::FieldKind::Bitmap {
+                    name: "Options",
+                    bits: &[(1, "EXECUTE_IF_OFF")],
+                },
+                optional: false,
+                nullable: false,
+            },
         ]),
         0x4B => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "move_mode", kind: crate::clusters::codec::FieldKind::Enum { name: "MoveMode", variants: &[(0, "Stop"), (1, "Up"), (3, "Down")] }, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "rate", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 2, name: "color_temperature_minimum_mireds", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 3, name: "color_temperature_maximum_mireds", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 4, name: "options_mask", kind: crate::clusters::codec::FieldKind::Bitmap { name: "Options", bits: &[(1, "EXECUTE_IF_OFF")] }, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 5, name: "options_override", kind: crate::clusters::codec::FieldKind::Bitmap { name: "Options", bits: &[(1, "EXECUTE_IF_OFF")] }, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "move_mode",
+                kind: crate::clusters::codec::FieldKind::Enum {
+                    name: "MoveMode",
+                    variants: &[(0, "Stop"), (1, "Up"), (3, "Down")],
+                },
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "rate",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 2,
+                name: "color_temperature_minimum_mireds",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 3,
+                name: "color_temperature_maximum_mireds",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 4,
+                name: "options_mask",
+                kind: crate::clusters::codec::FieldKind::Bitmap {
+                    name: "Options",
+                    bits: &[(1, "EXECUTE_IF_OFF")],
+                },
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 5,
+                name: "options_override",
+                kind: crate::clusters::codec::FieldKind::Bitmap {
+                    name: "Options",
+                    bits: &[(1, "EXECUTE_IF_OFF")],
+                },
+                optional: false,
+                nullable: false,
+            },
         ]),
         0x4C => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "step_mode", kind: crate::clusters::codec::FieldKind::Enum { name: "StepMode", variants: &[(1, "Up"), (3, "Down")] }, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "step_size", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 2, name: "transition_time", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 3, name: "color_temperature_minimum_mireds", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 4, name: "color_temperature_maximum_mireds", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 5, name: "options_mask", kind: crate::clusters::codec::FieldKind::Bitmap { name: "Options", bits: &[(1, "EXECUTE_IF_OFF")] }, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 6, name: "options_override", kind: crate::clusters::codec::FieldKind::Bitmap { name: "Options", bits: &[(1, "EXECUTE_IF_OFF")] }, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "step_mode",
+                kind: crate::clusters::codec::FieldKind::Enum {
+                    name: "StepMode",
+                    variants: &[(1, "Up"), (3, "Down")],
+                },
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "step_size",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 2,
+                name: "transition_time",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 3,
+                name: "color_temperature_minimum_mireds",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 4,
+                name: "color_temperature_maximum_mireds",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 5,
+                name: "options_mask",
+                kind: crate::clusters::codec::FieldKind::Bitmap {
+                    name: "Options",
+                    bits: &[(1, "EXECUTE_IF_OFF")],
+                },
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 6,
+                name: "options_override",
+                kind: crate::clusters::codec::FieldKind::Bitmap {
+                    name: "Options",
+                    bits: &[(1, "EXECUTE_IF_OFF")],
+                },
+                optional: false,
+                nullable: false,
+            },
         ]),
         _ => None,
     }
@@ -1671,188 +2410,326 @@ pub fn get_command_schema(cmd_id: u32) -> Option<Vec<crate::clusters::codec::Com
 pub fn encode_command_json(cmd_id: u32, args: &serde_json::Value) -> anyhow::Result<Vec<u8>> {
     match cmd_id {
         0x00 => {
-        let hue = crate::clusters::codec::json_util::get_u8(args, "hue")?;
-        let direction = {
-            let n = crate::clusters::codec::json_util::get_u64(args, "direction")?;
-            Direction::from_u8(n as u8).ok_or_else(|| anyhow::anyhow!("invalid Direction: {}", n))?
-        };
-        let transition_time = crate::clusters::codec::json_util::get_u16(args, "transition_time")?;
-        let options_mask = crate::clusters::codec::json_util::get_u8(args, "options_mask")?;
-        let options_override = crate::clusters::codec::json_util::get_u8(args, "options_override")?;
-        encode_move_to_hue(hue, direction, transition_time, options_mask, options_override)
+            let hue = crate::clusters::codec::json_util::get_u8(args, "hue")?;
+            let direction = {
+                let n = crate::clusters::codec::json_util::get_u64(args, "direction")?;
+                Direction::from_u8(n as u8)
+                    .ok_or_else(|| anyhow::anyhow!("invalid Direction: {}", n))?
+            };
+            let transition_time =
+                crate::clusters::codec::json_util::get_u16(args, "transition_time")?;
+            let options_mask = crate::clusters::codec::json_util::get_u8(args, "options_mask")?;
+            let options_override =
+                crate::clusters::codec::json_util::get_u8(args, "options_override")?;
+            encode_move_to_hue(
+                hue,
+                direction,
+                transition_time,
+                options_mask,
+                options_override,
+            )
         }
         0x01 => {
-        let move_mode = {
-            let n = crate::clusters::codec::json_util::get_u64(args, "move_mode")?;
-            MoveMode::from_u8(n as u8).ok_or_else(|| anyhow::anyhow!("invalid MoveMode: {}", n))?
-        };
-        let rate = crate::clusters::codec::json_util::get_u8(args, "rate")?;
-        let options_mask = crate::clusters::codec::json_util::get_u8(args, "options_mask")?;
-        let options_override = crate::clusters::codec::json_util::get_u8(args, "options_override")?;
-        encode_move_hue(move_mode, rate, options_mask, options_override)
+            let move_mode = {
+                let n = crate::clusters::codec::json_util::get_u64(args, "move_mode")?;
+                MoveMode::from_u8(n as u8)
+                    .ok_or_else(|| anyhow::anyhow!("invalid MoveMode: {}", n))?
+            };
+            let rate = crate::clusters::codec::json_util::get_u8(args, "rate")?;
+            let options_mask = crate::clusters::codec::json_util::get_u8(args, "options_mask")?;
+            let options_override =
+                crate::clusters::codec::json_util::get_u8(args, "options_override")?;
+            encode_move_hue(move_mode, rate, options_mask, options_override)
         }
         0x02 => {
-        let step_mode = {
-            let n = crate::clusters::codec::json_util::get_u64(args, "step_mode")?;
-            StepMode::from_u8(n as u8).ok_or_else(|| anyhow::anyhow!("invalid StepMode: {}", n))?
-        };
-        let step_size = crate::clusters::codec::json_util::get_u8(args, "step_size")?;
-        let transition_time = crate::clusters::codec::json_util::get_u8(args, "transition_time")?;
-        let options_mask = crate::clusters::codec::json_util::get_u8(args, "options_mask")?;
-        let options_override = crate::clusters::codec::json_util::get_u8(args, "options_override")?;
-        encode_step_hue(step_mode, step_size, transition_time, options_mask, options_override)
+            let step_mode = {
+                let n = crate::clusters::codec::json_util::get_u64(args, "step_mode")?;
+                StepMode::from_u8(n as u8)
+                    .ok_or_else(|| anyhow::anyhow!("invalid StepMode: {}", n))?
+            };
+            let step_size = crate::clusters::codec::json_util::get_u8(args, "step_size")?;
+            let transition_time =
+                crate::clusters::codec::json_util::get_u8(args, "transition_time")?;
+            let options_mask = crate::clusters::codec::json_util::get_u8(args, "options_mask")?;
+            let options_override =
+                crate::clusters::codec::json_util::get_u8(args, "options_override")?;
+            encode_step_hue(
+                step_mode,
+                step_size,
+                transition_time,
+                options_mask,
+                options_override,
+            )
         }
         0x03 => {
-        let saturation = crate::clusters::codec::json_util::get_u8(args, "saturation")?;
-        let transition_time = crate::clusters::codec::json_util::get_u16(args, "transition_time")?;
-        let options_mask = crate::clusters::codec::json_util::get_u8(args, "options_mask")?;
-        let options_override = crate::clusters::codec::json_util::get_u8(args, "options_override")?;
-        encode_move_to_saturation(saturation, transition_time, options_mask, options_override)
+            let saturation = crate::clusters::codec::json_util::get_u8(args, "saturation")?;
+            let transition_time =
+                crate::clusters::codec::json_util::get_u16(args, "transition_time")?;
+            let options_mask = crate::clusters::codec::json_util::get_u8(args, "options_mask")?;
+            let options_override =
+                crate::clusters::codec::json_util::get_u8(args, "options_override")?;
+            encode_move_to_saturation(saturation, transition_time, options_mask, options_override)
         }
         0x04 => {
-        let move_mode = {
-            let n = crate::clusters::codec::json_util::get_u64(args, "move_mode")?;
-            MoveMode::from_u8(n as u8).ok_or_else(|| anyhow::anyhow!("invalid MoveMode: {}", n))?
-        };
-        let rate = crate::clusters::codec::json_util::get_u8(args, "rate")?;
-        let options_mask = crate::clusters::codec::json_util::get_u8(args, "options_mask")?;
-        let options_override = crate::clusters::codec::json_util::get_u8(args, "options_override")?;
-        encode_move_saturation(move_mode, rate, options_mask, options_override)
+            let move_mode = {
+                let n = crate::clusters::codec::json_util::get_u64(args, "move_mode")?;
+                MoveMode::from_u8(n as u8)
+                    .ok_or_else(|| anyhow::anyhow!("invalid MoveMode: {}", n))?
+            };
+            let rate = crate::clusters::codec::json_util::get_u8(args, "rate")?;
+            let options_mask = crate::clusters::codec::json_util::get_u8(args, "options_mask")?;
+            let options_override =
+                crate::clusters::codec::json_util::get_u8(args, "options_override")?;
+            encode_move_saturation(move_mode, rate, options_mask, options_override)
         }
         0x05 => {
-        let step_mode = {
-            let n = crate::clusters::codec::json_util::get_u64(args, "step_mode")?;
-            StepMode::from_u8(n as u8).ok_or_else(|| anyhow::anyhow!("invalid StepMode: {}", n))?
-        };
-        let step_size = crate::clusters::codec::json_util::get_u8(args, "step_size")?;
-        let transition_time = crate::clusters::codec::json_util::get_u8(args, "transition_time")?;
-        let options_mask = crate::clusters::codec::json_util::get_u8(args, "options_mask")?;
-        let options_override = crate::clusters::codec::json_util::get_u8(args, "options_override")?;
-        encode_step_saturation(step_mode, step_size, transition_time, options_mask, options_override)
+            let step_mode = {
+                let n = crate::clusters::codec::json_util::get_u64(args, "step_mode")?;
+                StepMode::from_u8(n as u8)
+                    .ok_or_else(|| anyhow::anyhow!("invalid StepMode: {}", n))?
+            };
+            let step_size = crate::clusters::codec::json_util::get_u8(args, "step_size")?;
+            let transition_time =
+                crate::clusters::codec::json_util::get_u8(args, "transition_time")?;
+            let options_mask = crate::clusters::codec::json_util::get_u8(args, "options_mask")?;
+            let options_override =
+                crate::clusters::codec::json_util::get_u8(args, "options_override")?;
+            encode_step_saturation(
+                step_mode,
+                step_size,
+                transition_time,
+                options_mask,
+                options_override,
+            )
         }
         0x06 => {
-        let hue = crate::clusters::codec::json_util::get_u8(args, "hue")?;
-        let saturation = crate::clusters::codec::json_util::get_u8(args, "saturation")?;
-        let transition_time = crate::clusters::codec::json_util::get_u16(args, "transition_time")?;
-        let options_mask = crate::clusters::codec::json_util::get_u8(args, "options_mask")?;
-        let options_override = crate::clusters::codec::json_util::get_u8(args, "options_override")?;
-        encode_move_to_hue_and_saturation(hue, saturation, transition_time, options_mask, options_override)
+            let hue = crate::clusters::codec::json_util::get_u8(args, "hue")?;
+            let saturation = crate::clusters::codec::json_util::get_u8(args, "saturation")?;
+            let transition_time =
+                crate::clusters::codec::json_util::get_u16(args, "transition_time")?;
+            let options_mask = crate::clusters::codec::json_util::get_u8(args, "options_mask")?;
+            let options_override =
+                crate::clusters::codec::json_util::get_u8(args, "options_override")?;
+            encode_move_to_hue_and_saturation(
+                hue,
+                saturation,
+                transition_time,
+                options_mask,
+                options_override,
+            )
         }
         0x07 => {
-        let color_x = crate::clusters::codec::json_util::get_u16(args, "color_x")?;
-        let color_y = crate::clusters::codec::json_util::get_u16(args, "color_y")?;
-        let transition_time = crate::clusters::codec::json_util::get_u16(args, "transition_time")?;
-        let options_mask = crate::clusters::codec::json_util::get_u8(args, "options_mask")?;
-        let options_override = crate::clusters::codec::json_util::get_u8(args, "options_override")?;
-        encode_move_to_color(color_x, color_y, transition_time, options_mask, options_override)
+            let color_x = crate::clusters::codec::json_util::get_u16(args, "color_x")?;
+            let color_y = crate::clusters::codec::json_util::get_u16(args, "color_y")?;
+            let transition_time =
+                crate::clusters::codec::json_util::get_u16(args, "transition_time")?;
+            let options_mask = crate::clusters::codec::json_util::get_u8(args, "options_mask")?;
+            let options_override =
+                crate::clusters::codec::json_util::get_u8(args, "options_override")?;
+            encode_move_to_color(
+                color_x,
+                color_y,
+                transition_time,
+                options_mask,
+                options_override,
+            )
         }
         0x08 => {
-        let rate_x = crate::clusters::codec::json_util::get_i16(args, "rate_x")?;
-        let rate_y = crate::clusters::codec::json_util::get_i16(args, "rate_y")?;
-        let options_mask = crate::clusters::codec::json_util::get_u8(args, "options_mask")?;
-        let options_override = crate::clusters::codec::json_util::get_u8(args, "options_override")?;
-        encode_move_color(rate_x, rate_y, options_mask, options_override)
+            let rate_x = crate::clusters::codec::json_util::get_i16(args, "rate_x")?;
+            let rate_y = crate::clusters::codec::json_util::get_i16(args, "rate_y")?;
+            let options_mask = crate::clusters::codec::json_util::get_u8(args, "options_mask")?;
+            let options_override =
+                crate::clusters::codec::json_util::get_u8(args, "options_override")?;
+            encode_move_color(rate_x, rate_y, options_mask, options_override)
         }
         0x09 => {
-        let step_x = crate::clusters::codec::json_util::get_i16(args, "step_x")?;
-        let step_y = crate::clusters::codec::json_util::get_i16(args, "step_y")?;
-        let transition_time = crate::clusters::codec::json_util::get_u16(args, "transition_time")?;
-        let options_mask = crate::clusters::codec::json_util::get_u8(args, "options_mask")?;
-        let options_override = crate::clusters::codec::json_util::get_u8(args, "options_override")?;
-        encode_step_color(step_x, step_y, transition_time, options_mask, options_override)
+            let step_x = crate::clusters::codec::json_util::get_i16(args, "step_x")?;
+            let step_y = crate::clusters::codec::json_util::get_i16(args, "step_y")?;
+            let transition_time =
+                crate::clusters::codec::json_util::get_u16(args, "transition_time")?;
+            let options_mask = crate::clusters::codec::json_util::get_u8(args, "options_mask")?;
+            let options_override =
+                crate::clusters::codec::json_util::get_u8(args, "options_override")?;
+            encode_step_color(
+                step_x,
+                step_y,
+                transition_time,
+                options_mask,
+                options_override,
+            )
         }
         0x0A => {
-        let color_temperature_mireds = crate::clusters::codec::json_util::get_u16(args, "color_temperature_mireds")?;
-        let transition_time = crate::clusters::codec::json_util::get_u16(args, "transition_time")?;
-        let options_mask = crate::clusters::codec::json_util::get_u8(args, "options_mask")?;
-        let options_override = crate::clusters::codec::json_util::get_u8(args, "options_override")?;
-        encode_move_to_color_temperature(color_temperature_mireds, transition_time, options_mask, options_override)
+            let color_temperature_mireds =
+                crate::clusters::codec::json_util::get_u16(args, "color_temperature_mireds")?;
+            let transition_time =
+                crate::clusters::codec::json_util::get_u16(args, "transition_time")?;
+            let options_mask = crate::clusters::codec::json_util::get_u8(args, "options_mask")?;
+            let options_override =
+                crate::clusters::codec::json_util::get_u8(args, "options_override")?;
+            encode_move_to_color_temperature(
+                color_temperature_mireds,
+                transition_time,
+                options_mask,
+                options_override,
+            )
         }
         0x40 => {
-        let enhanced_hue = crate::clusters::codec::json_util::get_u16(args, "enhanced_hue")?;
-        let direction = {
-            let n = crate::clusters::codec::json_util::get_u64(args, "direction")?;
-            Direction::from_u8(n as u8).ok_or_else(|| anyhow::anyhow!("invalid Direction: {}", n))?
-        };
-        let transition_time = crate::clusters::codec::json_util::get_u16(args, "transition_time")?;
-        let options_mask = crate::clusters::codec::json_util::get_u8(args, "options_mask")?;
-        let options_override = crate::clusters::codec::json_util::get_u8(args, "options_override")?;
-        encode_enhanced_move_to_hue(enhanced_hue, direction, transition_time, options_mask, options_override)
+            let enhanced_hue = crate::clusters::codec::json_util::get_u16(args, "enhanced_hue")?;
+            let direction = {
+                let n = crate::clusters::codec::json_util::get_u64(args, "direction")?;
+                Direction::from_u8(n as u8)
+                    .ok_or_else(|| anyhow::anyhow!("invalid Direction: {}", n))?
+            };
+            let transition_time =
+                crate::clusters::codec::json_util::get_u16(args, "transition_time")?;
+            let options_mask = crate::clusters::codec::json_util::get_u8(args, "options_mask")?;
+            let options_override =
+                crate::clusters::codec::json_util::get_u8(args, "options_override")?;
+            encode_enhanced_move_to_hue(
+                enhanced_hue,
+                direction,
+                transition_time,
+                options_mask,
+                options_override,
+            )
         }
         0x41 => {
-        let move_mode = {
-            let n = crate::clusters::codec::json_util::get_u64(args, "move_mode")?;
-            MoveMode::from_u8(n as u8).ok_or_else(|| anyhow::anyhow!("invalid MoveMode: {}", n))?
-        };
-        let rate = crate::clusters::codec::json_util::get_u16(args, "rate")?;
-        let options_mask = crate::clusters::codec::json_util::get_u8(args, "options_mask")?;
-        let options_override = crate::clusters::codec::json_util::get_u8(args, "options_override")?;
-        encode_enhanced_move_hue(move_mode, rate, options_mask, options_override)
+            let move_mode = {
+                let n = crate::clusters::codec::json_util::get_u64(args, "move_mode")?;
+                MoveMode::from_u8(n as u8)
+                    .ok_or_else(|| anyhow::anyhow!("invalid MoveMode: {}", n))?
+            };
+            let rate = crate::clusters::codec::json_util::get_u16(args, "rate")?;
+            let options_mask = crate::clusters::codec::json_util::get_u8(args, "options_mask")?;
+            let options_override =
+                crate::clusters::codec::json_util::get_u8(args, "options_override")?;
+            encode_enhanced_move_hue(move_mode, rate, options_mask, options_override)
         }
         0x42 => {
-        let step_mode = {
-            let n = crate::clusters::codec::json_util::get_u64(args, "step_mode")?;
-            StepMode::from_u8(n as u8).ok_or_else(|| anyhow::anyhow!("invalid StepMode: {}", n))?
-        };
-        let step_size = crate::clusters::codec::json_util::get_u16(args, "step_size")?;
-        let transition_time = crate::clusters::codec::json_util::get_u16(args, "transition_time")?;
-        let options_mask = crate::clusters::codec::json_util::get_u8(args, "options_mask")?;
-        let options_override = crate::clusters::codec::json_util::get_u8(args, "options_override")?;
-        encode_enhanced_step_hue(step_mode, step_size, transition_time, options_mask, options_override)
+            let step_mode = {
+                let n = crate::clusters::codec::json_util::get_u64(args, "step_mode")?;
+                StepMode::from_u8(n as u8)
+                    .ok_or_else(|| anyhow::anyhow!("invalid StepMode: {}", n))?
+            };
+            let step_size = crate::clusters::codec::json_util::get_u16(args, "step_size")?;
+            let transition_time =
+                crate::clusters::codec::json_util::get_u16(args, "transition_time")?;
+            let options_mask = crate::clusters::codec::json_util::get_u8(args, "options_mask")?;
+            let options_override =
+                crate::clusters::codec::json_util::get_u8(args, "options_override")?;
+            encode_enhanced_step_hue(
+                step_mode,
+                step_size,
+                transition_time,
+                options_mask,
+                options_override,
+            )
         }
         0x43 => {
-        let enhanced_hue = crate::clusters::codec::json_util::get_u16(args, "enhanced_hue")?;
-        let saturation = crate::clusters::codec::json_util::get_u8(args, "saturation")?;
-        let transition_time = crate::clusters::codec::json_util::get_u16(args, "transition_time")?;
-        let options_mask = crate::clusters::codec::json_util::get_u8(args, "options_mask")?;
-        let options_override = crate::clusters::codec::json_util::get_u8(args, "options_override")?;
-        encode_enhanced_move_to_hue_and_saturation(enhanced_hue, saturation, transition_time, options_mask, options_override)
+            let enhanced_hue = crate::clusters::codec::json_util::get_u16(args, "enhanced_hue")?;
+            let saturation = crate::clusters::codec::json_util::get_u8(args, "saturation")?;
+            let transition_time =
+                crate::clusters::codec::json_util::get_u16(args, "transition_time")?;
+            let options_mask = crate::clusters::codec::json_util::get_u8(args, "options_mask")?;
+            let options_override =
+                crate::clusters::codec::json_util::get_u8(args, "options_override")?;
+            encode_enhanced_move_to_hue_and_saturation(
+                enhanced_hue,
+                saturation,
+                transition_time,
+                options_mask,
+                options_override,
+            )
         }
         0x44 => {
-        let update_flags = crate::clusters::codec::json_util::get_u8(args, "update_flags")?;
-        let action = {
-            let n = crate::clusters::codec::json_util::get_u64(args, "action")?;
-            ColorLoopAction::from_u8(n as u8).ok_or_else(|| anyhow::anyhow!("invalid ColorLoopAction: {}", n))?
-        };
-        let direction = {
-            let n = crate::clusters::codec::json_util::get_u64(args, "direction")?;
-            ColorLoopDirection::from_u8(n as u8).ok_or_else(|| anyhow::anyhow!("invalid ColorLoopDirection: {}", n))?
-        };
-        let time = crate::clusters::codec::json_util::get_u16(args, "time")?;
-        let start_hue = crate::clusters::codec::json_util::get_u16(args, "start_hue")?;
-        let options_mask = crate::clusters::codec::json_util::get_u8(args, "options_mask")?;
-        let options_override = crate::clusters::codec::json_util::get_u8(args, "options_override")?;
-        encode_color_loop_set(update_flags, action, direction, time, start_hue, options_mask, options_override)
+            let update_flags = crate::clusters::codec::json_util::get_u8(args, "update_flags")?;
+            let action = {
+                let n = crate::clusters::codec::json_util::get_u64(args, "action")?;
+                ColorLoopAction::from_u8(n as u8)
+                    .ok_or_else(|| anyhow::anyhow!("invalid ColorLoopAction: {}", n))?
+            };
+            let direction = {
+                let n = crate::clusters::codec::json_util::get_u64(args, "direction")?;
+                ColorLoopDirection::from_u8(n as u8)
+                    .ok_or_else(|| anyhow::anyhow!("invalid ColorLoopDirection: {}", n))?
+            };
+            let time = crate::clusters::codec::json_util::get_u16(args, "time")?;
+            let start_hue = crate::clusters::codec::json_util::get_u16(args, "start_hue")?;
+            let options_mask = crate::clusters::codec::json_util::get_u8(args, "options_mask")?;
+            let options_override =
+                crate::clusters::codec::json_util::get_u8(args, "options_override")?;
+            encode_color_loop_set(
+                update_flags,
+                action,
+                direction,
+                time,
+                start_hue,
+                options_mask,
+                options_override,
+            )
         }
         0x47 => {
-        let options_mask = crate::clusters::codec::json_util::get_u8(args, "options_mask")?;
-        let options_override = crate::clusters::codec::json_util::get_u8(args, "options_override")?;
-        encode_stop_move_step(options_mask, options_override)
+            let options_mask = crate::clusters::codec::json_util::get_u8(args, "options_mask")?;
+            let options_override =
+                crate::clusters::codec::json_util::get_u8(args, "options_override")?;
+            encode_stop_move_step(options_mask, options_override)
         }
         0x4B => {
-        let move_mode = {
-            let n = crate::clusters::codec::json_util::get_u64(args, "move_mode")?;
-            MoveMode::from_u8(n as u8).ok_or_else(|| anyhow::anyhow!("invalid MoveMode: {}", n))?
-        };
-        let rate = crate::clusters::codec::json_util::get_u16(args, "rate")?;
-        let color_temperature_minimum_mireds = crate::clusters::codec::json_util::get_u16(args, "color_temperature_minimum_mireds")?;
-        let color_temperature_maximum_mireds = crate::clusters::codec::json_util::get_u16(args, "color_temperature_maximum_mireds")?;
-        let options_mask = crate::clusters::codec::json_util::get_u8(args, "options_mask")?;
-        let options_override = crate::clusters::codec::json_util::get_u8(args, "options_override")?;
-        encode_move_color_temperature(move_mode, rate, color_temperature_minimum_mireds, color_temperature_maximum_mireds, options_mask, options_override)
+            let move_mode = {
+                let n = crate::clusters::codec::json_util::get_u64(args, "move_mode")?;
+                MoveMode::from_u8(n as u8)
+                    .ok_or_else(|| anyhow::anyhow!("invalid MoveMode: {}", n))?
+            };
+            let rate = crate::clusters::codec::json_util::get_u16(args, "rate")?;
+            let color_temperature_minimum_mireds = crate::clusters::codec::json_util::get_u16(
+                args,
+                "color_temperature_minimum_mireds",
+            )?;
+            let color_temperature_maximum_mireds = crate::clusters::codec::json_util::get_u16(
+                args,
+                "color_temperature_maximum_mireds",
+            )?;
+            let options_mask = crate::clusters::codec::json_util::get_u8(args, "options_mask")?;
+            let options_override =
+                crate::clusters::codec::json_util::get_u8(args, "options_override")?;
+            encode_move_color_temperature(
+                move_mode,
+                rate,
+                color_temperature_minimum_mireds,
+                color_temperature_maximum_mireds,
+                options_mask,
+                options_override,
+            )
         }
         0x4C => {
-        let step_mode = {
-            let n = crate::clusters::codec::json_util::get_u64(args, "step_mode")?;
-            StepMode::from_u8(n as u8).ok_or_else(|| anyhow::anyhow!("invalid StepMode: {}", n))?
-        };
-        let step_size = crate::clusters::codec::json_util::get_u16(args, "step_size")?;
-        let transition_time = crate::clusters::codec::json_util::get_u16(args, "transition_time")?;
-        let color_temperature_minimum_mireds = crate::clusters::codec::json_util::get_u16(args, "color_temperature_minimum_mireds")?;
-        let color_temperature_maximum_mireds = crate::clusters::codec::json_util::get_u16(args, "color_temperature_maximum_mireds")?;
-        let options_mask = crate::clusters::codec::json_util::get_u8(args, "options_mask")?;
-        let options_override = crate::clusters::codec::json_util::get_u8(args, "options_override")?;
-        encode_step_color_temperature(step_mode, step_size, transition_time, color_temperature_minimum_mireds, color_temperature_maximum_mireds, options_mask, options_override)
+            let step_mode = {
+                let n = crate::clusters::codec::json_util::get_u64(args, "step_mode")?;
+                StepMode::from_u8(n as u8)
+                    .ok_or_else(|| anyhow::anyhow!("invalid StepMode: {}", n))?
+            };
+            let step_size = crate::clusters::codec::json_util::get_u16(args, "step_size")?;
+            let transition_time =
+                crate::clusters::codec::json_util::get_u16(args, "transition_time")?;
+            let color_temperature_minimum_mireds = crate::clusters::codec::json_util::get_u16(
+                args,
+                "color_temperature_minimum_mireds",
+            )?;
+            let color_temperature_maximum_mireds = crate::clusters::codec::json_util::get_u16(
+                args,
+                "color_temperature_maximum_mireds",
+            )?;
+            let options_mask = crate::clusters::codec::json_util::get_u8(args, "options_mask")?;
+            let options_override =
+                crate::clusters::codec::json_util::get_u8(args, "options_override")?;
+            encode_step_color_temperature(
+                step_mode,
+                step_size,
+                transition_time,
+                color_temperature_minimum_mireds,
+                color_temperature_maximum_mireds,
+                options_mask,
+                options_override,
+            )
         }
         _ => Err(anyhow::anyhow!("unknown command ID: 0x{:02X}", cmd_id)),
     }
@@ -1861,428 +2738,1239 @@ pub fn encode_command_json(cmd_id: u32, args: &serde_json::Value) -> anyhow::Res
 // Typed facade (invokes + reads)
 
 /// Invoke `MoveToHue` command on cluster `Color Control`.
-pub async fn move_to_hue(conn: &crate::controller::Connection, endpoint: u16, hue: u8, direction: Direction, transition_time: u16, options_mask: Options, options_override: Options) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL, crate::clusters::defs::CLUSTER_COLOR_CONTROL_CMD_ID_MOVETOHUE, &encode_move_to_hue(hue, direction, transition_time, options_mask, options_override)?).await?;
+pub async fn move_to_hue(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    hue: u8,
+    direction: Direction,
+    transition_time: u16,
+    options_mask: Options,
+    options_override: Options,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL,
+        crate::clusters::defs::CLUSTER_COLOR_CONTROL_CMD_ID_MOVETOHUE,
+        &encode_move_to_hue(
+            hue,
+            direction,
+            transition_time,
+            options_mask,
+            options_override,
+        )?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `MoveHue` command on cluster `Color Control`.
-pub async fn move_hue(conn: &crate::controller::Connection, endpoint: u16, move_mode: MoveMode, rate: u8, options_mask: Options, options_override: Options) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL, crate::clusters::defs::CLUSTER_COLOR_CONTROL_CMD_ID_MOVEHUE, &encode_move_hue(move_mode, rate, options_mask, options_override)?).await?;
+pub async fn move_hue(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    move_mode: MoveMode,
+    rate: u8,
+    options_mask: Options,
+    options_override: Options,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL,
+        crate::clusters::defs::CLUSTER_COLOR_CONTROL_CMD_ID_MOVEHUE,
+        &encode_move_hue(move_mode, rate, options_mask, options_override)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `StepHue` command on cluster `Color Control`.
-pub async fn step_hue(conn: &crate::controller::Connection, endpoint: u16, step_mode: StepMode, step_size: u8, transition_time: u8, options_mask: Options, options_override: Options) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL, crate::clusters::defs::CLUSTER_COLOR_CONTROL_CMD_ID_STEPHUE, &encode_step_hue(step_mode, step_size, transition_time, options_mask, options_override)?).await?;
+pub async fn step_hue(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    step_mode: StepMode,
+    step_size: u8,
+    transition_time: u8,
+    options_mask: Options,
+    options_override: Options,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL,
+        crate::clusters::defs::CLUSTER_COLOR_CONTROL_CMD_ID_STEPHUE,
+        &encode_step_hue(
+            step_mode,
+            step_size,
+            transition_time,
+            options_mask,
+            options_override,
+        )?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `MoveToSaturation` command on cluster `Color Control`.
-pub async fn move_to_saturation(conn: &crate::controller::Connection, endpoint: u16, saturation: u8, transition_time: u16, options_mask: Options, options_override: Options) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL, crate::clusters::defs::CLUSTER_COLOR_CONTROL_CMD_ID_MOVETOSATURATION, &encode_move_to_saturation(saturation, transition_time, options_mask, options_override)?).await?;
+pub async fn move_to_saturation(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    saturation: u8,
+    transition_time: u16,
+    options_mask: Options,
+    options_override: Options,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL,
+        crate::clusters::defs::CLUSTER_COLOR_CONTROL_CMD_ID_MOVETOSATURATION,
+        &encode_move_to_saturation(saturation, transition_time, options_mask, options_override)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `MoveSaturation` command on cluster `Color Control`.
-pub async fn move_saturation(conn: &crate::controller::Connection, endpoint: u16, move_mode: MoveMode, rate: u8, options_mask: Options, options_override: Options) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL, crate::clusters::defs::CLUSTER_COLOR_CONTROL_CMD_ID_MOVESATURATION, &encode_move_saturation(move_mode, rate, options_mask, options_override)?).await?;
+pub async fn move_saturation(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    move_mode: MoveMode,
+    rate: u8,
+    options_mask: Options,
+    options_override: Options,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL,
+        crate::clusters::defs::CLUSTER_COLOR_CONTROL_CMD_ID_MOVESATURATION,
+        &encode_move_saturation(move_mode, rate, options_mask, options_override)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `StepSaturation` command on cluster `Color Control`.
-pub async fn step_saturation(conn: &crate::controller::Connection, endpoint: u16, step_mode: StepMode, step_size: u8, transition_time: u8, options_mask: Options, options_override: Options) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL, crate::clusters::defs::CLUSTER_COLOR_CONTROL_CMD_ID_STEPSATURATION, &encode_step_saturation(step_mode, step_size, transition_time, options_mask, options_override)?).await?;
+pub async fn step_saturation(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    step_mode: StepMode,
+    step_size: u8,
+    transition_time: u8,
+    options_mask: Options,
+    options_override: Options,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL,
+        crate::clusters::defs::CLUSTER_COLOR_CONTROL_CMD_ID_STEPSATURATION,
+        &encode_step_saturation(
+            step_mode,
+            step_size,
+            transition_time,
+            options_mask,
+            options_override,
+        )?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `MoveToHueAndSaturation` command on cluster `Color Control`.
-pub async fn move_to_hue_and_saturation(conn: &crate::controller::Connection, endpoint: u16, hue: u8, saturation: u8, transition_time: u16, options_mask: Options, options_override: Options) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL, crate::clusters::defs::CLUSTER_COLOR_CONTROL_CMD_ID_MOVETOHUEANDSATURATION, &encode_move_to_hue_and_saturation(hue, saturation, transition_time, options_mask, options_override)?).await?;
+pub async fn move_to_hue_and_saturation(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    hue: u8,
+    saturation: u8,
+    transition_time: u16,
+    options_mask: Options,
+    options_override: Options,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL,
+        crate::clusters::defs::CLUSTER_COLOR_CONTROL_CMD_ID_MOVETOHUEANDSATURATION,
+        &encode_move_to_hue_and_saturation(
+            hue,
+            saturation,
+            transition_time,
+            options_mask,
+            options_override,
+        )?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `MoveToColor` command on cluster `Color Control`.
-pub async fn move_to_color(conn: &crate::controller::Connection, endpoint: u16, color_x: u16, color_y: u16, transition_time: u16, options_mask: Options, options_override: Options) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL, crate::clusters::defs::CLUSTER_COLOR_CONTROL_CMD_ID_MOVETOCOLOR, &encode_move_to_color(color_x, color_y, transition_time, options_mask, options_override)?).await?;
+pub async fn move_to_color(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    color_x: u16,
+    color_y: u16,
+    transition_time: u16,
+    options_mask: Options,
+    options_override: Options,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL,
+        crate::clusters::defs::CLUSTER_COLOR_CONTROL_CMD_ID_MOVETOCOLOR,
+        &encode_move_to_color(
+            color_x,
+            color_y,
+            transition_time,
+            options_mask,
+            options_override,
+        )?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `MoveColor` command on cluster `Color Control`.
-pub async fn move_color(conn: &crate::controller::Connection, endpoint: u16, rate_x: i16, rate_y: i16, options_mask: Options, options_override: Options) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL, crate::clusters::defs::CLUSTER_COLOR_CONTROL_CMD_ID_MOVECOLOR, &encode_move_color(rate_x, rate_y, options_mask, options_override)?).await?;
+pub async fn move_color(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    rate_x: i16,
+    rate_y: i16,
+    options_mask: Options,
+    options_override: Options,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL,
+        crate::clusters::defs::CLUSTER_COLOR_CONTROL_CMD_ID_MOVECOLOR,
+        &encode_move_color(rate_x, rate_y, options_mask, options_override)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `StepColor` command on cluster `Color Control`.
-pub async fn step_color(conn: &crate::controller::Connection, endpoint: u16, step_x: i16, step_y: i16, transition_time: u16, options_mask: Options, options_override: Options) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL, crate::clusters::defs::CLUSTER_COLOR_CONTROL_CMD_ID_STEPCOLOR, &encode_step_color(step_x, step_y, transition_time, options_mask, options_override)?).await?;
+pub async fn step_color(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    step_x: i16,
+    step_y: i16,
+    transition_time: u16,
+    options_mask: Options,
+    options_override: Options,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL,
+        crate::clusters::defs::CLUSTER_COLOR_CONTROL_CMD_ID_STEPCOLOR,
+        &encode_step_color(
+            step_x,
+            step_y,
+            transition_time,
+            options_mask,
+            options_override,
+        )?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `MoveToColorTemperature` command on cluster `Color Control`.
-pub async fn move_to_color_temperature(conn: &crate::controller::Connection, endpoint: u16, color_temperature_mireds: u16, transition_time: u16, options_mask: Options, options_override: Options) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL, crate::clusters::defs::CLUSTER_COLOR_CONTROL_CMD_ID_MOVETOCOLORTEMPERATURE, &encode_move_to_color_temperature(color_temperature_mireds, transition_time, options_mask, options_override)?).await?;
+pub async fn move_to_color_temperature(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    color_temperature_mireds: u16,
+    transition_time: u16,
+    options_mask: Options,
+    options_override: Options,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL,
+        crate::clusters::defs::CLUSTER_COLOR_CONTROL_CMD_ID_MOVETOCOLORTEMPERATURE,
+        &encode_move_to_color_temperature(
+            color_temperature_mireds,
+            transition_time,
+            options_mask,
+            options_override,
+        )?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `EnhancedMoveToHue` command on cluster `Color Control`.
-pub async fn enhanced_move_to_hue(conn: &crate::controller::Connection, endpoint: u16, enhanced_hue: u16, direction: Direction, transition_time: u16, options_mask: Options, options_override: Options) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL, crate::clusters::defs::CLUSTER_COLOR_CONTROL_CMD_ID_ENHANCEDMOVETOHUE, &encode_enhanced_move_to_hue(enhanced_hue, direction, transition_time, options_mask, options_override)?).await?;
+pub async fn enhanced_move_to_hue(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    enhanced_hue: u16,
+    direction: Direction,
+    transition_time: u16,
+    options_mask: Options,
+    options_override: Options,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL,
+        crate::clusters::defs::CLUSTER_COLOR_CONTROL_CMD_ID_ENHANCEDMOVETOHUE,
+        &encode_enhanced_move_to_hue(
+            enhanced_hue,
+            direction,
+            transition_time,
+            options_mask,
+            options_override,
+        )?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `EnhancedMoveHue` command on cluster `Color Control`.
-pub async fn enhanced_move_hue(conn: &crate::controller::Connection, endpoint: u16, move_mode: MoveMode, rate: u16, options_mask: Options, options_override: Options) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL, crate::clusters::defs::CLUSTER_COLOR_CONTROL_CMD_ID_ENHANCEDMOVEHUE, &encode_enhanced_move_hue(move_mode, rate, options_mask, options_override)?).await?;
+pub async fn enhanced_move_hue(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    move_mode: MoveMode,
+    rate: u16,
+    options_mask: Options,
+    options_override: Options,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL,
+        crate::clusters::defs::CLUSTER_COLOR_CONTROL_CMD_ID_ENHANCEDMOVEHUE,
+        &encode_enhanced_move_hue(move_mode, rate, options_mask, options_override)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `EnhancedStepHue` command on cluster `Color Control`.
-pub async fn enhanced_step_hue(conn: &crate::controller::Connection, endpoint: u16, step_mode: StepMode, step_size: u16, transition_time: u16, options_mask: Options, options_override: Options) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL, crate::clusters::defs::CLUSTER_COLOR_CONTROL_CMD_ID_ENHANCEDSTEPHUE, &encode_enhanced_step_hue(step_mode, step_size, transition_time, options_mask, options_override)?).await?;
+pub async fn enhanced_step_hue(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    step_mode: StepMode,
+    step_size: u16,
+    transition_time: u16,
+    options_mask: Options,
+    options_override: Options,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL,
+        crate::clusters::defs::CLUSTER_COLOR_CONTROL_CMD_ID_ENHANCEDSTEPHUE,
+        &encode_enhanced_step_hue(
+            step_mode,
+            step_size,
+            transition_time,
+            options_mask,
+            options_override,
+        )?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `EnhancedMoveToHueAndSaturation` command on cluster `Color Control`.
-pub async fn enhanced_move_to_hue_and_saturation(conn: &crate::controller::Connection, endpoint: u16, enhanced_hue: u16, saturation: u8, transition_time: u16, options_mask: Options, options_override: Options) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL, crate::clusters::defs::CLUSTER_COLOR_CONTROL_CMD_ID_ENHANCEDMOVETOHUEANDSATURATION, &encode_enhanced_move_to_hue_and_saturation(enhanced_hue, saturation, transition_time, options_mask, options_override)?).await?;
+pub async fn enhanced_move_to_hue_and_saturation(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    enhanced_hue: u16,
+    saturation: u8,
+    transition_time: u16,
+    options_mask: Options,
+    options_override: Options,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL,
+        crate::clusters::defs::CLUSTER_COLOR_CONTROL_CMD_ID_ENHANCEDMOVETOHUEANDSATURATION,
+        &encode_enhanced_move_to_hue_and_saturation(
+            enhanced_hue,
+            saturation,
+            transition_time,
+            options_mask,
+            options_override,
+        )?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `ColorLoopSet` command on cluster `Color Control`.
-pub async fn color_loop_set(conn: &crate::controller::Connection, endpoint: u16, update_flags: UpdateFlags, action: ColorLoopAction, direction: ColorLoopDirection, time: u16, start_hue: u16, options_mask: Options, options_override: Options) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL, crate::clusters::defs::CLUSTER_COLOR_CONTROL_CMD_ID_COLORLOOPSET, &encode_color_loop_set(update_flags, action, direction, time, start_hue, options_mask, options_override)?).await?;
+pub async fn color_loop_set(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    update_flags: UpdateFlags,
+    action: ColorLoopAction,
+    direction: ColorLoopDirection,
+    time: u16,
+    start_hue: u16,
+    options_mask: Options,
+    options_override: Options,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL,
+        crate::clusters::defs::CLUSTER_COLOR_CONTROL_CMD_ID_COLORLOOPSET,
+        &encode_color_loop_set(
+            update_flags,
+            action,
+            direction,
+            time,
+            start_hue,
+            options_mask,
+            options_override,
+        )?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `StopMoveStep` command on cluster `Color Control`.
-pub async fn stop_move_step(conn: &crate::controller::Connection, endpoint: u16, options_mask: Options, options_override: Options) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL, crate::clusters::defs::CLUSTER_COLOR_CONTROL_CMD_ID_STOPMOVESTEP, &encode_stop_move_step(options_mask, options_override)?).await?;
+pub async fn stop_move_step(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    options_mask: Options,
+    options_override: Options,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL,
+        crate::clusters::defs::CLUSTER_COLOR_CONTROL_CMD_ID_STOPMOVESTEP,
+        &encode_stop_move_step(options_mask, options_override)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `MoveColorTemperature` command on cluster `Color Control`.
-pub async fn move_color_temperature(conn: &crate::controller::Connection, endpoint: u16, move_mode: MoveMode, rate: u16, color_temperature_minimum_mireds: u16, color_temperature_maximum_mireds: u16, options_mask: Options, options_override: Options) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL, crate::clusters::defs::CLUSTER_COLOR_CONTROL_CMD_ID_MOVECOLORTEMPERATURE, &encode_move_color_temperature(move_mode, rate, color_temperature_minimum_mireds, color_temperature_maximum_mireds, options_mask, options_override)?).await?;
+pub async fn move_color_temperature(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    move_mode: MoveMode,
+    rate: u16,
+    color_temperature_minimum_mireds: u16,
+    color_temperature_maximum_mireds: u16,
+    options_mask: Options,
+    options_override: Options,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL,
+        crate::clusters::defs::CLUSTER_COLOR_CONTROL_CMD_ID_MOVECOLORTEMPERATURE,
+        &encode_move_color_temperature(
+            move_mode,
+            rate,
+            color_temperature_minimum_mireds,
+            color_temperature_maximum_mireds,
+            options_mask,
+            options_override,
+        )?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `StepColorTemperature` command on cluster `Color Control`.
-pub async fn step_color_temperature(conn: &crate::controller::Connection, endpoint: u16, step_mode: StepMode, step_size: u16, transition_time: u16, color_temperature_minimum_mireds: u16, color_temperature_maximum_mireds: u16, options_mask: Options, options_override: Options) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL, crate::clusters::defs::CLUSTER_COLOR_CONTROL_CMD_ID_STEPCOLORTEMPERATURE, &encode_step_color_temperature(step_mode, step_size, transition_time, color_temperature_minimum_mireds, color_temperature_maximum_mireds, options_mask, options_override)?).await?;
+pub async fn step_color_temperature(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    step_mode: StepMode,
+    step_size: u16,
+    transition_time: u16,
+    color_temperature_minimum_mireds: u16,
+    color_temperature_maximum_mireds: u16,
+    options_mask: Options,
+    options_override: Options,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL,
+        crate::clusters::defs::CLUSTER_COLOR_CONTROL_CMD_ID_STEPCOLORTEMPERATURE,
+        &encode_step_color_temperature(
+            step_mode,
+            step_size,
+            transition_time,
+            color_temperature_minimum_mireds,
+            color_temperature_maximum_mireds,
+            options_mask,
+            options_override,
+        )?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Read `CurrentHue` attribute from cluster `Color Control`.
-pub async fn read_current_hue(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u8> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL, crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_CURRENTHUE).await?;
+pub async fn read_current_hue(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u8> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL,
+            crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_CURRENTHUE,
+        )
+        .await?;
     decode_current_hue(&tlv)
 }
 
 /// Read `CurrentSaturation` attribute from cluster `Color Control`.
-pub async fn read_current_saturation(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u8> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL, crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_CURRENTSATURATION).await?;
+pub async fn read_current_saturation(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u8> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL,
+            crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_CURRENTSATURATION,
+        )
+        .await?;
     decode_current_saturation(&tlv)
 }
 
 /// Read `RemainingTime` attribute from cluster `Color Control`.
-pub async fn read_remaining_time(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL, crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_REMAININGTIME).await?;
+pub async fn read_remaining_time(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL,
+            crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_REMAININGTIME,
+        )
+        .await?;
     decode_remaining_time(&tlv)
 }
 
 /// Read `CurrentX` attribute from cluster `Color Control`.
-pub async fn read_current_x(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL, crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_CURRENTX).await?;
+pub async fn read_current_x(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL,
+            crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_CURRENTX,
+        )
+        .await?;
     decode_current_x(&tlv)
 }
 
 /// Read `CurrentY` attribute from cluster `Color Control`.
-pub async fn read_current_y(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL, crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_CURRENTY).await?;
+pub async fn read_current_y(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL,
+            crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_CURRENTY,
+        )
+        .await?;
     decode_current_y(&tlv)
 }
 
 /// Read `DriftCompensation` attribute from cluster `Color Control`.
-pub async fn read_drift_compensation(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<DriftCompensation> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL, crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_DRIFTCOMPENSATION).await?;
+pub async fn read_drift_compensation(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<DriftCompensation> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL,
+            crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_DRIFTCOMPENSATION,
+        )
+        .await?;
     decode_drift_compensation(&tlv)
 }
 
 /// Read `CompensationText` attribute from cluster `Color Control`.
-pub async fn read_compensation_text(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<String> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL, crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_COMPENSATIONTEXT).await?;
+pub async fn read_compensation_text(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<String> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL,
+            crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_COMPENSATIONTEXT,
+        )
+        .await?;
     decode_compensation_text(&tlv)
 }
 
 /// Read `ColorTemperatureMireds` attribute from cluster `Color Control`.
-pub async fn read_color_temperature_mireds(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL, crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_COLORTEMPERATUREMIREDS).await?;
+pub async fn read_color_temperature_mireds(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL,
+            crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_COLORTEMPERATUREMIREDS,
+        )
+        .await?;
     decode_color_temperature_mireds(&tlv)
 }
 
 /// Read `ColorMode` attribute from cluster `Color Control`.
-pub async fn read_color_mode(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<ColorMode> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL, crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_COLORMODE).await?;
+pub async fn read_color_mode(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<ColorMode> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL,
+            crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_COLORMODE,
+        )
+        .await?;
     decode_color_mode(&tlv)
 }
 
 /// Read `Options` attribute from cluster `Color Control`.
-pub async fn read_options(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Options> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL, crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_OPTIONS).await?;
+pub async fn read_options(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Options> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL,
+            crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_OPTIONS,
+        )
+        .await?;
     decode_options(&tlv)
 }
 
 /// Read `NumberOfPrimaries` attribute from cluster `Color Control`.
-pub async fn read_number_of_primaries(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u8>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL, crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_NUMBEROFPRIMARIES).await?;
+pub async fn read_number_of_primaries(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u8>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL,
+            crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_NUMBEROFPRIMARIES,
+        )
+        .await?;
     decode_number_of_primaries(&tlv)
 }
 
 /// Read `Primary1X` attribute from cluster `Color Control`.
-pub async fn read_primary1_x(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL, crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_PRIMARY1X).await?;
+pub async fn read_primary1_x(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL,
+            crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_PRIMARY1X,
+        )
+        .await?;
     decode_primary1_x(&tlv)
 }
 
 /// Read `Primary1Y` attribute from cluster `Color Control`.
-pub async fn read_primary1_y(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL, crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_PRIMARY1Y).await?;
+pub async fn read_primary1_y(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL,
+            crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_PRIMARY1Y,
+        )
+        .await?;
     decode_primary1_y(&tlv)
 }
 
 /// Read `Primary1Intensity` attribute from cluster `Color Control`.
-pub async fn read_primary1_intensity(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u8>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL, crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_PRIMARY1INTENSITY).await?;
+pub async fn read_primary1_intensity(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u8>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL,
+            crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_PRIMARY1INTENSITY,
+        )
+        .await?;
     decode_primary1_intensity(&tlv)
 }
 
 /// Read `Primary2X` attribute from cluster `Color Control`.
-pub async fn read_primary2_x(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL, crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_PRIMARY2X).await?;
+pub async fn read_primary2_x(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL,
+            crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_PRIMARY2X,
+        )
+        .await?;
     decode_primary2_x(&tlv)
 }
 
 /// Read `Primary2Y` attribute from cluster `Color Control`.
-pub async fn read_primary2_y(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL, crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_PRIMARY2Y).await?;
+pub async fn read_primary2_y(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL,
+            crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_PRIMARY2Y,
+        )
+        .await?;
     decode_primary2_y(&tlv)
 }
 
 /// Read `Primary2Intensity` attribute from cluster `Color Control`.
-pub async fn read_primary2_intensity(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u8>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL, crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_PRIMARY2INTENSITY).await?;
+pub async fn read_primary2_intensity(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u8>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL,
+            crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_PRIMARY2INTENSITY,
+        )
+        .await?;
     decode_primary2_intensity(&tlv)
 }
 
 /// Read `Primary3X` attribute from cluster `Color Control`.
-pub async fn read_primary3_x(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL, crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_PRIMARY3X).await?;
+pub async fn read_primary3_x(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL,
+            crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_PRIMARY3X,
+        )
+        .await?;
     decode_primary3_x(&tlv)
 }
 
 /// Read `Primary3Y` attribute from cluster `Color Control`.
-pub async fn read_primary3_y(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL, crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_PRIMARY3Y).await?;
+pub async fn read_primary3_y(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL,
+            crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_PRIMARY3Y,
+        )
+        .await?;
     decode_primary3_y(&tlv)
 }
 
 /// Read `Primary3Intensity` attribute from cluster `Color Control`.
-pub async fn read_primary3_intensity(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u8>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL, crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_PRIMARY3INTENSITY).await?;
+pub async fn read_primary3_intensity(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u8>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL,
+            crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_PRIMARY3INTENSITY,
+        )
+        .await?;
     decode_primary3_intensity(&tlv)
 }
 
 /// Read `Primary4X` attribute from cluster `Color Control`.
-pub async fn read_primary4_x(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL, crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_PRIMARY4X).await?;
+pub async fn read_primary4_x(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL,
+            crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_PRIMARY4X,
+        )
+        .await?;
     decode_primary4_x(&tlv)
 }
 
 /// Read `Primary4Y` attribute from cluster `Color Control`.
-pub async fn read_primary4_y(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL, crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_PRIMARY4Y).await?;
+pub async fn read_primary4_y(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL,
+            crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_PRIMARY4Y,
+        )
+        .await?;
     decode_primary4_y(&tlv)
 }
 
 /// Read `Primary4Intensity` attribute from cluster `Color Control`.
-pub async fn read_primary4_intensity(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u8>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL, crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_PRIMARY4INTENSITY).await?;
+pub async fn read_primary4_intensity(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u8>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL,
+            crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_PRIMARY4INTENSITY,
+        )
+        .await?;
     decode_primary4_intensity(&tlv)
 }
 
 /// Read `Primary5X` attribute from cluster `Color Control`.
-pub async fn read_primary5_x(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL, crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_PRIMARY5X).await?;
+pub async fn read_primary5_x(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL,
+            crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_PRIMARY5X,
+        )
+        .await?;
     decode_primary5_x(&tlv)
 }
 
 /// Read `Primary5Y` attribute from cluster `Color Control`.
-pub async fn read_primary5_y(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL, crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_PRIMARY5Y).await?;
+pub async fn read_primary5_y(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL,
+            crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_PRIMARY5Y,
+        )
+        .await?;
     decode_primary5_y(&tlv)
 }
 
 /// Read `Primary5Intensity` attribute from cluster `Color Control`.
-pub async fn read_primary5_intensity(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u8>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL, crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_PRIMARY5INTENSITY).await?;
+pub async fn read_primary5_intensity(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u8>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL,
+            crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_PRIMARY5INTENSITY,
+        )
+        .await?;
     decode_primary5_intensity(&tlv)
 }
 
 /// Read `Primary6X` attribute from cluster `Color Control`.
-pub async fn read_primary6_x(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL, crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_PRIMARY6X).await?;
+pub async fn read_primary6_x(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL,
+            crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_PRIMARY6X,
+        )
+        .await?;
     decode_primary6_x(&tlv)
 }
 
 /// Read `Primary6Y` attribute from cluster `Color Control`.
-pub async fn read_primary6_y(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL, crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_PRIMARY6Y).await?;
+pub async fn read_primary6_y(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL,
+            crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_PRIMARY6Y,
+        )
+        .await?;
     decode_primary6_y(&tlv)
 }
 
 /// Read `Primary6Intensity` attribute from cluster `Color Control`.
-pub async fn read_primary6_intensity(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u8>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL, crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_PRIMARY6INTENSITY).await?;
+pub async fn read_primary6_intensity(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u8>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL,
+            crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_PRIMARY6INTENSITY,
+        )
+        .await?;
     decode_primary6_intensity(&tlv)
 }
 
 /// Read `WhitePointX` attribute from cluster `Color Control`.
-pub async fn read_white_point_x(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL, crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_WHITEPOINTX).await?;
+pub async fn read_white_point_x(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL,
+            crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_WHITEPOINTX,
+        )
+        .await?;
     decode_white_point_x(&tlv)
 }
 
 /// Read `WhitePointY` attribute from cluster `Color Control`.
-pub async fn read_white_point_y(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL, crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_WHITEPOINTY).await?;
+pub async fn read_white_point_y(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL,
+            crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_WHITEPOINTY,
+        )
+        .await?;
     decode_white_point_y(&tlv)
 }
 
 /// Read `ColorPointRX` attribute from cluster `Color Control`.
-pub async fn read_color_point_rx(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL, crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_COLORPOINTRX).await?;
+pub async fn read_color_point_rx(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL,
+            crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_COLORPOINTRX,
+        )
+        .await?;
     decode_color_point_rx(&tlv)
 }
 
 /// Read `ColorPointRY` attribute from cluster `Color Control`.
-pub async fn read_color_point_ry(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL, crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_COLORPOINTRY).await?;
+pub async fn read_color_point_ry(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL,
+            crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_COLORPOINTRY,
+        )
+        .await?;
     decode_color_point_ry(&tlv)
 }
 
 /// Read `ColorPointRIntensity` attribute from cluster `Color Control`.
-pub async fn read_color_point_r_intensity(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u8>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL, crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_COLORPOINTRINTENSITY).await?;
+pub async fn read_color_point_r_intensity(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u8>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL,
+            crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_COLORPOINTRINTENSITY,
+        )
+        .await?;
     decode_color_point_r_intensity(&tlv)
 }
 
 /// Read `ColorPointGX` attribute from cluster `Color Control`.
-pub async fn read_color_point_gx(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL, crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_COLORPOINTGX).await?;
+pub async fn read_color_point_gx(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL,
+            crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_COLORPOINTGX,
+        )
+        .await?;
     decode_color_point_gx(&tlv)
 }
 
 /// Read `ColorPointGY` attribute from cluster `Color Control`.
-pub async fn read_color_point_gy(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL, crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_COLORPOINTGY).await?;
+pub async fn read_color_point_gy(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL,
+            crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_COLORPOINTGY,
+        )
+        .await?;
     decode_color_point_gy(&tlv)
 }
 
 /// Read `ColorPointGIntensity` attribute from cluster `Color Control`.
-pub async fn read_color_point_g_intensity(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u8>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL, crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_COLORPOINTGINTENSITY).await?;
+pub async fn read_color_point_g_intensity(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u8>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL,
+            crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_COLORPOINTGINTENSITY,
+        )
+        .await?;
     decode_color_point_g_intensity(&tlv)
 }
 
 /// Read `ColorPointBX` attribute from cluster `Color Control`.
-pub async fn read_color_point_bx(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL, crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_COLORPOINTBX).await?;
+pub async fn read_color_point_bx(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL,
+            crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_COLORPOINTBX,
+        )
+        .await?;
     decode_color_point_bx(&tlv)
 }
 
 /// Read `ColorPointBY` attribute from cluster `Color Control`.
-pub async fn read_color_point_by(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL, crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_COLORPOINTBY).await?;
+pub async fn read_color_point_by(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL,
+            crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_COLORPOINTBY,
+        )
+        .await?;
     decode_color_point_by(&tlv)
 }
 
 /// Read `ColorPointBIntensity` attribute from cluster `Color Control`.
-pub async fn read_color_point_b_intensity(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u8>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL, crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_COLORPOINTBINTENSITY).await?;
+pub async fn read_color_point_b_intensity(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u8>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL,
+            crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_COLORPOINTBINTENSITY,
+        )
+        .await?;
     decode_color_point_b_intensity(&tlv)
 }
 
 /// Read `EnhancedCurrentHue` attribute from cluster `Color Control`.
-pub async fn read_enhanced_current_hue(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL, crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_ENHANCEDCURRENTHUE).await?;
+pub async fn read_enhanced_current_hue(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL,
+            crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_ENHANCEDCURRENTHUE,
+        )
+        .await?;
     decode_enhanced_current_hue(&tlv)
 }
 
 /// Read `EnhancedColorMode` attribute from cluster `Color Control`.
-pub async fn read_enhanced_color_mode(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<EnhancedColorMode> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL, crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_ENHANCEDCOLORMODE).await?;
+pub async fn read_enhanced_color_mode(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<EnhancedColorMode> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL,
+            crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_ENHANCEDCOLORMODE,
+        )
+        .await?;
     decode_enhanced_color_mode(&tlv)
 }
 
 /// Read `ColorLoopActive` attribute from cluster `Color Control`.
-pub async fn read_color_loop_active(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u8> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL, crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_COLORLOOPACTIVE).await?;
+pub async fn read_color_loop_active(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u8> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL,
+            crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_COLORLOOPACTIVE,
+        )
+        .await?;
     decode_color_loop_active(&tlv)
 }
 
 /// Read `ColorLoopDirection` attribute from cluster `Color Control`.
-pub async fn read_color_loop_direction(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<ColorLoopDirection> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL, crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_COLORLOOPDIRECTION).await?;
+pub async fn read_color_loop_direction(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<ColorLoopDirection> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL,
+            crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_COLORLOOPDIRECTION,
+        )
+        .await?;
     decode_color_loop_direction(&tlv)
 }
 
 /// Read `ColorLoopTime` attribute from cluster `Color Control`.
-pub async fn read_color_loop_time(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL, crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_COLORLOOPTIME).await?;
+pub async fn read_color_loop_time(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL,
+            crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_COLORLOOPTIME,
+        )
+        .await?;
     decode_color_loop_time(&tlv)
 }
 
 /// Read `ColorLoopStartEnhancedHue` attribute from cluster `Color Control`.
-pub async fn read_color_loop_start_enhanced_hue(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL, crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_COLORLOOPSTARTENHANCEDHUE).await?;
+pub async fn read_color_loop_start_enhanced_hue(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL,
+            crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_COLORLOOPSTARTENHANCEDHUE,
+        )
+        .await?;
     decode_color_loop_start_enhanced_hue(&tlv)
 }
 
 /// Read `ColorLoopStoredEnhancedHue` attribute from cluster `Color Control`.
-pub async fn read_color_loop_stored_enhanced_hue(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL, crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_COLORLOOPSTOREDENHANCEDHUE).await?;
+pub async fn read_color_loop_stored_enhanced_hue(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL,
+            crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_COLORLOOPSTOREDENHANCEDHUE,
+        )
+        .await?;
     decode_color_loop_stored_enhanced_hue(&tlv)
 }
 
 /// Read `ColorCapabilities` attribute from cluster `Color Control`.
-pub async fn read_color_capabilities(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<ColorCapabilities> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL, crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_COLORCAPABILITIES).await?;
+pub async fn read_color_capabilities(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<ColorCapabilities> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL,
+            crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_COLORCAPABILITIES,
+        )
+        .await?;
     decode_color_capabilities(&tlv)
 }
 
 /// Read `ColorTempPhysicalMinMireds` attribute from cluster `Color Control`.
-pub async fn read_color_temp_physical_min_mireds(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL, crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_COLORTEMPPHYSICALMINMIREDS).await?;
+pub async fn read_color_temp_physical_min_mireds(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL,
+            crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_COLORTEMPPHYSICALMINMIREDS,
+        )
+        .await?;
     decode_color_temp_physical_min_mireds(&tlv)
 }
 
 /// Read `ColorTempPhysicalMaxMireds` attribute from cluster `Color Control`.
-pub async fn read_color_temp_physical_max_mireds(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL, crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_COLORTEMPPHYSICALMAXMIREDS).await?;
+pub async fn read_color_temp_physical_max_mireds(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL,
+            crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_COLORTEMPPHYSICALMAXMIREDS,
+        )
+        .await?;
     decode_color_temp_physical_max_mireds(&tlv)
 }
 
 /// Read `CoupleColorTempToLevelMinMireds` attribute from cluster `Color Control`.
-pub async fn read_couple_color_temp_to_level_min_mireds(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL, crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_COUPLECOLORTEMPTOLEVELMINMIREDS).await?;
+pub async fn read_couple_color_temp_to_level_min_mireds(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL,
+            crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_COUPLECOLORTEMPTOLEVELMINMIREDS,
+        )
+        .await?;
     decode_couple_color_temp_to_level_min_mireds(&tlv)
 }
 
 /// Read `StartUpColorTemperatureMireds` attribute from cluster `Color Control`.
-pub async fn read_start_up_color_temperature_mireds(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u16>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL, crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_STARTUPCOLORTEMPERATUREMIREDS).await?;
+pub async fn read_start_up_color_temperature_mireds(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u16>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COLOR_CONTROL,
+            crate::clusters::defs::CLUSTER_COLOR_CONTROL_ATTR_ID_STARTUPCOLORTEMPERATUREMIREDS,
+        )
+        .await?;
     decode_start_up_color_temperature_mireds(&tlv)
 }
-

@@ -9,7 +9,6 @@ use crate::tlv;
 use anyhow;
 use serde_json;
 
-
 // Enum definitions
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -134,16 +133,41 @@ pub struct Membership {
 // Command encoders
 
 /// Encode JoinGroup command (0x00)
-pub fn encode_join_group(group_id: u16, endpoints: Vec<u16>, key_set_id: u16, key: Option<Vec<u8>>, use_auxiliary_acl: Option<bool>, replace_endpoints: Option<bool>, mcast_addr_policy: Option<MulticastAddrPolicy>) -> anyhow::Result<Vec<u8>> {
+pub fn encode_join_group(
+    group_id: u16,
+    endpoints: Vec<u16>,
+    key_set_id: u16,
+    key: Option<Vec<u8>>,
+    use_auxiliary_acl: Option<bool>,
+    replace_endpoints: Option<bool>,
+    mcast_addr_policy: Option<MulticastAddrPolicy>,
+) -> anyhow::Result<Vec<u8>> {
     let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
         (0, tlv::TlvItemValueEnc::UInt16(group_id)).into(),
-        (1, tlv::TlvItemValueEnc::StructAnon(endpoints.into_iter().map(|v| (0, tlv::TlvItemValueEnc::UInt16(v)).into()).collect())).into(),
+        (
+            1,
+            tlv::TlvItemValueEnc::StructAnon(
+                endpoints
+                    .into_iter()
+                    .map(|v| (0, tlv::TlvItemValueEnc::UInt16(v)).into())
+                    .collect(),
+            ),
+        )
+            .into(),
         (2, tlv::TlvItemValueEnc::UInt16(key_set_id)).into(),
     ];
-    if let Some(x) = key { tlv_fields.push((3, tlv::TlvItemValueEnc::OctetString(x)).into()); }
-    if let Some(x) = use_auxiliary_acl { tlv_fields.push((4, tlv::TlvItemValueEnc::Bool(x)).into()); }
-    if let Some(x) = replace_endpoints { tlv_fields.push((5, tlv::TlvItemValueEnc::Bool(x)).into()); }
-    if let Some(x) = mcast_addr_policy { tlv_fields.push((6, tlv::TlvItemValueEnc::UInt8(x.to_u8())).into()); }
+    if let Some(x) = key {
+        tlv_fields.push((3, tlv::TlvItemValueEnc::OctetString(x)).into());
+    }
+    if let Some(x) = use_auxiliary_acl {
+        tlv_fields.push((4, tlv::TlvItemValueEnc::Bool(x)).into());
+    }
+    if let Some(x) = replace_endpoints {
+        tlv_fields.push((5, tlv::TlvItemValueEnc::Bool(x)).into());
+    }
+    if let Some(x) = mcast_addr_policy {
+        tlv_fields.push((6, tlv::TlvItemValueEnc::UInt8(x.to_u8())).into());
+    }
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(tlv_fields),
@@ -153,11 +177,21 @@ pub fn encode_join_group(group_id: u16, endpoints: Vec<u16>, key_set_id: u16, ke
 
 /// Encode LeaveGroup command (0x01)
 pub fn encode_leave_group(group_id: u16, endpoints: Option<Vec<u16>>) -> anyhow::Result<Vec<u8>> {
-    let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
-        (0, tlv::TlvItemValueEnc::UInt16(group_id)).into(),
-    ];
+    let mut tlv_fields: Vec<tlv::TlvItemEnc> =
+        vec![(0, tlv::TlvItemValueEnc::UInt16(group_id)).into()];
     if let Some(endpoints) = endpoints {
-        tlv_fields.push((1, tlv::TlvItemValueEnc::StructAnon(endpoints.into_iter().map(|v| (0, tlv::TlvItemValueEnc::UInt16(v)).into()).collect())).into());
+        tlv_fields.push(
+            (
+                1,
+                tlv::TlvItemValueEnc::StructAnon(
+                    endpoints
+                        .into_iter()
+                        .map(|v| (0, tlv::TlvItemValueEnc::UInt16(v)).into())
+                        .collect(),
+                ),
+            )
+                .into(),
+        );
     }
     let tlv = tlv::TlvItemEnc {
         tag: 0,
@@ -167,12 +201,18 @@ pub fn encode_leave_group(group_id: u16, endpoints: Option<Vec<u16>>) -> anyhow:
 }
 
 /// Encode UpdateGroupKey command (0x03)
-pub fn encode_update_group_key(group_id: u16, key_set_id: u16, key: Option<Vec<u8>>) -> anyhow::Result<Vec<u8>> {
+pub fn encode_update_group_key(
+    group_id: u16,
+    key_set_id: u16,
+    key: Option<Vec<u8>>,
+) -> anyhow::Result<Vec<u8>> {
     let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
         (0, tlv::TlvItemValueEnc::UInt16(group_id)).into(),
         (1, tlv::TlvItemValueEnc::UInt16(key_set_id)).into(),
     ];
-    if let Some(x) = key { tlv_fields.push((2, tlv::TlvItemValueEnc::OctetString(x)).into()); }
+    if let Some(x) = key {
+        tlv_fields.push((2, tlv::TlvItemValueEnc::OctetString(x)).into());
+    }
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(tlv_fields),
@@ -181,23 +221,30 @@ pub fn encode_update_group_key(group_id: u16, key_set_id: u16, key: Option<Vec<u
 }
 
 /// Encode ConfigureAuxiliaryACL command (0x04)
-pub fn encode_configure_auxiliary_acl(group_id: u16, use_auxiliary_acl: bool) -> anyhow::Result<Vec<u8>> {
+pub fn encode_configure_auxiliary_acl(
+    group_id: u16,
+    use_auxiliary_acl: bool,
+) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt16(group_id)).into(),
-        (1, tlv::TlvItemValueEnc::Bool(use_auxiliary_acl)).into(),
+            (0, tlv::TlvItemValueEnc::UInt16(group_id)).into(),
+            (1, tlv::TlvItemValueEnc::Bool(use_auxiliary_acl)).into(),
         ]),
     };
     Ok(tlv.encode()?)
 }
 
 /// Encode GroupcastTesting command (0x05)
-pub fn encode_groupcast_testing(test_operation: GroupcastTesting, duration_seconds: Option<u16>) -> anyhow::Result<Vec<u8>> {
-    let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
-        (0, tlv::TlvItemValueEnc::UInt8(test_operation.to_u8())).into(),
-    ];
-    if let Some(x) = duration_seconds { tlv_fields.push((1, tlv::TlvItemValueEnc::UInt16(x)).into()); }
+pub fn encode_groupcast_testing(
+    test_operation: GroupcastTesting,
+    duration_seconds: Option<u16>,
+) -> anyhow::Result<Vec<u8>> {
+    let mut tlv_fields: Vec<tlv::TlvItemEnc> =
+        vec![(0, tlv::TlvItemValueEnc::UInt8(test_operation.to_u8())).into()];
+    if let Some(x) = duration_seconds {
+        tlv_fields.push((1, tlv::TlvItemValueEnc::UInt16(x)).into());
+    }
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(tlv_fields),
@@ -216,7 +263,16 @@ pub fn decode_membership(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<Membersh
                 group_id: item.get_int(&[0]).map(|v| v as u16),
                 endpoints: {
                     if let Some(tlv::TlvItemValue::List(l)) = item.get(&[1]) {
-                        let items: Vec<u16> = l.iter().filter_map(|e| { if let tlv::TlvItemValue::Int(v) = &e.value { Some(*v as u16) } else { None } }).collect();
+                        let items: Vec<u16> = l
+                            .iter()
+                            .filter_map(|e| {
+                                if let tlv::TlvItemValue::Int(v) = &e.value {
+                                    Some(*v as u16)
+                                } else {
+                                    None
+                                }
+                            })
+                            .collect();
                         Some(items)
                     } else {
                         None
@@ -224,7 +280,9 @@ pub fn decode_membership(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<Membersh
                 },
                 key_set_id: item.get_int(&[2]).map(|v| v as u16),
                 has_auxiliary_acl: item.get_bool(&[3]),
-                mcast_addr_policy: item.get_int(&[4]).and_then(|v| MulticastAddrPolicy::from_u8(v as u8)),
+                mcast_addr_policy: item
+                    .get_int(&[4])
+                    .and_then(|v| MulticastAddrPolicy::from_u8(v as u8)),
             });
         }
     }
@@ -267,7 +325,6 @@ pub fn decode_fabric_under_test(inp: &tlv::TlvItemValue) -> anyhow::Result<u8> {
     }
 }
 
-
 // JSON dispatcher function
 
 /// Decode attribute value and return as JSON string
@@ -279,43 +336,40 @@ pub fn decode_fabric_under_test(inp: &tlv::TlvItemValue) -> anyhow::Result<u8> {
 ///
 /// # Returns
 /// JSON string representation of the decoded value or error
-pub fn decode_attribute_json(cluster_id: u32, attribute_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_attribute_json(
+    cluster_id: u32,
+    attribute_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     // Verify this is the correct cluster
     if ![0x0065].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x0065], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x0065], got {}\"}}",
+            cluster_id
+        );
     }
 
     match attribute_id {
-        0x0000 => {
-            match decode_membership(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0001 => {
-            match decode_max_membership_count(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0002 => {
-            match decode_max_mcast_addr_count(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0003 => {
-            match decode_used_mcast_addr_count(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0004 => {
-            match decode_fabric_under_test(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x0000 => match decode_membership(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0001 => match decode_max_membership_count(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0002 => match decode_max_mcast_addr_count(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0003 => match decode_used_mcast_addr_count(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0004 => match decode_fabric_under_test(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown attribute ID: {}\"}}", attribute_id),
     }
 }
@@ -360,30 +414,140 @@ pub fn get_command_name(cmd_id: u32) -> Option<&'static str> {
 pub fn get_command_schema(cmd_id: u32) -> Option<Vec<crate::clusters::codec::CommandField>> {
     match cmd_id {
         0x00 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "group_id", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "endpoints", kind: crate::clusters::codec::FieldKind::List { entry_type: "endpoint-no" }, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 2, name: "key_set_id", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 3, name: "key", kind: crate::clusters::codec::FieldKind::OctetString, optional: true, nullable: false },
-            crate::clusters::codec::CommandField { tag: 4, name: "use_auxiliary_acl", kind: crate::clusters::codec::FieldKind::Bool, optional: true, nullable: false },
-            crate::clusters::codec::CommandField { tag: 5, name: "replace_endpoints", kind: crate::clusters::codec::FieldKind::Bool, optional: true, nullable: false },
-            crate::clusters::codec::CommandField { tag: 6, name: "mcast_addr_policy", kind: crate::clusters::codec::FieldKind::Enum { name: "MulticastAddrPolicy", variants: &[(0, "Ianaaddr"), (1, "Pergroup")] }, optional: true, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "group_id",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "endpoints",
+                kind: crate::clusters::codec::FieldKind::List {
+                    entry_type: "endpoint-no",
+                },
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 2,
+                name: "key_set_id",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 3,
+                name: "key",
+                kind: crate::clusters::codec::FieldKind::OctetString,
+                optional: true,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 4,
+                name: "use_auxiliary_acl",
+                kind: crate::clusters::codec::FieldKind::Bool,
+                optional: true,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 5,
+                name: "replace_endpoints",
+                kind: crate::clusters::codec::FieldKind::Bool,
+                optional: true,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 6,
+                name: "mcast_addr_policy",
+                kind: crate::clusters::codec::FieldKind::Enum {
+                    name: "MulticastAddrPolicy",
+                    variants: &[(0, "Ianaaddr"), (1, "Pergroup")],
+                },
+                optional: true,
+                nullable: false,
+            },
         ]),
         0x01 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "group_id", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "endpoints", kind: crate::clusters::codec::FieldKind::List { entry_type: "endpoint-no" }, optional: true, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "group_id",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "endpoints",
+                kind: crate::clusters::codec::FieldKind::List {
+                    entry_type: "endpoint-no",
+                },
+                optional: true,
+                nullable: false,
+            },
         ]),
         0x03 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "group_id", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "key_set_id", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 2, name: "key", kind: crate::clusters::codec::FieldKind::OctetString, optional: true, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "group_id",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "key_set_id",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 2,
+                name: "key",
+                kind: crate::clusters::codec::FieldKind::OctetString,
+                optional: true,
+                nullable: false,
+            },
         ]),
         0x04 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "group_id", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "use_auxiliary_acl", kind: crate::clusters::codec::FieldKind::Bool, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "group_id",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "use_auxiliary_acl",
+                kind: crate::clusters::codec::FieldKind::Bool,
+                optional: false,
+                nullable: false,
+            },
         ]),
         0x05 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "test_operation", kind: crate::clusters::codec::FieldKind::Enum { name: "GroupcastTesting", variants: &[(0, "Disabletesting"), (1, "Enablelistenertesting"), (2, "Enablesendertesting")] }, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "duration_seconds", kind: crate::clusters::codec::FieldKind::U16, optional: true, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "test_operation",
+                kind: crate::clusters::codec::FieldKind::Enum {
+                    name: "GroupcastTesting",
+                    variants: &[
+                        (0, "Disabletesting"),
+                        (1, "Enablelistenertesting"),
+                        (2, "Enablesendertesting"),
+                    ],
+                },
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "duration_seconds",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: true,
+                nullable: false,
+            },
         ]),
         _ => None,
     }
@@ -391,26 +555,33 @@ pub fn get_command_schema(cmd_id: u32) -> Option<Vec<crate::clusters::codec::Com
 
 pub fn encode_command_json(cmd_id: u32, args: &serde_json::Value) -> anyhow::Result<Vec<u8>> {
     match cmd_id {
-        0x00 => Err(anyhow::anyhow!("command \"JoinGroup\" has complex args: use raw mode")),
-        0x01 => Err(anyhow::anyhow!("command \"LeaveGroup\" has complex args: use raw mode")),
+        0x00 => Err(anyhow::anyhow!(
+            "command \"JoinGroup\" has complex args: use raw mode"
+        )),
+        0x01 => Err(anyhow::anyhow!(
+            "command \"LeaveGroup\" has complex args: use raw mode"
+        )),
         0x03 => {
-        let group_id = crate::clusters::codec::json_util::get_u16(args, "group_id")?;
-        let key_set_id = crate::clusters::codec::json_util::get_u16(args, "key_set_id")?;
-        let key = crate::clusters::codec::json_util::get_opt_octstr(args, "key")?;
-        encode_update_group_key(group_id, key_set_id, key)
+            let group_id = crate::clusters::codec::json_util::get_u16(args, "group_id")?;
+            let key_set_id = crate::clusters::codec::json_util::get_u16(args, "key_set_id")?;
+            let key = crate::clusters::codec::json_util::get_opt_octstr(args, "key")?;
+            encode_update_group_key(group_id, key_set_id, key)
         }
         0x04 => {
-        let group_id = crate::clusters::codec::json_util::get_u16(args, "group_id")?;
-        let use_auxiliary_acl = crate::clusters::codec::json_util::get_bool(args, "use_auxiliary_acl")?;
-        encode_configure_auxiliary_acl(group_id, use_auxiliary_acl)
+            let group_id = crate::clusters::codec::json_util::get_u16(args, "group_id")?;
+            let use_auxiliary_acl =
+                crate::clusters::codec::json_util::get_bool(args, "use_auxiliary_acl")?;
+            encode_configure_auxiliary_acl(group_id, use_auxiliary_acl)
         }
         0x05 => {
-        let test_operation = {
-            let n = crate::clusters::codec::json_util::get_u64(args, "test_operation")?;
-            GroupcastTesting::from_u8(n as u8).ok_or_else(|| anyhow::anyhow!("invalid GroupcastTesting: {}", n))?
-        };
-        let duration_seconds = crate::clusters::codec::json_util::get_opt_u16(args, "duration_seconds")?;
-        encode_groupcast_testing(test_operation, duration_seconds)
+            let test_operation = {
+                let n = crate::clusters::codec::json_util::get_u64(args, "test_operation")?;
+                GroupcastTesting::from_u8(n as u8)
+                    .ok_or_else(|| anyhow::anyhow!("invalid GroupcastTesting: {}", n))?
+            };
+            let duration_seconds =
+                crate::clusters::codec::json_util::get_opt_u16(args, "duration_seconds")?;
+            encode_groupcast_testing(test_operation, duration_seconds)
         }
         _ => Err(anyhow::anyhow!("unknown command ID: 0x{:02X}", cmd_id)),
     }
@@ -427,17 +598,29 @@ pub struct LeaveGroupResponse {
 /// Decode LeaveGroupResponse command response (02)
 pub fn decode_leave_group_response(inp: &tlv::TlvItemValue) -> anyhow::Result<LeaveGroupResponse> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(LeaveGroupResponse {
-                group_id: item.get_int(&[0]).map(|v| v as u16),
-                endpoints: {
-                    if let Some(tlv::TlvItemValue::List(l)) = item.get(&[1]) {
-                        let items: Vec<u16> = l.iter().filter_map(|e| { if let tlv::TlvItemValue::Int(v) = &e.value { Some(*v as u16) } else { None } }).collect();
-                        Some(items)
-                    } else {
-                        None
-                    }
-                },
+            group_id: item.get_int(&[0]).map(|v| v as u16),
+            endpoints: {
+                if let Some(tlv::TlvItemValue::List(l)) = item.get(&[1]) {
+                    let items: Vec<u16> = l
+                        .iter()
+                        .filter_map(|e| {
+                            if let tlv::TlvItemValue::Int(v) = &e.value {
+                                Some(*v as u16)
+                            } else {
+                                None
+                            }
+                        })
+                        .collect();
+                    Some(items)
+                } else {
+                    None
+                }
+            },
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -447,62 +630,177 @@ pub fn decode_leave_group_response(inp: &tlv::TlvItemValue) -> anyhow::Result<Le
 // Typed facade (invokes + reads)
 
 /// Invoke `JoinGroup` command on cluster `Groupcast`.
-pub async fn join_group(conn: &crate::controller::Connection, endpoint: u16, group_id: u16, endpoints: Vec<u16>, key_set_id: u16, key: Option<Vec<u8>>, use_auxiliary_acl: Option<bool>, replace_endpoints: Option<bool>, mcast_addr_policy: Option<MulticastAddrPolicy>) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_GROUPCAST, crate::clusters::defs::CLUSTER_GROUPCAST_CMD_ID_JOINGROUP, &encode_join_group(group_id, endpoints, key_set_id, key, use_auxiliary_acl, replace_endpoints, mcast_addr_policy)?).await?;
+pub async fn join_group(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    group_id: u16,
+    endpoints: Vec<u16>,
+    key_set_id: u16,
+    key: Option<Vec<u8>>,
+    use_auxiliary_acl: Option<bool>,
+    replace_endpoints: Option<bool>,
+    mcast_addr_policy: Option<MulticastAddrPolicy>,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_GROUPCAST,
+        crate::clusters::defs::CLUSTER_GROUPCAST_CMD_ID_JOINGROUP,
+        &encode_join_group(
+            group_id,
+            endpoints,
+            key_set_id,
+            key,
+            use_auxiliary_acl,
+            replace_endpoints,
+            mcast_addr_policy,
+        )?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `LeaveGroup` command on cluster `Groupcast`.
-pub async fn leave_group(conn: &crate::controller::Connection, endpoint: u16, group_id: u16, endpoints: Option<Vec<u16>>) -> anyhow::Result<LeaveGroupResponse> {
-    let tlv = conn.invoke_request2(endpoint, crate::clusters::defs::CLUSTER_ID_GROUPCAST, crate::clusters::defs::CLUSTER_GROUPCAST_CMD_ID_LEAVEGROUP, &encode_leave_group(group_id, endpoints)?).await?;
+pub async fn leave_group(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    group_id: u16,
+    endpoints: Option<Vec<u16>>,
+) -> anyhow::Result<LeaveGroupResponse> {
+    let tlv = conn
+        .invoke_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_GROUPCAST,
+            crate::clusters::defs::CLUSTER_GROUPCAST_CMD_ID_LEAVEGROUP,
+            &encode_leave_group(group_id, endpoints)?,
+        )
+        .await?;
     decode_leave_group_response(&tlv)
 }
 
 /// Invoke `UpdateGroupKey` command on cluster `Groupcast`.
-pub async fn update_group_key(conn: &crate::controller::Connection, endpoint: u16, group_id: u16, key_set_id: u16, key: Option<Vec<u8>>) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_GROUPCAST, crate::clusters::defs::CLUSTER_GROUPCAST_CMD_ID_UPDATEGROUPKEY, &encode_update_group_key(group_id, key_set_id, key)?).await?;
+pub async fn update_group_key(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    group_id: u16,
+    key_set_id: u16,
+    key: Option<Vec<u8>>,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_GROUPCAST,
+        crate::clusters::defs::CLUSTER_GROUPCAST_CMD_ID_UPDATEGROUPKEY,
+        &encode_update_group_key(group_id, key_set_id, key)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `ConfigureAuxiliaryACL` command on cluster `Groupcast`.
-pub async fn configure_auxiliary_acl(conn: &crate::controller::Connection, endpoint: u16, group_id: u16, use_auxiliary_acl: bool) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_GROUPCAST, crate::clusters::defs::CLUSTER_GROUPCAST_CMD_ID_CONFIGUREAUXILIARYACL, &encode_configure_auxiliary_acl(group_id, use_auxiliary_acl)?).await?;
+pub async fn configure_auxiliary_acl(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    group_id: u16,
+    use_auxiliary_acl: bool,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_GROUPCAST,
+        crate::clusters::defs::CLUSTER_GROUPCAST_CMD_ID_CONFIGUREAUXILIARYACL,
+        &encode_configure_auxiliary_acl(group_id, use_auxiliary_acl)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `GroupcastTesting` command on cluster `Groupcast`.
-pub async fn groupcast_testing(conn: &crate::controller::Connection, endpoint: u16, test_operation: GroupcastTesting, duration_seconds: Option<u16>) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_GROUPCAST, crate::clusters::defs::CLUSTER_GROUPCAST_CMD_ID_GROUPCASTTESTING, &encode_groupcast_testing(test_operation, duration_seconds)?).await?;
+pub async fn groupcast_testing(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    test_operation: GroupcastTesting,
+    duration_seconds: Option<u16>,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_GROUPCAST,
+        crate::clusters::defs::CLUSTER_GROUPCAST_CMD_ID_GROUPCASTTESTING,
+        &encode_groupcast_testing(test_operation, duration_seconds)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Read `Membership` attribute from cluster `Groupcast`.
-pub async fn read_membership(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<Membership>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_GROUPCAST, crate::clusters::defs::CLUSTER_GROUPCAST_ATTR_ID_MEMBERSHIP).await?;
+pub async fn read_membership(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<Membership>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_GROUPCAST,
+            crate::clusters::defs::CLUSTER_GROUPCAST_ATTR_ID_MEMBERSHIP,
+        )
+        .await?;
     decode_membership(&tlv)
 }
 
 /// Read `MaxMembershipCount` attribute from cluster `Groupcast`.
-pub async fn read_max_membership_count(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_GROUPCAST, crate::clusters::defs::CLUSTER_GROUPCAST_ATTR_ID_MAXMEMBERSHIPCOUNT).await?;
+pub async fn read_max_membership_count(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_GROUPCAST,
+            crate::clusters::defs::CLUSTER_GROUPCAST_ATTR_ID_MAXMEMBERSHIPCOUNT,
+        )
+        .await?;
     decode_max_membership_count(&tlv)
 }
 
 /// Read `MaxMcastAddrCount` attribute from cluster `Groupcast`.
-pub async fn read_max_mcast_addr_count(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_GROUPCAST, crate::clusters::defs::CLUSTER_GROUPCAST_ATTR_ID_MAXMCASTADDRCOUNT).await?;
+pub async fn read_max_mcast_addr_count(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_GROUPCAST,
+            crate::clusters::defs::CLUSTER_GROUPCAST_ATTR_ID_MAXMCASTADDRCOUNT,
+        )
+        .await?;
     decode_max_mcast_addr_count(&tlv)
 }
 
 /// Read `UsedMcastAddrCount` attribute from cluster `Groupcast`.
-pub async fn read_used_mcast_addr_count(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_GROUPCAST, crate::clusters::defs::CLUSTER_GROUPCAST_ATTR_ID_USEDMCASTADDRCOUNT).await?;
+pub async fn read_used_mcast_addr_count(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_GROUPCAST,
+            crate::clusters::defs::CLUSTER_GROUPCAST_ATTR_ID_USEDMCASTADDRCOUNT,
+        )
+        .await?;
     decode_used_mcast_addr_count(&tlv)
 }
 
 /// Read `FabricUnderTest` attribute from cluster `Groupcast`.
-pub async fn read_fabric_under_test(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u8> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_GROUPCAST, crate::clusters::defs::CLUSTER_GROUPCAST_ATTR_ID_FABRICUNDERTEST).await?;
+pub async fn read_fabric_under_test(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u8> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_GROUPCAST,
+            crate::clusters::defs::CLUSTER_GROUPCAST_ATTR_ID_FABRICUNDERTEST,
+        )
+        .await?;
     decode_fabric_under_test(&tlv)
 }
 
@@ -521,40 +819,51 @@ pub struct GroupcastTestingEvent {
 // Event decoders
 
 /// Decode GroupcastTesting event (0x00, priority: info)
-pub fn decode_groupcast_testing_event(inp: &tlv::TlvItemValue) -> anyhow::Result<GroupcastTestingEvent> {
+pub fn decode_groupcast_testing_event(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<GroupcastTestingEvent> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(GroupcastTestingEvent {
-                                source_ip_address: item.get_int(&[0]).map(|v| v as u8),
-                                destination_ip_address: item.get_int(&[1]).map(|v| v as u8),
-                                group_id: item.get_int(&[2]).map(|v| v as u16),
-                                endpoint_id: item.get_int(&[3]).map(|v| v as u8),
-                                cluster_id: item.get_int(&[4]).map(|v| v as u32),
-                                element_id: item.get_int(&[5]).map(|v| v as u32),
-                                access_allowed: item.get_bool(&[6]),
-                                groupcast_test_result: item.get_int(&[7]).and_then(|v| GroupcastTestResult::from_u8(v as u8)),
+            source_ip_address: item.get_int(&[0]).map(|v| v as u8),
+            destination_ip_address: item.get_int(&[1]).map(|v| v as u8),
+            group_id: item.get_int(&[2]).map(|v| v as u16),
+            endpoint_id: item.get_int(&[3]).map(|v| v as u8),
+            cluster_id: item.get_int(&[4]).map(|v| v as u32),
+            element_id: item.get_int(&[5]).map(|v| v as u32),
+            access_allowed: item.get_bool(&[6]),
+            groupcast_test_result: item
+                .get_int(&[7])
+                .and_then(|v| GroupcastTestResult::from_u8(v as u8)),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
     }
 }
 
-
 // Event JSON dispatcher
 
 /// Decode event value and return as JSON string
-pub fn decode_event_json(cluster_id: u32, event_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_event_json(
+    cluster_id: u32,
+    event_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     if ![0x0065].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x0065], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x0065], got {}\"}}",
+            cluster_id
+        );
     }
 
     match event_id {
-        0x00 => {
-            match decode_groupcast_testing_event(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x00 => match decode_groupcast_testing_event(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown event ID: {}\"}}", event_id),
     }
 }
@@ -564,8 +873,5 @@ pub fn decode_event_json(cluster_id: u32, event_id: u32, tlv_value: &crate::tlv:
 /// # Returns
 /// Vector of tuples containing (event_id, event_name)
 pub fn get_event_list() -> Vec<(u32, &'static str)> {
-    vec![
-        (0x00, "GroupcastTesting"),
-    ]
+    vec![(0x00, "GroupcastTesting")]
 }
-

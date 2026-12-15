@@ -9,7 +9,6 @@ use crate::tlv;
 use anyhow;
 use serde_json;
 
-
 // Enum definitions
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -78,19 +77,33 @@ pub struct WaterHeaterBoostInfo {
 
 /// Encode Boost command (0x00)
 pub fn encode_boost(boost_info: WaterHeaterBoostInfo) -> anyhow::Result<Vec<u8>> {
-            // Encode struct WaterHeaterBoostInfoStruct
-            let mut boost_info_fields = Vec::new();
-            if let Some(x) = boost_info.duration { boost_info_fields.push((0, tlv::TlvItemValueEnc::UInt32(x)).into()); }
-            if let Some(x) = boost_info.one_shot { boost_info_fields.push((1, tlv::TlvItemValueEnc::Bool(x)).into()); }
-            if let Some(x) = boost_info.emergency_boost { boost_info_fields.push((2, tlv::TlvItemValueEnc::Bool(x)).into()); }
-            if let Some(x) = boost_info.temporary_setpoint { boost_info_fields.push((3, tlv::TlvItemValueEnc::Int16(x)).into()); }
-            if let Some(x) = boost_info.target_percentage { boost_info_fields.push((4, tlv::TlvItemValueEnc::UInt8(x)).into()); }
-            if let Some(x) = boost_info.target_reheat { boost_info_fields.push((5, tlv::TlvItemValueEnc::UInt8(x)).into()); }
+    // Encode struct WaterHeaterBoostInfoStruct
+    let mut boost_info_fields = Vec::new();
+    if let Some(x) = boost_info.duration {
+        boost_info_fields.push((0, tlv::TlvItemValueEnc::UInt32(x)).into());
+    }
+    if let Some(x) = boost_info.one_shot {
+        boost_info_fields.push((1, tlv::TlvItemValueEnc::Bool(x)).into());
+    }
+    if let Some(x) = boost_info.emergency_boost {
+        boost_info_fields.push((2, tlv::TlvItemValueEnc::Bool(x)).into());
+    }
+    if let Some(x) = boost_info.temporary_setpoint {
+        boost_info_fields.push((3, tlv::TlvItemValueEnc::Int16(x)).into());
+    }
+    if let Some(x) = boost_info.target_percentage {
+        boost_info_fields.push((4, tlv::TlvItemValueEnc::UInt8(x)).into());
+    }
+    if let Some(x) = boost_info.target_reheat {
+        boost_info_fields.push((5, tlv::TlvItemValueEnc::UInt8(x)).into());
+    }
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::StructInvisible(boost_info_fields)).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::StructInvisible(boost_info_fields),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
@@ -151,7 +164,6 @@ pub fn decode_boost_state(inp: &tlv::TlvItemValue) -> anyhow::Result<BoostState>
     }
 }
 
-
 // JSON dispatcher function
 
 /// Decode attribute value and return as JSON string
@@ -163,49 +175,44 @@ pub fn decode_boost_state(inp: &tlv::TlvItemValue) -> anyhow::Result<BoostState>
 ///
 /// # Returns
 /// JSON string representation of the decoded value or error
-pub fn decode_attribute_json(cluster_id: u32, attribute_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_attribute_json(
+    cluster_id: u32,
+    attribute_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     // Verify this is the correct cluster
     if ![0x0094].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x0094], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x0094], got {}\"}}",
+            cluster_id
+        );
     }
 
     match attribute_id {
-        0x0000 => {
-            match decode_heater_types(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0001 => {
-            match decode_heat_demand(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0002 => {
-            match decode_tank_volume(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0003 => {
-            match decode_estimated_heat_required(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0004 => {
-            match decode_tank_percentage(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0005 => {
-            match decode_boost_state(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x0000 => match decode_heater_types(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0001 => match decode_heat_demand(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0002 => match decode_tank_volume(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0003 => match decode_estimated_heat_required(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0004 => match decode_tank_percentage(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0005 => match decode_boost_state(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown attribute ID: {}\"}}", attribute_id),
     }
 }
@@ -228,10 +235,7 @@ pub fn get_attribute_list() -> Vec<(u32, &'static str)> {
 // Command listing
 
 pub fn get_command_list() -> Vec<(u32, &'static str)> {
-    vec![
-        (0x00, "Boost"),
-        (0x01, "CancelBoost"),
-    ]
+    vec![(0x00, "Boost"), (0x01, "CancelBoost")]
 }
 
 pub fn get_command_name(cmd_id: u32) -> Option<&'static str> {
@@ -244,9 +248,15 @@ pub fn get_command_name(cmd_id: u32) -> Option<&'static str> {
 
 pub fn get_command_schema(cmd_id: u32) -> Option<Vec<crate::clusters::codec::CommandField>> {
     match cmd_id {
-        0x00 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "boost_info", kind: crate::clusters::codec::FieldKind::Struct { name: "WaterHeaterBoostInfoStruct" }, optional: false, nullable: false },
-        ]),
+        0x00 => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "boost_info",
+            kind: crate::clusters::codec::FieldKind::Struct {
+                name: "WaterHeaterBoostInfoStruct",
+            },
+            optional: false,
+            nullable: false,
+        }]),
         0x01 => Some(vec![]),
         _ => None,
     }
@@ -254,7 +264,9 @@ pub fn get_command_schema(cmd_id: u32) -> Option<Vec<crate::clusters::codec::Com
 
 pub fn encode_command_json(cmd_id: u32, _args: &serde_json::Value) -> anyhow::Result<Vec<u8>> {
     match cmd_id {
-        0x00 => Err(anyhow::anyhow!("command \"Boost\" has complex args: use raw mode")),
+        0x00 => Err(anyhow::anyhow!(
+            "command \"Boost\" has complex args: use raw mode"
+        )),
         0x01 => Ok(vec![]),
         _ => Err(anyhow::anyhow!("unknown command ID: 0x{:02X}", cmd_id)),
     }
@@ -263,50 +275,123 @@ pub fn encode_command_json(cmd_id: u32, _args: &serde_json::Value) -> anyhow::Re
 // Typed facade (invokes + reads)
 
 /// Invoke `Boost` command on cluster `Water Heater Management`.
-pub async fn boost(conn: &crate::controller::Connection, endpoint: u16, boost_info: WaterHeaterBoostInfo) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_WATER_HEATER_MANAGEMENT, crate::clusters::defs::CLUSTER_WATER_HEATER_MANAGEMENT_CMD_ID_BOOST, &encode_boost(boost_info)?).await?;
+pub async fn boost(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    boost_info: WaterHeaterBoostInfo,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_WATER_HEATER_MANAGEMENT,
+        crate::clusters::defs::CLUSTER_WATER_HEATER_MANAGEMENT_CMD_ID_BOOST,
+        &encode_boost(boost_info)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `CancelBoost` command on cluster `Water Heater Management`.
-pub async fn cancel_boost(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_WATER_HEATER_MANAGEMENT, crate::clusters::defs::CLUSTER_WATER_HEATER_MANAGEMENT_CMD_ID_CANCELBOOST, &[]).await?;
+pub async fn cancel_boost(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_WATER_HEATER_MANAGEMENT,
+        crate::clusters::defs::CLUSTER_WATER_HEATER_MANAGEMENT_CMD_ID_CANCELBOOST,
+        &[],
+    )
+    .await?;
     Ok(())
 }
 
 /// Read `HeaterTypes` attribute from cluster `Water Heater Management`.
-pub async fn read_heater_types(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<WaterHeaterHeatSource> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_WATER_HEATER_MANAGEMENT, crate::clusters::defs::CLUSTER_WATER_HEATER_MANAGEMENT_ATTR_ID_HEATERTYPES).await?;
+pub async fn read_heater_types(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<WaterHeaterHeatSource> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_WATER_HEATER_MANAGEMENT,
+            crate::clusters::defs::CLUSTER_WATER_HEATER_MANAGEMENT_ATTR_ID_HEATERTYPES,
+        )
+        .await?;
     decode_heater_types(&tlv)
 }
 
 /// Read `HeatDemand` attribute from cluster `Water Heater Management`.
-pub async fn read_heat_demand(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<WaterHeaterHeatSource> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_WATER_HEATER_MANAGEMENT, crate::clusters::defs::CLUSTER_WATER_HEATER_MANAGEMENT_ATTR_ID_HEATDEMAND).await?;
+pub async fn read_heat_demand(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<WaterHeaterHeatSource> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_WATER_HEATER_MANAGEMENT,
+            crate::clusters::defs::CLUSTER_WATER_HEATER_MANAGEMENT_ATTR_ID_HEATDEMAND,
+        )
+        .await?;
     decode_heat_demand(&tlv)
 }
 
 /// Read `TankVolume` attribute from cluster `Water Heater Management`.
-pub async fn read_tank_volume(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_WATER_HEATER_MANAGEMENT, crate::clusters::defs::CLUSTER_WATER_HEATER_MANAGEMENT_ATTR_ID_TANKVOLUME).await?;
+pub async fn read_tank_volume(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_WATER_HEATER_MANAGEMENT,
+            crate::clusters::defs::CLUSTER_WATER_HEATER_MANAGEMENT_ATTR_ID_TANKVOLUME,
+        )
+        .await?;
     decode_tank_volume(&tlv)
 }
 
 /// Read `EstimatedHeatRequired` attribute from cluster `Water Heater Management`.
-pub async fn read_estimated_heat_required(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u64> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_WATER_HEATER_MANAGEMENT, crate::clusters::defs::CLUSTER_WATER_HEATER_MANAGEMENT_ATTR_ID_ESTIMATEDHEATREQUIRED).await?;
+pub async fn read_estimated_heat_required(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u64> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_WATER_HEATER_MANAGEMENT,
+            crate::clusters::defs::CLUSTER_WATER_HEATER_MANAGEMENT_ATTR_ID_ESTIMATEDHEATREQUIRED,
+        )
+        .await?;
     decode_estimated_heat_required(&tlv)
 }
 
 /// Read `TankPercentage` attribute from cluster `Water Heater Management`.
-pub async fn read_tank_percentage(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u8> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_WATER_HEATER_MANAGEMENT, crate::clusters::defs::CLUSTER_WATER_HEATER_MANAGEMENT_ATTR_ID_TANKPERCENTAGE).await?;
+pub async fn read_tank_percentage(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u8> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_WATER_HEATER_MANAGEMENT,
+            crate::clusters::defs::CLUSTER_WATER_HEATER_MANAGEMENT_ATTR_ID_TANKPERCENTAGE,
+        )
+        .await?;
     decode_tank_percentage(&tlv)
 }
 
 /// Read `BoostState` attribute from cluster `Water Heater Management`.
-pub async fn read_boost_state(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<BoostState> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_WATER_HEATER_MANAGEMENT, crate::clusters::defs::CLUSTER_WATER_HEATER_MANAGEMENT_ATTR_ID_BOOSTSTATE).await?;
+pub async fn read_boost_state(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<BoostState> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_WATER_HEATER_MANAGEMENT,
+            crate::clusters::defs::CLUSTER_WATER_HEATER_MANAGEMENT_ATTR_ID_BOOSTSTATE,
+        )
+        .await?;
     decode_boost_state(&tlv)
 }
 
@@ -320,49 +405,59 @@ pub struct BoostStartedEvent {
 /// Decode BoostStarted event (0x00, priority: info)
 pub fn decode_boost_started_event(inp: &tlv::TlvItemValue) -> anyhow::Result<BoostStartedEvent> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(BoostStartedEvent {
-                                boost_info: {
-                    if let Some(nested_tlv) = item.get(&[0]) {
-                        if let tlv::TlvItemValue::List(_) = nested_tlv {
-                            let nested_item = tlv::TlvItem { tag: 0, value: nested_tlv.clone() };
-                            Some(WaterHeaterBoostInfo {
-                duration: nested_item.get_int(&[0]).map(|v| v as u32),
-                one_shot: nested_item.get_bool(&[1]),
-                emergency_boost: nested_item.get_bool(&[2]),
-                temporary_setpoint: nested_item.get_int(&[3]).map(|v| v as i16),
-                target_percentage: nested_item.get_int(&[4]).map(|v| v as u8),
-                target_reheat: nested_item.get_int(&[5]).map(|v| v as u8),
-                            })
-                        } else {
-                            None
-                        }
+            boost_info: {
+                if let Some(nested_tlv) = item.get(&[0]) {
+                    if let tlv::TlvItemValue::List(_) = nested_tlv {
+                        let nested_item = tlv::TlvItem {
+                            tag: 0,
+                            value: nested_tlv.clone(),
+                        };
+                        Some(WaterHeaterBoostInfo {
+                            duration: nested_item.get_int(&[0]).map(|v| v as u32),
+                            one_shot: nested_item.get_bool(&[1]),
+                            emergency_boost: nested_item.get_bool(&[2]),
+                            temporary_setpoint: nested_item.get_int(&[3]).map(|v| v as i16),
+                            target_percentage: nested_item.get_int(&[4]).map(|v| v as u8),
+                            target_reheat: nested_item.get_int(&[5]).map(|v| v as u8),
+                        })
                     } else {
                         None
                     }
-                },
+                } else {
+                    None
+                }
+            },
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
     }
 }
 
-
 // Event JSON dispatcher
 
 /// Decode event value and return as JSON string
-pub fn decode_event_json(cluster_id: u32, event_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_event_json(
+    cluster_id: u32,
+    event_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     if ![0x0094].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x0094], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x0094], got {}\"}}",
+            cluster_id
+        );
     }
 
     match event_id {
-        0x00 => {
-            match decode_boost_started_event(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x00 => match decode_boost_started_event(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         0x01 => "{}".to_string(),
         _ => format!("{{\"error\": \"Unknown event ID: {}\"}}", event_id),
     }
@@ -373,9 +468,5 @@ pub fn decode_event_json(cluster_id: u32, event_id: u32, tlv_value: &crate::tlv:
 /// # Returns
 /// Vector of tuples containing (event_id, event_name)
 pub fn get_event_list() -> Vec<(u32, &'static str)> {
-    vec![
-        (0x00, "BoostStarted"),
-        (0x01, "BoostEnded"),
-    ]
+    vec![(0x00, "BoostStarted"), (0x01, "BoostEnded")]
 }
-

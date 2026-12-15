@@ -1,8 +1,8 @@
 //! Simple utility to discover Matter devices on the local network using mDNS.
 
-use std::{collections::HashMap, time::Duration};
 use anyhow::Result;
 use clap::Parser;
+use std::{collections::HashMap, time::Duration};
 
 #[derive(Parser, Debug)]
 struct Cli {
@@ -15,12 +15,14 @@ struct Cli {
     compact: bool,
 }
 
-
 async fn print_service(target: &str, mdns: &matc::mdns2::MdnsService) -> Result<()> {
     log::debug!("PTR record: {}", target);
     let txt_recors = mdns.lookup(target, matc::mdns::TYPE_TXT).await;
     for txt_rr in txt_recors {
-        log::debug!(". TXT record: {:?}", matc::discover::parse_txt_records(&txt_rr.rdata));
+        log::debug!(
+            ". TXT record: {:?}",
+            matc::discover::parse_txt_records(&txt_rr.rdata)
+        );
     }
     let srv_records = mdns.lookup(target, matc::mdns::TYPE_SRV).await;
     for srv_rr in srv_records {
@@ -59,7 +61,7 @@ async fn print_service(target: &str, mdns: &matc::mdns2::MdnsService) -> Result<
         log::debug!("No TXT record found for {}, sending active query", target);
         mdns.active_lookup(target, matc::mdns::TYPE_TXT).await;
     }
-    
+
     let srv_records = mdns.lookup(target, matc::mdns::TYPE_SRV).await;
     if srv_records.is_empty() {
         log::debug!("No SRV record found for {}, sending active query", target);
@@ -85,7 +87,11 @@ async fn print_service(target: &str, mdns: &matc::mdns2::MdnsService) -> Result<
 #[tokio::main]
 async fn main() {
     let cli = Cli::parse();
-    let log_level = if cli.verbose { log::LevelFilter::Trace } else { log::LevelFilter::Error };
+    let log_level = if cli.verbose {
+        log::LevelFilter::Trace
+    } else {
+        log::LevelFilter::Error
+    };
 
     env_logger::Builder::new()
         .parse_default_env()
@@ -98,8 +104,10 @@ async fn main() {
 
     let mdns = matc::mdns2::MdnsService::new().await.unwrap();
     let mut receiver = mdns.subscribe();
-    mdns.add_query("_matter._tcp.local", 0xff, Duration::from_secs(10)).await;
-    mdns.add_query("_matterc._udp.local", 0xff, Duration::from_secs(10)).await;
+    mdns.add_query("_matter._tcp.local", 0xff, Duration::from_secs(10))
+        .await;
+    mdns.add_query("_matterc._udp.local", 0xff, Duration::from_secs(10))
+        .await;
 
     let mut cache = HashMap::new();
 
@@ -109,7 +117,11 @@ async fn main() {
                 log::warn!("discover: dropped {} events due to lag", n);
             }
             Err(tokio::sync::broadcast::error::RecvError::Closed) => break,
-            Ok(matc::mdns2::MdnsEvent::ServiceDiscovered { name, records: _, target }) => {
+            Ok(matc::mdns2::MdnsEvent::ServiceDiscovered {
+                name,
+                records: _,
+                target,
+            }) => {
                 if name != "_matter._tcp.local." && name != "_matterc._udp.local." {
                     continue;
                 }
@@ -138,5 +150,4 @@ async fn main() {
             }
         }
     }
-
 }

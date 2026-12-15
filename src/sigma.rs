@@ -68,7 +68,6 @@ pub fn sigma1(fabric: &fabric::Fabric, ctx: &mut SigmaContext, ca_pubkey: &[u8])
     Ok(())
 }
 
-
 pub fn sigma1_resume(
     fabric: &fabric::Fabric,
     ctx: &mut SigmaContext,
@@ -107,7 +106,6 @@ pub fn sigma1_resume(
     Ok(())
 }
 
-
 fn compute_resume_mic(
     shared_secret: &[u8; 32],
     initiator_random: &[u8; 32],
@@ -123,18 +121,18 @@ fn compute_resume_mic(
     let aes_key = aes::cipher::crypto_common::Key::<Aes128Ccm>::from_slice(&key_bytes);
     let cipher = Aes128Ccm::new(aes_key);
     let tag = cipher
-        .encrypt(
-            nonce.into(),
-            ccm::aead::Payload { msg: &[], aad: &[] },
-        )
+        .encrypt(nonce.into(), ccm::aead::Payload { msg: &[], aad: &[] })
         .map_err(|e| anyhow::anyhow!("resume MIC encrypt failed {:?}", e))?;
-    tag.try_into().map_err(|_| anyhow::anyhow!("resume MIC wrong length"))
+    tag.try_into()
+        .map_err(|_| anyhow::anyhow!("resume MIC wrong length"))
 }
 
 /// Returns true when a raw Sigma2 payload is the resumption variant (Sigma2Resume).
 /// Sigma2Resume has no tag 4 (encrypted TBE blob); full Sigma2 always carries it.
 pub fn is_sigma2_resume(payload: &[u8]) -> bool {
-    let Ok(tlv) = tlv::decode_tlv(payload) else { return false };
+    let Ok(tlv) = tlv::decode_tlv(payload) else {
+        return false;
+    };
     tlv.get_octet_string(&[4]).is_none()
 }
 
@@ -155,11 +153,16 @@ pub fn parse_sigma2_resume(payload: &[u8]) -> Result<Sigma2ResumeParsed> {
         .ok_or_else(|| anyhow::anyhow!("Sigma2Resume: sigma2ResumeMIC missing"))?;
     let session_id = tlv
         .get_int(&[3])
-        .ok_or_else(|| anyhow::anyhow!("Sigma2Resume: responderSessionId missing"))? as u16;
+        .ok_or_else(|| anyhow::anyhow!("Sigma2Resume: responderSessionId missing"))?
+        as u16;
 
     Ok(Sigma2ResumeParsed {
-        new_resumption_id: id.try_into().map_err(|_| anyhow::anyhow!("Sigma2Resume: resumptionID wrong length"))?,
-        sigma2_resume_mic: mic.try_into().map_err(|_| anyhow::anyhow!("Sigma2Resume: MIC wrong length"))?,
+        new_resumption_id: id
+            .try_into()
+            .map_err(|_| anyhow::anyhow!("Sigma2Resume: resumptionID wrong length"))?,
+        sigma2_resume_mic: mic
+            .try_into()
+            .map_err(|_| anyhow::anyhow!("Sigma2Resume: MIC wrong length"))?,
         responder_session_id: session_id,
     })
 }
@@ -195,9 +198,9 @@ pub fn derive_resumed_session_keys(
     salt.extend_from_slice(initiator_random);
     salt.extend_from_slice(resumption_id);
     let kp = cryptoutil::hkdf_sha256(&salt, shared_secret, b"SessionResumptionKeys", 48)?;
-    kp.try_into().map_err(|_| anyhow::anyhow!("session key pack wrong length"))
+    kp.try_into()
+        .map_err(|_| anyhow::anyhow!("session key pack wrong length"))
 }
-
 
 fn verify_p256_signature(public_key_sec1: &[u8], message: &[u8], signature: &[u8]) -> Result<()> {
     let public_key = p256::PublicKey::from_sec1_bytes(public_key_sec1)?;
@@ -245,7 +248,10 @@ pub fn verify_sigma2(
     let decrypted = cipher
         .decrypt(
             "NCASE_Sigma2N".as_bytes().into(),
-            ccm::aead::Payload { msg: encrypted_tbe, aad: &[] },
+            ccm::aead::Payload {
+                msg: encrypted_tbe,
+                aad: &[],
+            },
         )
         .map_err(|e| anyhow::anyhow!("sigma2 TBE decrypt failed {:?}", e))?;
 
@@ -393,7 +399,11 @@ pub(crate) fn verify_destination_id(
     data.write_u64::<LittleEndian>(fabric.id)?;
     data.write_u64::<LittleEndian>(device_node_id)?;
     let expected = cryptoutil::hmac_sha256(&data, &fabric.signed_ipk()?)?;
-    log::info!("Sigma1: received destinationId={}, expected destinationId={}", hex::encode(received_destination_id), hex::encode(&expected));
+    log::info!(
+        "Sigma1: received destinationId={}, expected destinationId={}",
+        hex::encode(received_destination_id),
+        hex::encode(&expected)
+    );
     if expected != received_destination_id {
         anyhow::bail!("CASE Sigma1: destinationId mismatch - wrong fabric or node");
     }
@@ -415,7 +425,8 @@ pub fn sigma2_respond(
         .ok_or_else(|| anyhow::anyhow!("sigma1: initiator_random missing"))?;
     let initiator_session_id = sigma1_tlv
         .get_int(&[2])
-        .ok_or_else(|| anyhow::anyhow!("sigma1: session_id missing"))? as u16;
+        .ok_or_else(|| anyhow::anyhow!("sigma1: session_id missing"))?
+        as u16;
     let received_destination_id = sigma1_tlv
         .get_octet_string(&[3])
         .ok_or_else(|| anyhow::anyhow!("sigma1: destinationId missing"))?;
@@ -423,7 +434,13 @@ pub fn sigma2_respond(
         .get_octet_string(&[4])
         .ok_or_else(|| anyhow::anyhow!("sigma1: eph_pubkey missing"))?;
 
-    verify_destination_id(initiator_random, received_destination_id, fabric, ca_public_key, device_node_id)?;
+    verify_destination_id(
+        initiator_random,
+        received_destination_id,
+        fabric,
+        ca_public_key,
+        device_node_id,
+    )?;
 
     let initiator_pub = p256::PublicKey::from_sec1_bytes(initiator_eph_pubkey)?;
 
@@ -451,7 +468,7 @@ pub fn sigma2_respond(
     let mut tlv_tbe = tlv::TlvBuffer::new();
     tlv_tbe.write_anon_struct()?;
     tlv_tbe.write_octetstring(1, device_matter_cert)?;
-    if let Some(icac) =  icac {
+    if let Some(icac) = icac {
         tlv_tbe.write_octetstring(2, icac)?;
     }
     tlv_tbe.write_octetstring(3, &tbs)?;
@@ -605,15 +622,26 @@ mod tests {
         let initiator_eph_pubkey = sigma1_tlv.get_octet_string(&[4]).unwrap();
 
         // Verify sigma1 structure
-        assert!(!initiator_random.is_empty(), "initiator random should not be empty");
-        assert_eq!(session_id as u16, ctx.session_id, "session ID should match context");
+        assert!(
+            !initiator_random.is_empty(),
+            "initiator random should not be empty"
+        );
+        assert_eq!(
+            session_id as u16, ctx.session_id,
+            "session ID should match context"
+        );
         assert!(!dst_id.is_empty(), "dst_id should not be empty");
-        assert_eq!(initiator_eph_pubkey.len(), 65, "ephemeral public key should be 65 bytes (uncompressed SEC1)");
+        assert_eq!(
+            initiator_eph_pubkey.len(),
+            65,
+            "ephemeral public key should be 65 bytes (uncompressed SEC1)"
+        );
 
         // Step 2: Simulate responder (device side)
         let node_ephemeral_secret = p256::ecdh::EphemeralSecret::random(&mut rand::thread_rng());
         let node_ephemeral_pubkey = node_ephemeral_secret.public_key().to_sec1_bytes();
-        let responder_shared = node_ephemeral_secret.diffie_hellman(&p256::PublicKey::from_sec1_bytes(initiator_eph_pubkey)?);
+        let responder_shared = node_ephemeral_secret
+            .diffie_hellman(&p256::PublicKey::from_sec1_bytes(initiator_eph_pubkey)?);
         ctx.responder_public = node_ephemeral_pubkey.to_vec();
         ctx.responder_session = session_id as u16;
 
@@ -636,19 +664,26 @@ mod tests {
             &ca_secret_key,
             false,
         )?;
-        let ctrl_matter_cert = cert_matter::convert_x509_bytes_to_matter(&ctrl_x509, &ca_public_key)?;
+        let ctrl_matter_cert =
+            cert_matter::convert_x509_bytes_to_matter(&ctrl_x509, &ca_public_key)?;
         let ctrl_private_der = cryptoutil::secret_key_to_rfc5915(&ctrl_secret_key)?;
 
         // Step 5: Generate sigma3 (initiator completes handshake)
         sigma3(&fabric, &mut ctx, &ctrl_private_der, &ctrl_matter_cert)?;
 
         // Verify sigma3 results
-        assert!(!ctx.sigma3_payload.is_empty(), "sigma3 payload should not be empty");
+        assert!(
+            !ctx.sigma3_payload.is_empty(),
+            "sigma3 payload should not be empty"
+        );
         assert!(ctx.shared.is_some(), "shared secret should be established");
 
         let sigma3_tlv = tlv::decode_tlv(&ctx.sigma3_payload)?;
         let encrypted_blob = sigma3_tlv.get_octet_string(&[1]).unwrap();
-        assert!(!encrypted_blob.is_empty(), "encrypted blob should not be empty");
+        assert!(
+            !encrypted_blob.is_empty(),
+            "encrypted blob should not be empty"
+        );
 
         // Step 6: Derive session keys (initiator side)
         let mut transcript = ctx.sigma1_payload.clone();
@@ -684,7 +719,11 @@ mod tests {
         let attestation_challenge = &initiator_keypack[32..48];
         assert_eq!(i2r_key.len(), 16, "i2r key should be 16 bytes");
         assert_eq!(r2i_key.len(), 16, "r2i key should be 16 bytes");
-        assert_eq!(attestation_challenge.len(), 16, "attestation challenge should be 16 bytes");
+        assert_eq!(
+            attestation_challenge.len(),
+            16,
+            "attestation challenge should be 16 bytes"
+        );
 
         // Step 9: Decrypt and verify sigma3 TBE from responder's perspective
         let mut th = ctx.sigma1_payload.clone();
@@ -716,7 +755,10 @@ mod tests {
         let tbe_cert = tbe_tlv.get_octet_string(&[1]).unwrap();
         let tbe_signature = tbe_tlv.get_octet_string(&[3]).unwrap();
 
-        assert_eq!(tbe_cert, ctrl_matter_cert, "TBE certificate should match controller certificate");
+        assert_eq!(
+            tbe_cert, ctrl_matter_cert,
+            "TBE certificate should match controller certificate"
+        );
         assert_eq!(tbe_signature.len(), 64, "signature should be 64 bytes");
 
         Ok(())
@@ -761,7 +803,11 @@ mod tests {
         ctx.responder_public = s2.get_octet_string(&[3]).unwrap().to_vec();
 
         let resumption = verify_sigma2(&fabric, &ctx, &ca_public)?;
-        assert_eq!(resumption, Some([0u8; 16]), "resumption id from sigma2_respond");
+        assert_eq!(
+            resumption,
+            Some([0u8; 16]),
+            "resumption id from sigma2_respond"
+        );
 
         // wrong target node id must be rejected
         ctx.node_id = NODE_ID + 1;
@@ -804,7 +850,8 @@ mod tests {
             &rogue_ca_secret,
             false,
         )?;
-        let rogue_matter = cert_matter::convert_x509_bytes_to_matter(&rogue_x509, &rogue_ca_public)?;
+        let rogue_matter =
+            cert_matter::convert_x509_bytes_to_matter(&rogue_x509, &rogue_ca_public)?;
 
         let mut ctx = SigmaContext::new(NODE_ID);
         sigma1(&fabric, &mut ctx, &ca_public)?;
@@ -846,13 +893,36 @@ mod tests {
         sigma1_resume(&fabric, &mut ctx, &ca_public_key, &record)?;
 
         let tlv = tlv::decode_tlv(&ctx.sigma1_payload)?;
-        assert_eq!(tlv.get_octet_string(&[1]).unwrap().len(), 32, "initiator random present");
+        assert_eq!(
+            tlv.get_octet_string(&[1]).unwrap().len(),
+            32,
+            "initiator random present"
+        );
         assert!(tlv.get_int(&[2]).is_some(), "session id present");
-        assert!(tlv.get_octet_string(&[3]).is_some(), "destination id present");
-        assert_eq!(tlv.get_octet_string(&[4]).unwrap().len(), 65, "ephemeral key present");
-        assert_eq!(tlv.get_octet_string(&[6]).unwrap(), &record.resumption_id, "resumption ID matches");
-        assert_eq!(tlv.get_octet_string(&[7]).unwrap().len(), 16, "Resume1MIC present");
-        assert_eq!(ctx.initiator_random, tlv.get_octet_string(&[1]).unwrap(), "ctx.initiator_random matches TLV");
+        assert!(
+            tlv.get_octet_string(&[3]).is_some(),
+            "destination id present"
+        );
+        assert_eq!(
+            tlv.get_octet_string(&[4]).unwrap().len(),
+            65,
+            "ephemeral key present"
+        );
+        assert_eq!(
+            tlv.get_octet_string(&[6]).unwrap(),
+            &record.resumption_id,
+            "resumption ID matches"
+        );
+        assert_eq!(
+            tlv.get_octet_string(&[7]).unwrap().len(),
+            16,
+            "Resume1MIC present"
+        );
+        assert_eq!(
+            ctx.initiator_random,
+            tlv.get_octet_string(&[1]).unwrap(),
+            "ctx.initiator_random matches TLV"
+        );
         Ok(())
     }
 
@@ -863,15 +933,30 @@ mod tests {
         let resumption_id: [u8; 16] = rand::random();
 
         // Initiator computes Resume1MIC
-        let record = ResumptionRecord { resumption_id, shared_secret };
+        let record = ResumptionRecord {
+            resumption_id,
+            shared_secret,
+        };
         let mut ctx = SigmaContext::new(0);
         ctx.initiator_random = initiator_random;
 
-        let mic1 = compute_resume_mic(&shared_secret, &initiator_random, &resumption_id, b"Sigma1_Resume", b"NCASE_SigmaS1")?;
+        let mic1 = compute_resume_mic(
+            &shared_secret,
+            &initiator_random,
+            &resumption_id,
+            b"Sigma1_Resume",
+            b"NCASE_SigmaS1",
+        )?;
         assert_eq!(mic1.len(), 16, "Resume1MIC is 16 bytes");
 
         // Responder verifies, then builds Sigma2Resume with Resume2MIC
-        let mic2 = compute_resume_mic(&shared_secret, &initiator_random, &resumption_id, b"Sigma2_Resume", b"NCASE_SigmaS2")?;
+        let mic2 = compute_resume_mic(
+            &shared_secret,
+            &initiator_random,
+            &resumption_id,
+            b"Sigma2_Resume",
+            b"NCASE_SigmaS2",
+        )?;
 
         // Build a Sigma2Resume TLV
         let new_id: [u8; 16] = rand::random();
@@ -884,22 +969,32 @@ mod tests {
         tlv.write_struct_end()?;
 
         // Detect Sigma2Resume
-        assert!(is_sigma2_resume(&tlv.data), "should be detected as Sigma2Resume");
+        assert!(
+            is_sigma2_resume(&tlv.data),
+            "should be detected as Sigma2Resume"
+        );
 
         // Parse and verify
         let parsed = parse_sigma2_resume(&tlv.data)?;
         assert_eq!(parsed.new_resumption_id, new_id);
         assert_eq!(parsed.responder_session_id, resp_session);
 
-        verify_sigma2_resume_mic(&shared_secret, &initiator_random, &resumption_id, &parsed.sigma2_resume_mic)?;
+        verify_sigma2_resume_mic(
+            &shared_secret,
+            &initiator_random,
+            &resumption_id,
+            &parsed.sigma2_resume_mic,
+        )?;
 
         // Derive session keys
-        let keypack = derive_resumed_session_keys(&shared_secret, &initiator_random, &resumption_id)?;
+        let keypack =
+            derive_resumed_session_keys(&shared_secret, &initiator_random, &resumption_id)?;
         assert_eq!(keypack.len(), 48);
 
         // Keys are deterministic
         let _ = record; // silence unused warning
-        let keypack2 = derive_resumed_session_keys(&shared_secret, &initiator_random, &resumption_id)?;
+        let keypack2 =
+            derive_resumed_session_keys(&shared_secret, &initiator_random, &resumption_id)?;
         assert_eq!(keypack, keypack2, "key derivation is deterministic");
         Ok(())
     }
@@ -910,20 +1005,26 @@ mod tests {
         let mut full = tlv::TlvBuffer::new();
         full.write_anon_struct()?;
         full.write_octetstring(1, &[0u8; 32])?; // responderRandom
-        full.write_uint16(2, 1234)?;              // session id
-        full.write_octetstring(3, &[0u8; 65])?;  // eph pubkey
-        full.write_octetstring(4, &[0u8; 32])?;  // encrypted blob
+        full.write_uint16(2, 1234)?; // session id
+        full.write_octetstring(3, &[0u8; 65])?; // eph pubkey
+        full.write_octetstring(4, &[0u8; 32])?; // encrypted blob
         full.write_struct_end()?;
-        assert!(!is_sigma2_resume(&full.data), "full Sigma2 should NOT be detected as resume");
+        assert!(
+            !is_sigma2_resume(&full.data),
+            "full Sigma2 should NOT be detected as resume"
+        );
 
         // Sigma2Resume has no tag 4
         let mut resume = tlv::TlvBuffer::new();
         resume.write_anon_struct()?;
         resume.write_octetstring(1, &[0u8; 16])?; // resumption ID
         resume.write_octetstring(2, &[0u8; 16])?; // MIC
-        resume.write_uint16(3, 1234)?;              // session id
+        resume.write_uint16(3, 1234)?; // session id
         resume.write_struct_end()?;
-        assert!(is_sigma2_resume(&resume.data), "Sigma2Resume should be detected as resume");
+        assert!(
+            is_sigma2_resume(&resume.data),
+            "Sigma2Resume should be detected as resume"
+        );
         Ok(())
     }
 }

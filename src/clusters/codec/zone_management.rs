@@ -9,7 +9,6 @@ use crate::tlv;
 use anyhow;
 use serde_json;
 
-
 // Enum definitions
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -202,50 +201,81 @@ pub struct ZoneTriggerControl {
 
 /// Encode CreateTwoDCartesianZone command (0x00)
 pub fn encode_create_two_d_cartesian_zone(zone: TwoDCartesianZone) -> anyhow::Result<Vec<u8>> {
-            // Encode struct TwoDCartesianZoneStruct
-            let mut zone_fields = Vec::new();
-            if let Some(x) = zone.name { zone_fields.push((0, tlv::TlvItemValueEnc::String(x.clone())).into()); }
-            if let Some(x) = zone.use_ { zone_fields.push((1, tlv::TlvItemValueEnc::UInt8(x.to_u8())).into()); }
-            if let Some(listv) = zone.vertices {
-                let inner_vec: Vec<_> = listv.into_iter().map(|inner| {
-                    let mut nested_fields = Vec::new();
-                        if let Some(x) = inner.x { nested_fields.push((0, tlv::TlvItemValueEnc::UInt16(x)).into()); }
-                        if let Some(x) = inner.y { nested_fields.push((1, tlv::TlvItemValueEnc::UInt16(x)).into()); }
-                    (0, tlv::TlvItemValueEnc::StructAnon(nested_fields)).into()
-                }).collect();
-                zone_fields.push((2, tlv::TlvItemValueEnc::Array(inner_vec)).into());
-            }
-            if let Some(x) = zone.color { zone_fields.push((3, tlv::TlvItemValueEnc::String(x.clone())).into()); }
+    // Encode struct TwoDCartesianZoneStruct
+    let mut zone_fields = Vec::new();
+    if let Some(x) = zone.name {
+        zone_fields.push((0, tlv::TlvItemValueEnc::String(x.clone())).into());
+    }
+    if let Some(x) = zone.use_ {
+        zone_fields.push((1, tlv::TlvItemValueEnc::UInt8(x.to_u8())).into());
+    }
+    if let Some(listv) = zone.vertices {
+        let inner_vec: Vec<_> = listv
+            .into_iter()
+            .map(|inner| {
+                let mut nested_fields = Vec::new();
+                if let Some(x) = inner.x {
+                    nested_fields.push((0, tlv::TlvItemValueEnc::UInt16(x)).into());
+                }
+                if let Some(x) = inner.y {
+                    nested_fields.push((1, tlv::TlvItemValueEnc::UInt16(x)).into());
+                }
+                (0, tlv::TlvItemValueEnc::StructAnon(nested_fields)).into()
+            })
+            .collect();
+        zone_fields.push((2, tlv::TlvItemValueEnc::Array(inner_vec)).into());
+    }
+    if let Some(x) = zone.color {
+        zone_fields.push((3, tlv::TlvItemValueEnc::String(x.clone())).into());
+    }
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::StructInvisible(zone_fields)).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::StructInvisible(zone_fields),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
 
 /// Encode UpdateTwoDCartesianZone command (0x02)
-pub fn encode_update_two_d_cartesian_zone(zone_id: u16, zone: TwoDCartesianZone) -> anyhow::Result<Vec<u8>> {
-            // Encode struct TwoDCartesianZoneStruct
-            let mut zone_fields = Vec::new();
-            if let Some(x) = zone.name { zone_fields.push((0, tlv::TlvItemValueEnc::String(x.clone())).into()); }
-            if let Some(x) = zone.use_ { zone_fields.push((1, tlv::TlvItemValueEnc::UInt8(x.to_u8())).into()); }
-            if let Some(listv) = zone.vertices {
-                let inner_vec: Vec<_> = listv.into_iter().map(|inner| {
-                    let mut nested_fields = Vec::new();
-                        if let Some(x) = inner.x { nested_fields.push((0, tlv::TlvItemValueEnc::UInt16(x)).into()); }
-                        if let Some(x) = inner.y { nested_fields.push((1, tlv::TlvItemValueEnc::UInt16(x)).into()); }
-                    (0, tlv::TlvItemValueEnc::StructAnon(nested_fields)).into()
-                }).collect();
-                zone_fields.push((2, tlv::TlvItemValueEnc::Array(inner_vec)).into());
-            }
-            if let Some(x) = zone.color { zone_fields.push((3, tlv::TlvItemValueEnc::String(x.clone())).into()); }
+pub fn encode_update_two_d_cartesian_zone(
+    zone_id: u16,
+    zone: TwoDCartesianZone,
+) -> anyhow::Result<Vec<u8>> {
+    // Encode struct TwoDCartesianZoneStruct
+    let mut zone_fields = Vec::new();
+    if let Some(x) = zone.name {
+        zone_fields.push((0, tlv::TlvItemValueEnc::String(x.clone())).into());
+    }
+    if let Some(x) = zone.use_ {
+        zone_fields.push((1, tlv::TlvItemValueEnc::UInt8(x.to_u8())).into());
+    }
+    if let Some(listv) = zone.vertices {
+        let inner_vec: Vec<_> = listv
+            .into_iter()
+            .map(|inner| {
+                let mut nested_fields = Vec::new();
+                if let Some(x) = inner.x {
+                    nested_fields.push((0, tlv::TlvItemValueEnc::UInt16(x)).into());
+                }
+                if let Some(x) = inner.y {
+                    nested_fields.push((1, tlv::TlvItemValueEnc::UInt16(x)).into());
+                }
+                (0, tlv::TlvItemValueEnc::StructAnon(nested_fields)).into()
+            })
+            .collect();
+        zone_fields.push((2, tlv::TlvItemValueEnc::Array(inner_vec)).into());
+    }
+    if let Some(x) = zone.color {
+        zone_fields.push((3, tlv::TlvItemValueEnc::String(x.clone())).into());
+    }
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt16(zone_id)).into(),
-        (1, tlv::TlvItemValueEnc::StructInvisible(zone_fields)).into(),
+            (0, tlv::TlvItemValueEnc::UInt16(zone_id)).into(),
+            (1, tlv::TlvItemValueEnc::StructInvisible(zone_fields)).into(),
         ]),
     };
     Ok(tlv.encode()?)
@@ -255,28 +285,44 @@ pub fn encode_update_two_d_cartesian_zone(zone_id: u16, zone: TwoDCartesianZone)
 pub fn encode_remove_zone(zone_id: u16) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt16(zone_id)).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::UInt16(zone_id),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
 
 /// Encode CreateOrUpdateTrigger command (0x04)
 pub fn encode_create_or_update_trigger(trigger: ZoneTriggerControl) -> anyhow::Result<Vec<u8>> {
-            // Encode struct ZoneTriggerControlStruct
-            let mut trigger_fields = Vec::new();
-            if let Some(x) = trigger.zone_id { trigger_fields.push((0, tlv::TlvItemValueEnc::UInt16(x)).into()); }
-            if let Some(x) = trigger.initial_duration { trigger_fields.push((1, tlv::TlvItemValueEnc::UInt32(x)).into()); }
-            if let Some(x) = trigger.augmentation_duration { trigger_fields.push((2, tlv::TlvItemValueEnc::UInt32(x)).into()); }
-            if let Some(x) = trigger.max_duration { trigger_fields.push((3, tlv::TlvItemValueEnc::UInt32(x)).into()); }
-            if let Some(x) = trigger.blind_duration { trigger_fields.push((4, tlv::TlvItemValueEnc::UInt32(x)).into()); }
-            if let Some(x) = trigger.sensitivity { trigger_fields.push((5, tlv::TlvItemValueEnc::UInt8(x)).into()); }
+    // Encode struct ZoneTriggerControlStruct
+    let mut trigger_fields = Vec::new();
+    if let Some(x) = trigger.zone_id {
+        trigger_fields.push((0, tlv::TlvItemValueEnc::UInt16(x)).into());
+    }
+    if let Some(x) = trigger.initial_duration {
+        trigger_fields.push((1, tlv::TlvItemValueEnc::UInt32(x)).into());
+    }
+    if let Some(x) = trigger.augmentation_duration {
+        trigger_fields.push((2, tlv::TlvItemValueEnc::UInt32(x)).into());
+    }
+    if let Some(x) = trigger.max_duration {
+        trigger_fields.push((3, tlv::TlvItemValueEnc::UInt32(x)).into());
+    }
+    if let Some(x) = trigger.blind_duration {
+        trigger_fields.push((4, tlv::TlvItemValueEnc::UInt32(x)).into());
+    }
+    if let Some(x) = trigger.sensitivity {
+        trigger_fields.push((5, tlv::TlvItemValueEnc::UInt8(x)).into());
+    }
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::StructInvisible(trigger_fields)).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::StructInvisible(trigger_fields),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
@@ -285,9 +331,11 @@ pub fn encode_create_or_update_trigger(trigger: ZoneTriggerControl) -> anyhow::R
 pub fn encode_remove_trigger(zone_id: u16) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt16(zone_id)).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::UInt16(zone_id),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
@@ -320,29 +368,37 @@ pub fn decode_zones(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<ZoneInformati
             res.push(ZoneInformation {
                 zone_id: item.get_int(&[0]).map(|v| v as u16),
                 zone_type: item.get_int(&[1]).and_then(|v| ZoneType::from_u8(v as u8)),
-                zone_source: item.get_int(&[2]).and_then(|v| ZoneSource::from_u8(v as u8)),
+                zone_source: item
+                    .get_int(&[2])
+                    .and_then(|v| ZoneSource::from_u8(v as u8)),
                 two_d_cartesian_zone: {
                     if let Some(nested_tlv) = item.get(&[3]) {
                         if let tlv::TlvItemValue::List(_) = nested_tlv {
-                            let nested_item = tlv::TlvItem { tag: 3, value: nested_tlv.clone() };
+                            let nested_item = tlv::TlvItem {
+                                tag: 3,
+                                value: nested_tlv.clone(),
+                            };
                             Some(TwoDCartesianZone {
-                name: nested_item.get_string_owned(&[0]),
-                use_: nested_item.get_int(&[1]).and_then(|v| ZoneUse::from_u8(v as u8)),
-                vertices: {
-                    if let Some(tlv::TlvItemValue::List(l)) = nested_item.get(&[2]) {
-                        let mut items = Vec::new();
-                        for list_item in l {
-                            items.push(TwoDCartesianVertex {
-                x: list_item.get_int(&[0]).map(|v| v as u16),
-                y: list_item.get_int(&[1]).map(|v| v as u16),
-                            });
-                        }
-                        Some(items)
-                    } else {
-                        None
-                    }
-                },
-                color: nested_item.get_string_owned(&[3]),
+                                name: nested_item.get_string_owned(&[0]),
+                                use_: nested_item
+                                    .get_int(&[1])
+                                    .and_then(|v| ZoneUse::from_u8(v as u8)),
+                                vertices: {
+                                    if let Some(tlv::TlvItemValue::List(l)) = nested_item.get(&[2])
+                                    {
+                                        let mut items = Vec::new();
+                                        for list_item in l {
+                                            items.push(TwoDCartesianVertex {
+                                                x: list_item.get_int(&[0]).map(|v| v as u16),
+                                                y: list_item.get_int(&[1]).map(|v| v as u16),
+                                            });
+                                        }
+                                        Some(items)
+                                    } else {
+                                        None
+                                    }
+                                },
+                                color: nested_item.get_string_owned(&[3]),
                             })
                         } else {
                             None
@@ -397,16 +453,18 @@ pub fn decode_sensitivity(inp: &tlv::TlvItemValue) -> anyhow::Result<u8> {
 pub fn decode_two_d_cartesian_max(inp: &tlv::TlvItemValue) -> anyhow::Result<TwoDCartesianVertex> {
     if let tlv::TlvItemValue::List(_fields) = inp {
         // Struct with fields
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(TwoDCartesianVertex {
-                x: item.get_int(&[0]).map(|v| v as u16),
-                y: item.get_int(&[1]).map(|v| v as u16),
+            x: item.get_int(&[0]).map(|v| v as u16),
+            y: item.get_int(&[1]).map(|v| v as u16),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
     }
 }
-
 
 // JSON dispatcher function
 
@@ -419,55 +477,48 @@ pub fn decode_two_d_cartesian_max(inp: &tlv::TlvItemValue) -> anyhow::Result<Two
 ///
 /// # Returns
 /// JSON string representation of the decoded value or error
-pub fn decode_attribute_json(cluster_id: u32, attribute_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_attribute_json(
+    cluster_id: u32,
+    attribute_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     // Verify this is the correct cluster
     if ![0x0550].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x0550], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x0550], got {}\"}}",
+            cluster_id
+        );
     }
 
     match attribute_id {
-        0x0000 => {
-            match decode_max_user_defined_zones(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0001 => {
-            match decode_max_zones(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0002 => {
-            match decode_zones(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0003 => {
-            match decode_triggers(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0004 => {
-            match decode_sensitivity_max(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0005 => {
-            match decode_sensitivity(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0006 => {
-            match decode_two_d_cartesian_max(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x0000 => match decode_max_user_defined_zones(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0001 => match decode_max_zones(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0002 => match decode_zones(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0003 => match decode_triggers(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0004 => match decode_sensitivity_max(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0005 => match decode_sensitivity(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0006 => match decode_two_d_cartesian_max(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown attribute ID: {}\"}}", attribute_id),
     }
 }
@@ -513,38 +564,78 @@ pub fn get_command_name(cmd_id: u32) -> Option<&'static str> {
 
 pub fn get_command_schema(cmd_id: u32) -> Option<Vec<crate::clusters::codec::CommandField>> {
     match cmd_id {
-        0x00 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "zone", kind: crate::clusters::codec::FieldKind::Struct { name: "TwoDCartesianZoneStruct" }, optional: false, nullable: false },
-        ]),
+        0x00 => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "zone",
+            kind: crate::clusters::codec::FieldKind::Struct {
+                name: "TwoDCartesianZoneStruct",
+            },
+            optional: false,
+            nullable: false,
+        }]),
         0x02 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "zone_id", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "zone", kind: crate::clusters::codec::FieldKind::Struct { name: "TwoDCartesianZoneStruct" }, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "zone_id",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "zone",
+                kind: crate::clusters::codec::FieldKind::Struct {
+                    name: "TwoDCartesianZoneStruct",
+                },
+                optional: false,
+                nullable: false,
+            },
         ]),
-        0x03 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "zone_id", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-        ]),
-        0x04 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "trigger", kind: crate::clusters::codec::FieldKind::Struct { name: "ZoneTriggerControlStruct" }, optional: false, nullable: false },
-        ]),
-        0x05 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "zone_id", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-        ]),
+        0x03 => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "zone_id",
+            kind: crate::clusters::codec::FieldKind::U16,
+            optional: false,
+            nullable: false,
+        }]),
+        0x04 => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "trigger",
+            kind: crate::clusters::codec::FieldKind::Struct {
+                name: "ZoneTriggerControlStruct",
+            },
+            optional: false,
+            nullable: false,
+        }]),
+        0x05 => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "zone_id",
+            kind: crate::clusters::codec::FieldKind::U16,
+            optional: false,
+            nullable: false,
+        }]),
         _ => None,
     }
 }
 
 pub fn encode_command_json(cmd_id: u32, args: &serde_json::Value) -> anyhow::Result<Vec<u8>> {
     match cmd_id {
-        0x00 => Err(anyhow::anyhow!("command \"CreateTwoDCartesianZone\" has complex args: use raw mode")),
-        0x02 => Err(anyhow::anyhow!("command \"UpdateTwoDCartesianZone\" has complex args: use raw mode")),
+        0x00 => Err(anyhow::anyhow!(
+            "command \"CreateTwoDCartesianZone\" has complex args: use raw mode"
+        )),
+        0x02 => Err(anyhow::anyhow!(
+            "command \"UpdateTwoDCartesianZone\" has complex args: use raw mode"
+        )),
         0x03 => {
-        let zone_id = crate::clusters::codec::json_util::get_u16(args, "zone_id")?;
-        encode_remove_zone(zone_id)
+            let zone_id = crate::clusters::codec::json_util::get_u16(args, "zone_id")?;
+            encode_remove_zone(zone_id)
         }
-        0x04 => Err(anyhow::anyhow!("command \"CreateOrUpdateTrigger\" has complex args: use raw mode")),
+        0x04 => Err(anyhow::anyhow!(
+            "command \"CreateOrUpdateTrigger\" has complex args: use raw mode"
+        )),
         0x05 => {
-        let zone_id = crate::clusters::codec::json_util::get_u16(args, "zone_id")?;
-        encode_remove_trigger(zone_id)
+            let zone_id = crate::clusters::codec::json_util::get_u16(args, "zone_id")?;
+            encode_remove_trigger(zone_id)
         }
         _ => Err(anyhow::anyhow!("unknown command ID: 0x{:02X}", cmd_id)),
     }
@@ -558,11 +649,16 @@ pub struct CreateTwoDCartesianZoneResponse {
 // Command response decoders
 
 /// Decode CreateTwoDCartesianZoneResponse command response (01)
-pub fn decode_create_two_d_cartesian_zone_response(inp: &tlv::TlvItemValue) -> anyhow::Result<CreateTwoDCartesianZoneResponse> {
+pub fn decode_create_two_d_cartesian_zone_response(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<CreateTwoDCartesianZoneResponse> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(CreateTwoDCartesianZoneResponse {
-                zone_id: item.get_int(&[0]).map(|v| v as u16),
+            zone_id: item.get_int(&[0]).map(|v| v as u16),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -572,74 +668,189 @@ pub fn decode_create_two_d_cartesian_zone_response(inp: &tlv::TlvItemValue) -> a
 // Typed facade (invokes + reads)
 
 /// Invoke `CreateTwoDCartesianZone` command on cluster `Zone Management`.
-pub async fn create_two_d_cartesian_zone(conn: &crate::controller::Connection, endpoint: u16, zone: TwoDCartesianZone) -> anyhow::Result<CreateTwoDCartesianZoneResponse> {
-    let tlv = conn.invoke_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ZONE_MANAGEMENT, crate::clusters::defs::CLUSTER_ZONE_MANAGEMENT_CMD_ID_CREATETWODCARTESIANZONE, &encode_create_two_d_cartesian_zone(zone)?).await?;
+pub async fn create_two_d_cartesian_zone(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    zone: TwoDCartesianZone,
+) -> anyhow::Result<CreateTwoDCartesianZoneResponse> {
+    let tlv = conn
+        .invoke_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_ZONE_MANAGEMENT,
+            crate::clusters::defs::CLUSTER_ZONE_MANAGEMENT_CMD_ID_CREATETWODCARTESIANZONE,
+            &encode_create_two_d_cartesian_zone(zone)?,
+        )
+        .await?;
     decode_create_two_d_cartesian_zone_response(&tlv)
 }
 
 /// Invoke `UpdateTwoDCartesianZone` command on cluster `Zone Management`.
-pub async fn update_two_d_cartesian_zone(conn: &crate::controller::Connection, endpoint: u16, zone_id: u16, zone: TwoDCartesianZone) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_ZONE_MANAGEMENT, crate::clusters::defs::CLUSTER_ZONE_MANAGEMENT_CMD_ID_UPDATETWODCARTESIANZONE, &encode_update_two_d_cartesian_zone(zone_id, zone)?).await?;
+pub async fn update_two_d_cartesian_zone(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    zone_id: u16,
+    zone: TwoDCartesianZone,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_ZONE_MANAGEMENT,
+        crate::clusters::defs::CLUSTER_ZONE_MANAGEMENT_CMD_ID_UPDATETWODCARTESIANZONE,
+        &encode_update_two_d_cartesian_zone(zone_id, zone)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `RemoveZone` command on cluster `Zone Management`.
-pub async fn remove_zone(conn: &crate::controller::Connection, endpoint: u16, zone_id: u16) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_ZONE_MANAGEMENT, crate::clusters::defs::CLUSTER_ZONE_MANAGEMENT_CMD_ID_REMOVEZONE, &encode_remove_zone(zone_id)?).await?;
+pub async fn remove_zone(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    zone_id: u16,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_ZONE_MANAGEMENT,
+        crate::clusters::defs::CLUSTER_ZONE_MANAGEMENT_CMD_ID_REMOVEZONE,
+        &encode_remove_zone(zone_id)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `CreateOrUpdateTrigger` command on cluster `Zone Management`.
-pub async fn create_or_update_trigger(conn: &crate::controller::Connection, endpoint: u16, trigger: ZoneTriggerControl) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_ZONE_MANAGEMENT, crate::clusters::defs::CLUSTER_ZONE_MANAGEMENT_CMD_ID_CREATEORUPDATETRIGGER, &encode_create_or_update_trigger(trigger)?).await?;
+pub async fn create_or_update_trigger(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    trigger: ZoneTriggerControl,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_ZONE_MANAGEMENT,
+        crate::clusters::defs::CLUSTER_ZONE_MANAGEMENT_CMD_ID_CREATEORUPDATETRIGGER,
+        &encode_create_or_update_trigger(trigger)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `RemoveTrigger` command on cluster `Zone Management`.
-pub async fn remove_trigger(conn: &crate::controller::Connection, endpoint: u16, zone_id: u16) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_ZONE_MANAGEMENT, crate::clusters::defs::CLUSTER_ZONE_MANAGEMENT_CMD_ID_REMOVETRIGGER, &encode_remove_trigger(zone_id)?).await?;
+pub async fn remove_trigger(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    zone_id: u16,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_ZONE_MANAGEMENT,
+        crate::clusters::defs::CLUSTER_ZONE_MANAGEMENT_CMD_ID_REMOVETRIGGER,
+        &encode_remove_trigger(zone_id)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Read `MaxUserDefinedZones` attribute from cluster `Zone Management`.
-pub async fn read_max_user_defined_zones(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u8> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ZONE_MANAGEMENT, crate::clusters::defs::CLUSTER_ZONE_MANAGEMENT_ATTR_ID_MAXUSERDEFINEDZONES).await?;
+pub async fn read_max_user_defined_zones(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u8> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_ZONE_MANAGEMENT,
+            crate::clusters::defs::CLUSTER_ZONE_MANAGEMENT_ATTR_ID_MAXUSERDEFINEDZONES,
+        )
+        .await?;
     decode_max_user_defined_zones(&tlv)
 }
 
 /// Read `MaxZones` attribute from cluster `Zone Management`.
-pub async fn read_max_zones(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u8> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ZONE_MANAGEMENT, crate::clusters::defs::CLUSTER_ZONE_MANAGEMENT_ATTR_ID_MAXZONES).await?;
+pub async fn read_max_zones(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u8> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_ZONE_MANAGEMENT,
+            crate::clusters::defs::CLUSTER_ZONE_MANAGEMENT_ATTR_ID_MAXZONES,
+        )
+        .await?;
     decode_max_zones(&tlv)
 }
 
 /// Read `Zones` attribute from cluster `Zone Management`.
-pub async fn read_zones(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<ZoneInformation>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ZONE_MANAGEMENT, crate::clusters::defs::CLUSTER_ZONE_MANAGEMENT_ATTR_ID_ZONES).await?;
+pub async fn read_zones(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<ZoneInformation>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_ZONE_MANAGEMENT,
+            crate::clusters::defs::CLUSTER_ZONE_MANAGEMENT_ATTR_ID_ZONES,
+        )
+        .await?;
     decode_zones(&tlv)
 }
 
 /// Read `Triggers` attribute from cluster `Zone Management`.
-pub async fn read_triggers(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<ZoneTriggerControl>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ZONE_MANAGEMENT, crate::clusters::defs::CLUSTER_ZONE_MANAGEMENT_ATTR_ID_TRIGGERS).await?;
+pub async fn read_triggers(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<ZoneTriggerControl>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_ZONE_MANAGEMENT,
+            crate::clusters::defs::CLUSTER_ZONE_MANAGEMENT_ATTR_ID_TRIGGERS,
+        )
+        .await?;
     decode_triggers(&tlv)
 }
 
 /// Read `SensitivityMax` attribute from cluster `Zone Management`.
-pub async fn read_sensitivity_max(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u8> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ZONE_MANAGEMENT, crate::clusters::defs::CLUSTER_ZONE_MANAGEMENT_ATTR_ID_SENSITIVITYMAX).await?;
+pub async fn read_sensitivity_max(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u8> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_ZONE_MANAGEMENT,
+            crate::clusters::defs::CLUSTER_ZONE_MANAGEMENT_ATTR_ID_SENSITIVITYMAX,
+        )
+        .await?;
     decode_sensitivity_max(&tlv)
 }
 
 /// Read `Sensitivity` attribute from cluster `Zone Management`.
-pub async fn read_sensitivity(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u8> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ZONE_MANAGEMENT, crate::clusters::defs::CLUSTER_ZONE_MANAGEMENT_ATTR_ID_SENSITIVITY).await?;
+pub async fn read_sensitivity(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u8> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_ZONE_MANAGEMENT,
+            crate::clusters::defs::CLUSTER_ZONE_MANAGEMENT_ATTR_ID_SENSITIVITY,
+        )
+        .await?;
     decode_sensitivity(&tlv)
 }
 
 /// Read `TwoDCartesianMax` attribute from cluster `Zone Management`.
-pub async fn read_two_d_cartesian_max(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<TwoDCartesianVertex> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ZONE_MANAGEMENT, crate::clusters::defs::CLUSTER_ZONE_MANAGEMENT_ATTR_ID_TWODCARTESIANMAX).await?;
+pub async fn read_two_d_cartesian_max(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<TwoDCartesianVertex> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_ZONE_MANAGEMENT,
+            crate::clusters::defs::CLUSTER_ZONE_MANAGEMENT_ATTR_ID_TWODCARTESIANMAX,
+        )
+        .await?;
     decode_two_d_cartesian_max(&tlv)
 }
 
@@ -660,10 +871,15 @@ pub struct ZoneStoppedEvent {
 /// Decode ZoneTriggered event (0x00, priority: info)
 pub fn decode_zone_triggered_event(inp: &tlv::TlvItemValue) -> anyhow::Result<ZoneTriggeredEvent> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(ZoneTriggeredEvent {
-                                zone: item.get_int(&[0]).map(|v| v as u16),
-                                reason: item.get_int(&[1]).and_then(|v| ZoneEventTriggeredReason::from_u8(v as u8)),
+            zone: item.get_int(&[0]).map(|v| v as u16),
+            reason: item
+                .get_int(&[1])
+                .and_then(|v| ZoneEventTriggeredReason::from_u8(v as u8)),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -673,38 +889,45 @@ pub fn decode_zone_triggered_event(inp: &tlv::TlvItemValue) -> anyhow::Result<Zo
 /// Decode ZoneStopped event (0x01, priority: info)
 pub fn decode_zone_stopped_event(inp: &tlv::TlvItemValue) -> anyhow::Result<ZoneStoppedEvent> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(ZoneStoppedEvent {
-                                zone: item.get_int(&[0]).map(|v| v as u16),
-                                reason: item.get_int(&[1]).and_then(|v| ZoneEventStoppedReason::from_u8(v as u8)),
+            zone: item.get_int(&[0]).map(|v| v as u16),
+            reason: item
+                .get_int(&[1])
+                .and_then(|v| ZoneEventStoppedReason::from_u8(v as u8)),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
     }
 }
 
-
 // Event JSON dispatcher
 
 /// Decode event value and return as JSON string
-pub fn decode_event_json(cluster_id: u32, event_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_event_json(
+    cluster_id: u32,
+    event_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     if ![0x0550].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x0550], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x0550], got {}\"}}",
+            cluster_id
+        );
     }
 
     match event_id {
-        0x00 => {
-            match decode_zone_triggered_event(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x01 => {
-            match decode_zone_stopped_event(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x00 => match decode_zone_triggered_event(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x01 => match decode_zone_stopped_event(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown event ID: {}\"}}", event_id),
     }
 }
@@ -714,9 +937,5 @@ pub fn decode_event_json(cluster_id: u32, event_id: u32, tlv_value: &crate::tlv:
 /// # Returns
 /// Vector of tuples containing (event_id, event_name)
 pub fn get_event_list() -> Vec<(u32, &'static str)> {
-    vec![
-        (0x00, "ZoneTriggered"),
-        (0x01, "ZoneStopped"),
-    ]
+    vec![(0x00, "ZoneTriggered"), (0x01, "ZoneStopped")]
 }
-

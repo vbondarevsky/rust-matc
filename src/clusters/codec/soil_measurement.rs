@@ -9,7 +9,6 @@ use crate::tlv;
 use anyhow;
 use serde_json;
 
-
 // Attribute decoders
 
 /// Decode SoilMoistureMeasurementLimits attribute (0x0000)
@@ -30,7 +29,6 @@ pub fn decode_soil_moisture_measured_value(inp: &tlv::TlvItemValue) -> anyhow::R
     }
 }
 
-
 // JSON dispatcher function
 
 /// Decode attribute value and return as JSON string
@@ -42,25 +40,28 @@ pub fn decode_soil_moisture_measured_value(inp: &tlv::TlvItemValue) -> anyhow::R
 ///
 /// # Returns
 /// JSON string representation of the decoded value or error
-pub fn decode_attribute_json(cluster_id: u32, attribute_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_attribute_json(
+    cluster_id: u32,
+    attribute_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     // Verify this is the correct cluster
     if ![0x0430].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x0430], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x0430], got {}\"}}",
+            cluster_id
+        );
     }
 
     match attribute_id {
-        0x0000 => {
-            match decode_soil_moisture_measurement_limits(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0001 => {
-            match decode_soil_moisture_measured_value(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x0000 => match decode_soil_moisture_measurement_limits(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0001 => match decode_soil_moisture_measured_value(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown attribute ID: {}\"}}", attribute_id),
     }
 }
@@ -79,14 +80,31 @@ pub fn get_attribute_list() -> Vec<(u32, &'static str)> {
 // Typed facade (invokes + reads)
 
 /// Read `SoilMoistureMeasurementLimits` attribute from cluster `Soil Measurement`.
-pub async fn read_soil_moisture_measurement_limits(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u8> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_SOIL_MEASUREMENT, crate::clusters::defs::CLUSTER_SOIL_MEASUREMENT_ATTR_ID_SOILMOISTUREMEASUREMENTLIMITS).await?;
+pub async fn read_soil_moisture_measurement_limits(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u8> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_SOIL_MEASUREMENT,
+            crate::clusters::defs::CLUSTER_SOIL_MEASUREMENT_ATTR_ID_SOILMOISTUREMEASUREMENTLIMITS,
+        )
+        .await?;
     decode_soil_moisture_measurement_limits(&tlv)
 }
 
 /// Read `SoilMoistureMeasuredValue` attribute from cluster `Soil Measurement`.
-pub async fn read_soil_moisture_measured_value(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u8>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_SOIL_MEASUREMENT, crate::clusters::defs::CLUSTER_SOIL_MEASUREMENT_ATTR_ID_SOILMOISTUREMEASUREDVALUE).await?;
+pub async fn read_soil_moisture_measured_value(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u8>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_SOIL_MEASUREMENT,
+            crate::clusters::defs::CLUSTER_SOIL_MEASUREMENT_ATTR_ID_SOILMOISTUREMEASUREDVALUE,
+        )
+        .await?;
     decode_soil_moisture_measured_value(&tlv)
 }
-

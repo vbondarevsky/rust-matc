@@ -9,7 +9,6 @@ use crate::tlv;
 use anyhow;
 use serde_json;
 
-
 // Attribute decoders
 
 /// Decode NumberOfPositions attribute (0x0000)
@@ -39,7 +38,6 @@ pub fn decode_multi_press_max(inp: &tlv::TlvItemValue) -> anyhow::Result<u8> {
     }
 }
 
-
 // JSON dispatcher function
 
 /// Decode attribute value and return as JSON string
@@ -51,31 +49,32 @@ pub fn decode_multi_press_max(inp: &tlv::TlvItemValue) -> anyhow::Result<u8> {
 ///
 /// # Returns
 /// JSON string representation of the decoded value or error
-pub fn decode_attribute_json(cluster_id: u32, attribute_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_attribute_json(
+    cluster_id: u32,
+    attribute_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     // Verify this is the correct cluster
     if ![0x003B].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x003B], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x003B], got {}\"}}",
+            cluster_id
+        );
     }
 
     match attribute_id {
-        0x0000 => {
-            match decode_number_of_positions(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0001 => {
-            match decode_current_position(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0002 => {
-            match decode_multi_press_max(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x0000 => match decode_number_of_positions(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0001 => match decode_current_position(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0002 => match decode_multi_press_max(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown attribute ID: {}\"}}", attribute_id),
     }
 }
@@ -95,20 +94,47 @@ pub fn get_attribute_list() -> Vec<(u32, &'static str)> {
 // Typed facade (invokes + reads)
 
 /// Read `NumberOfPositions` attribute from cluster `Switch`.
-pub async fn read_number_of_positions(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u8> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_SWITCH, crate::clusters::defs::CLUSTER_SWITCH_ATTR_ID_NUMBEROFPOSITIONS).await?;
+pub async fn read_number_of_positions(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u8> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_SWITCH,
+            crate::clusters::defs::CLUSTER_SWITCH_ATTR_ID_NUMBEROFPOSITIONS,
+        )
+        .await?;
     decode_number_of_positions(&tlv)
 }
 
 /// Read `CurrentPosition` attribute from cluster `Switch`.
-pub async fn read_current_position(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u8> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_SWITCH, crate::clusters::defs::CLUSTER_SWITCH_ATTR_ID_CURRENTPOSITION).await?;
+pub async fn read_current_position(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u8> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_SWITCH,
+            crate::clusters::defs::CLUSTER_SWITCH_ATTR_ID_CURRENTPOSITION,
+        )
+        .await?;
     decode_current_position(&tlv)
 }
 
 /// Read `MultiPressMax` attribute from cluster `Switch`.
-pub async fn read_multi_press_max(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u8> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_SWITCH, crate::clusters::defs::CLUSTER_SWITCH_ATTR_ID_MULTIPRESSMAX).await?;
+pub async fn read_multi_press_max(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u8> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_SWITCH,
+            crate::clusters::defs::CLUSTER_SWITCH_ATTR_ID_MULTIPRESSMAX,
+        )
+        .await?;
     decode_multi_press_max(&tlv)
 }
 
@@ -154,9 +180,12 @@ pub struct MultiPressCompleteEvent {
 /// Decode SwitchLatched event (0x00, priority: info)
 pub fn decode_switch_latched_event(inp: &tlv::TlvItemValue) -> anyhow::Result<SwitchLatchedEvent> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(SwitchLatchedEvent {
-                                new_position: item.get_int(&[0]).map(|v| v as u8),
+            new_position: item.get_int(&[0]).map(|v| v as u8),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -166,9 +195,12 @@ pub fn decode_switch_latched_event(inp: &tlv::TlvItemValue) -> anyhow::Result<Sw
 /// Decode InitialPress event (0x01, priority: info)
 pub fn decode_initial_press_event(inp: &tlv::TlvItemValue) -> anyhow::Result<InitialPressEvent> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(InitialPressEvent {
-                                new_position: item.get_int(&[0]).map(|v| v as u8),
+            new_position: item.get_int(&[0]).map(|v| v as u8),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -178,9 +210,12 @@ pub fn decode_initial_press_event(inp: &tlv::TlvItemValue) -> anyhow::Result<Ini
 /// Decode LongPress event (0x02, priority: info)
 pub fn decode_long_press_event(inp: &tlv::TlvItemValue) -> anyhow::Result<LongPressEvent> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(LongPressEvent {
-                                new_position: item.get_int(&[0]).map(|v| v as u8),
+            new_position: item.get_int(&[0]).map(|v| v as u8),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -190,9 +225,12 @@ pub fn decode_long_press_event(inp: &tlv::TlvItemValue) -> anyhow::Result<LongPr
 /// Decode ShortRelease event (0x03, priority: info)
 pub fn decode_short_release_event(inp: &tlv::TlvItemValue) -> anyhow::Result<ShortReleaseEvent> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(ShortReleaseEvent {
-                                previous_position: item.get_int(&[0]).map(|v| v as u8),
+            previous_position: item.get_int(&[0]).map(|v| v as u8),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -202,9 +240,12 @@ pub fn decode_short_release_event(inp: &tlv::TlvItemValue) -> anyhow::Result<Sho
 /// Decode LongRelease event (0x04, priority: info)
 pub fn decode_long_release_event(inp: &tlv::TlvItemValue) -> anyhow::Result<LongReleaseEvent> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(LongReleaseEvent {
-                                previous_position: item.get_int(&[0]).map(|v| v as u8),
+            previous_position: item.get_int(&[0]).map(|v| v as u8),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -212,12 +253,17 @@ pub fn decode_long_release_event(inp: &tlv::TlvItemValue) -> anyhow::Result<Long
 }
 
 /// Decode MultiPressOngoing event (0x05, priority: info)
-pub fn decode_multi_press_ongoing_event(inp: &tlv::TlvItemValue) -> anyhow::Result<MultiPressOngoingEvent> {
+pub fn decode_multi_press_ongoing_event(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<MultiPressOngoingEvent> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(MultiPressOngoingEvent {
-                                new_position: item.get_int(&[0]).map(|v| v as u8),
-                                current_number_of_presses_counted: item.get_int(&[1]).map(|v| v as u8),
+            new_position: item.get_int(&[0]).map(|v| v as u8),
+            current_number_of_presses_counted: item.get_int(&[1]).map(|v| v as u8),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -225,70 +271,67 @@ pub fn decode_multi_press_ongoing_event(inp: &tlv::TlvItemValue) -> anyhow::Resu
 }
 
 /// Decode MultiPressComplete event (0x06, priority: info)
-pub fn decode_multi_press_complete_event(inp: &tlv::TlvItemValue) -> anyhow::Result<MultiPressCompleteEvent> {
+pub fn decode_multi_press_complete_event(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<MultiPressCompleteEvent> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(MultiPressCompleteEvent {
-                                previous_position: item.get_int(&[0]).map(|v| v as u8),
-                                total_number_of_presses_counted: item.get_int(&[1]).map(|v| v as u8),
+            previous_position: item.get_int(&[0]).map(|v| v as u8),
+            total_number_of_presses_counted: item.get_int(&[1]).map(|v| v as u8),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
     }
 }
 
-
 // Event JSON dispatcher
 
 /// Decode event value and return as JSON string
-pub fn decode_event_json(cluster_id: u32, event_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_event_json(
+    cluster_id: u32,
+    event_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     if ![0x003B].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x003B], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x003B], got {}\"}}",
+            cluster_id
+        );
     }
 
     match event_id {
-        0x00 => {
-            match decode_switch_latched_event(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x01 => {
-            match decode_initial_press_event(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x02 => {
-            match decode_long_press_event(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x03 => {
-            match decode_short_release_event(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x04 => {
-            match decode_long_release_event(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x05 => {
-            match decode_multi_press_ongoing_event(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x06 => {
-            match decode_multi_press_complete_event(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x00 => match decode_switch_latched_event(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x01 => match decode_initial_press_event(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x02 => match decode_long_press_event(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x03 => match decode_short_release_event(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x04 => match decode_long_release_event(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x05 => match decode_multi_press_ongoing_event(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x06 => match decode_multi_press_complete_event(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown event ID: {}\"}}", event_id),
     }
 }
@@ -308,4 +351,3 @@ pub fn get_event_list() -> Vec<(u32, &'static str)> {
         (0x06, "MultiPressComplete"),
     ]
 }
-

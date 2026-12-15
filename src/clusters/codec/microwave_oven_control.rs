@@ -9,17 +9,32 @@ use crate::tlv;
 use anyhow;
 use serde_json;
 
-
 // Command encoders
 
 /// Encode SetCookingParameters command (0x00)
-pub fn encode_set_cooking_parameters(cook_mode: Option<u8>, cook_time: Option<u32>, power_setting: Option<u8>, watt_setting_index: Option<u8>, start_after_setting: Option<bool>) -> anyhow::Result<Vec<u8>> {
+pub fn encode_set_cooking_parameters(
+    cook_mode: Option<u8>,
+    cook_time: Option<u32>,
+    power_setting: Option<u8>,
+    watt_setting_index: Option<u8>,
+    start_after_setting: Option<bool>,
+) -> anyhow::Result<Vec<u8>> {
     let mut tlv_fields: Vec<tlv::TlvItemEnc> = Vec::new();
-    if let Some(x) = cook_mode { tlv_fields.push((0, tlv::TlvItemValueEnc::UInt8(x)).into()); }
-    if let Some(x) = cook_time { tlv_fields.push((1, tlv::TlvItemValueEnc::UInt32(x)).into()); }
-    if let Some(x) = power_setting { tlv_fields.push((2, tlv::TlvItemValueEnc::UInt8(x)).into()); }
-    if let Some(x) = watt_setting_index { tlv_fields.push((3, tlv::TlvItemValueEnc::UInt8(x)).into()); }
-    if let Some(x) = start_after_setting { tlv_fields.push((4, tlv::TlvItemValueEnc::Bool(x)).into()); }
+    if let Some(x) = cook_mode {
+        tlv_fields.push((0, tlv::TlvItemValueEnc::UInt8(x)).into());
+    }
+    if let Some(x) = cook_time {
+        tlv_fields.push((1, tlv::TlvItemValueEnc::UInt32(x)).into());
+    }
+    if let Some(x) = power_setting {
+        tlv_fields.push((2, tlv::TlvItemValueEnc::UInt8(x)).into());
+    }
+    if let Some(x) = watt_setting_index {
+        tlv_fields.push((3, tlv::TlvItemValueEnc::UInt8(x)).into());
+    }
+    if let Some(x) = start_after_setting {
+        tlv_fields.push((4, tlv::TlvItemValueEnc::Bool(x)).into());
+    }
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(tlv_fields),
@@ -31,9 +46,11 @@ pub fn encode_set_cooking_parameters(cook_mode: Option<u8>, cook_time: Option<u3
 pub fn encode_add_more_time(time_to_add: u32) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt32(time_to_add)).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::UInt32(time_to_add),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
@@ -125,7 +142,6 @@ pub fn decode_watt_rating(inp: &tlv::TlvItemValue) -> anyhow::Result<u16> {
     }
 }
 
-
 // JSON dispatcher function
 
 /// Decode attribute value and return as JSON string
@@ -137,67 +153,56 @@ pub fn decode_watt_rating(inp: &tlv::TlvItemValue) -> anyhow::Result<u16> {
 ///
 /// # Returns
 /// JSON string representation of the decoded value or error
-pub fn decode_attribute_json(cluster_id: u32, attribute_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_attribute_json(
+    cluster_id: u32,
+    attribute_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     // Verify this is the correct cluster
     if ![0x005F].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x005F], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x005F], got {}\"}}",
+            cluster_id
+        );
     }
 
     match attribute_id {
-        0x0000 => {
-            match decode_cook_time(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0001 => {
-            match decode_max_cook_time(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0002 => {
-            match decode_power_setting(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0003 => {
-            match decode_min_power(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0004 => {
-            match decode_max_power(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0005 => {
-            match decode_power_step(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0006 => {
-            match decode_supported_watts(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0007 => {
-            match decode_selected_watt_index(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0008 => {
-            match decode_watt_rating(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x0000 => match decode_cook_time(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0001 => match decode_max_cook_time(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0002 => match decode_power_setting(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0003 => match decode_min_power(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0004 => match decode_max_power(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0005 => match decode_power_step(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0006 => match decode_supported_watts(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0007 => match decode_selected_watt_index(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0008 => match decode_watt_rating(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown attribute ID: {}\"}}", attribute_id),
     }
 }
@@ -223,10 +228,7 @@ pub fn get_attribute_list() -> Vec<(u32, &'static str)> {
 // Command listing
 
 pub fn get_command_list() -> Vec<(u32, &'static str)> {
-    vec![
-        (0x00, "SetCookingParameters"),
-        (0x01, "AddMoreTime"),
-    ]
+    vec![(0x00, "SetCookingParameters"), (0x01, "AddMoreTime")]
 }
 
 pub fn get_command_name(cmd_id: u32) -> Option<&'static str> {
@@ -240,15 +242,49 @@ pub fn get_command_name(cmd_id: u32) -> Option<&'static str> {
 pub fn get_command_schema(cmd_id: u32) -> Option<Vec<crate::clusters::codec::CommandField>> {
     match cmd_id {
         0x00 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "cook_mode", kind: crate::clusters::codec::FieldKind::U8, optional: true, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "cook_time", kind: crate::clusters::codec::FieldKind::U32, optional: true, nullable: false },
-            crate::clusters::codec::CommandField { tag: 2, name: "power_setting", kind: crate::clusters::codec::FieldKind::U8, optional: true, nullable: false },
-            crate::clusters::codec::CommandField { tag: 3, name: "watt_setting_index", kind: crate::clusters::codec::FieldKind::U8, optional: true, nullable: false },
-            crate::clusters::codec::CommandField { tag: 4, name: "start_after_setting", kind: crate::clusters::codec::FieldKind::Bool, optional: true, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "cook_mode",
+                kind: crate::clusters::codec::FieldKind::U8,
+                optional: true,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "cook_time",
+                kind: crate::clusters::codec::FieldKind::U32,
+                optional: true,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 2,
+                name: "power_setting",
+                kind: crate::clusters::codec::FieldKind::U8,
+                optional: true,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 3,
+                name: "watt_setting_index",
+                kind: crate::clusters::codec::FieldKind::U8,
+                optional: true,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 4,
+                name: "start_after_setting",
+                kind: crate::clusters::codec::FieldKind::Bool,
+                optional: true,
+                nullable: false,
+            },
         ]),
-        0x01 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "time_to_add", kind: crate::clusters::codec::FieldKind::U32, optional: false, nullable: false },
-        ]),
+        0x01 => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "time_to_add",
+            kind: crate::clusters::codec::FieldKind::U32,
+            optional: false,
+            nullable: false,
+        }]),
         _ => None,
     }
 }
@@ -256,16 +292,25 @@ pub fn get_command_schema(cmd_id: u32) -> Option<Vec<crate::clusters::codec::Com
 pub fn encode_command_json(cmd_id: u32, args: &serde_json::Value) -> anyhow::Result<Vec<u8>> {
     match cmd_id {
         0x00 => {
-        let cook_mode = crate::clusters::codec::json_util::get_opt_u8(args, "cook_mode")?;
-        let cook_time = crate::clusters::codec::json_util::get_opt_u32(args, "cook_time")?;
-        let power_setting = crate::clusters::codec::json_util::get_opt_u8(args, "power_setting")?;
-        let watt_setting_index = crate::clusters::codec::json_util::get_opt_u8(args, "watt_setting_index")?;
-        let start_after_setting = crate::clusters::codec::json_util::get_opt_bool(args, "start_after_setting")?;
-        encode_set_cooking_parameters(cook_mode, cook_time, power_setting, watt_setting_index, start_after_setting)
+            let cook_mode = crate::clusters::codec::json_util::get_opt_u8(args, "cook_mode")?;
+            let cook_time = crate::clusters::codec::json_util::get_opt_u32(args, "cook_time")?;
+            let power_setting =
+                crate::clusters::codec::json_util::get_opt_u8(args, "power_setting")?;
+            let watt_setting_index =
+                crate::clusters::codec::json_util::get_opt_u8(args, "watt_setting_index")?;
+            let start_after_setting =
+                crate::clusters::codec::json_util::get_opt_bool(args, "start_after_setting")?;
+            encode_set_cooking_parameters(
+                cook_mode,
+                cook_time,
+                power_setting,
+                watt_setting_index,
+                start_after_setting,
+            )
         }
         0x01 => {
-        let time_to_add = crate::clusters::codec::json_util::get_u32(args, "time_to_add")?;
-        encode_add_more_time(time_to_add)
+            let time_to_add = crate::clusters::codec::json_util::get_u32(args, "time_to_add")?;
+            encode_add_more_time(time_to_add)
         }
         _ => Err(anyhow::anyhow!("unknown command ID: 0x{:02X}", cmd_id)),
     }
@@ -274,68 +319,178 @@ pub fn encode_command_json(cmd_id: u32, args: &serde_json::Value) -> anyhow::Res
 // Typed facade (invokes + reads)
 
 /// Invoke `SetCookingParameters` command on cluster `Microwave Oven Control`.
-pub async fn set_cooking_parameters(conn: &crate::controller::Connection, endpoint: u16, cook_mode: Option<u8>, cook_time: Option<u32>, power_setting: Option<u8>, watt_setting_index: Option<u8>, start_after_setting: Option<bool>) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_MICROWAVE_OVEN_CONTROL, crate::clusters::defs::CLUSTER_MICROWAVE_OVEN_CONTROL_CMD_ID_SETCOOKINGPARAMETERS, &encode_set_cooking_parameters(cook_mode, cook_time, power_setting, watt_setting_index, start_after_setting)?).await?;
+pub async fn set_cooking_parameters(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    cook_mode: Option<u8>,
+    cook_time: Option<u32>,
+    power_setting: Option<u8>,
+    watt_setting_index: Option<u8>,
+    start_after_setting: Option<bool>,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_MICROWAVE_OVEN_CONTROL,
+        crate::clusters::defs::CLUSTER_MICROWAVE_OVEN_CONTROL_CMD_ID_SETCOOKINGPARAMETERS,
+        &encode_set_cooking_parameters(
+            cook_mode,
+            cook_time,
+            power_setting,
+            watt_setting_index,
+            start_after_setting,
+        )?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `AddMoreTime` command on cluster `Microwave Oven Control`.
-pub async fn add_more_time(conn: &crate::controller::Connection, endpoint: u16, time_to_add: u32) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_MICROWAVE_OVEN_CONTROL, crate::clusters::defs::CLUSTER_MICROWAVE_OVEN_CONTROL_CMD_ID_ADDMORETIME, &encode_add_more_time(time_to_add)?).await?;
+pub async fn add_more_time(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    time_to_add: u32,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_MICROWAVE_OVEN_CONTROL,
+        crate::clusters::defs::CLUSTER_MICROWAVE_OVEN_CONTROL_CMD_ID_ADDMORETIME,
+        &encode_add_more_time(time_to_add)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Read `CookTime` attribute from cluster `Microwave Oven Control`.
-pub async fn read_cook_time(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u32> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_MICROWAVE_OVEN_CONTROL, crate::clusters::defs::CLUSTER_MICROWAVE_OVEN_CONTROL_ATTR_ID_COOKTIME).await?;
+pub async fn read_cook_time(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u32> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_MICROWAVE_OVEN_CONTROL,
+            crate::clusters::defs::CLUSTER_MICROWAVE_OVEN_CONTROL_ATTR_ID_COOKTIME,
+        )
+        .await?;
     decode_cook_time(&tlv)
 }
 
 /// Read `MaxCookTime` attribute from cluster `Microwave Oven Control`.
-pub async fn read_max_cook_time(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u32> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_MICROWAVE_OVEN_CONTROL, crate::clusters::defs::CLUSTER_MICROWAVE_OVEN_CONTROL_ATTR_ID_MAXCOOKTIME).await?;
+pub async fn read_max_cook_time(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u32> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_MICROWAVE_OVEN_CONTROL,
+            crate::clusters::defs::CLUSTER_MICROWAVE_OVEN_CONTROL_ATTR_ID_MAXCOOKTIME,
+        )
+        .await?;
     decode_max_cook_time(&tlv)
 }
 
 /// Read `PowerSetting` attribute from cluster `Microwave Oven Control`.
-pub async fn read_power_setting(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u8> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_MICROWAVE_OVEN_CONTROL, crate::clusters::defs::CLUSTER_MICROWAVE_OVEN_CONTROL_ATTR_ID_POWERSETTING).await?;
+pub async fn read_power_setting(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u8> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_MICROWAVE_OVEN_CONTROL,
+            crate::clusters::defs::CLUSTER_MICROWAVE_OVEN_CONTROL_ATTR_ID_POWERSETTING,
+        )
+        .await?;
     decode_power_setting(&tlv)
 }
 
 /// Read `MinPower` attribute from cluster `Microwave Oven Control`.
-pub async fn read_min_power(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u8> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_MICROWAVE_OVEN_CONTROL, crate::clusters::defs::CLUSTER_MICROWAVE_OVEN_CONTROL_ATTR_ID_MINPOWER).await?;
+pub async fn read_min_power(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u8> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_MICROWAVE_OVEN_CONTROL,
+            crate::clusters::defs::CLUSTER_MICROWAVE_OVEN_CONTROL_ATTR_ID_MINPOWER,
+        )
+        .await?;
     decode_min_power(&tlv)
 }
 
 /// Read `MaxPower` attribute from cluster `Microwave Oven Control`.
-pub async fn read_max_power(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u8> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_MICROWAVE_OVEN_CONTROL, crate::clusters::defs::CLUSTER_MICROWAVE_OVEN_CONTROL_ATTR_ID_MAXPOWER).await?;
+pub async fn read_max_power(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u8> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_MICROWAVE_OVEN_CONTROL,
+            crate::clusters::defs::CLUSTER_MICROWAVE_OVEN_CONTROL_ATTR_ID_MAXPOWER,
+        )
+        .await?;
     decode_max_power(&tlv)
 }
 
 /// Read `PowerStep` attribute from cluster `Microwave Oven Control`.
-pub async fn read_power_step(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u8> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_MICROWAVE_OVEN_CONTROL, crate::clusters::defs::CLUSTER_MICROWAVE_OVEN_CONTROL_ATTR_ID_POWERSTEP).await?;
+pub async fn read_power_step(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u8> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_MICROWAVE_OVEN_CONTROL,
+            crate::clusters::defs::CLUSTER_MICROWAVE_OVEN_CONTROL_ATTR_ID_POWERSTEP,
+        )
+        .await?;
     decode_power_step(&tlv)
 }
 
 /// Read `SupportedWatts` attribute from cluster `Microwave Oven Control`.
-pub async fn read_supported_watts(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<u16>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_MICROWAVE_OVEN_CONTROL, crate::clusters::defs::CLUSTER_MICROWAVE_OVEN_CONTROL_ATTR_ID_SUPPORTEDWATTS).await?;
+pub async fn read_supported_watts(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<u16>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_MICROWAVE_OVEN_CONTROL,
+            crate::clusters::defs::CLUSTER_MICROWAVE_OVEN_CONTROL_ATTR_ID_SUPPORTEDWATTS,
+        )
+        .await?;
     decode_supported_watts(&tlv)
 }
 
 /// Read `SelectedWattIndex` attribute from cluster `Microwave Oven Control`.
-pub async fn read_selected_watt_index(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u8> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_MICROWAVE_OVEN_CONTROL, crate::clusters::defs::CLUSTER_MICROWAVE_OVEN_CONTROL_ATTR_ID_SELECTEDWATTINDEX).await?;
+pub async fn read_selected_watt_index(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u8> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_MICROWAVE_OVEN_CONTROL,
+            crate::clusters::defs::CLUSTER_MICROWAVE_OVEN_CONTROL_ATTR_ID_SELECTEDWATTINDEX,
+        )
+        .await?;
     decode_selected_watt_index(&tlv)
 }
 
 /// Read `WattRating` attribute from cluster `Microwave Oven Control`.
-pub async fn read_watt_rating(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_MICROWAVE_OVEN_CONTROL, crate::clusters::defs::CLUSTER_MICROWAVE_OVEN_CONTROL_ATTR_ID_WATTRATING).await?;
+pub async fn read_watt_rating(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_MICROWAVE_OVEN_CONTROL,
+            crate::clusters::defs::CLUSTER_MICROWAVE_OVEN_CONTROL_ATTR_ID_WATTRATING,
+        )
+        .await?;
     decode_watt_rating(&tlv)
 }
-

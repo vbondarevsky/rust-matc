@@ -9,18 +9,21 @@ use crate::tlv;
 use anyhow;
 use serde_json;
 
-
 // Import serialization helpers for octet strings
-use crate::clusters::helpers::{serialize_opt_bytes_as_hex};
+use crate::clusters::helpers::serialize_opt_bytes_as_hex;
 
 // Command encoders
 
 /// Encode SetActiveDatasetRequest command (0x03)
-pub fn encode_set_active_dataset_request(active_dataset: Vec<u8>, breadcrumb: Option<u64>) -> anyhow::Result<Vec<u8>> {
-    let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
-        (0, tlv::TlvItemValueEnc::OctetString(active_dataset)).into(),
-    ];
-    if let Some(x) = breadcrumb { tlv_fields.push((1, tlv::TlvItemValueEnc::UInt64(x)).into()); }
+pub fn encode_set_active_dataset_request(
+    active_dataset: Vec<u8>,
+    breadcrumb: Option<u64>,
+) -> anyhow::Result<Vec<u8>> {
+    let mut tlv_fields: Vec<tlv::TlvItemEnc> =
+        vec![(0, tlv::TlvItemValueEnc::OctetString(active_dataset)).into()];
+    if let Some(x) = breadcrumb {
+        tlv_fields.push((1, tlv::TlvItemValueEnc::UInt64(x)).into());
+    }
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(tlv_fields),
@@ -32,9 +35,11 @@ pub fn encode_set_active_dataset_request(active_dataset: Vec<u8>, breadcrumb: Op
 pub fn encode_set_pending_dataset_request(pending_dataset: Vec<u8>) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::OctetString(pending_dataset)).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::OctetString(pending_dataset),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
@@ -95,7 +100,6 @@ pub fn decode_pending_dataset_timestamp(inp: &tlv::TlvItemValue) -> anyhow::Resu
     }
 }
 
-
 // JSON dispatcher function
 
 /// Decode attribute value and return as JSON string
@@ -107,49 +111,44 @@ pub fn decode_pending_dataset_timestamp(inp: &tlv::TlvItemValue) -> anyhow::Resu
 ///
 /// # Returns
 /// JSON string representation of the decoded value or error
-pub fn decode_attribute_json(cluster_id: u32, attribute_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_attribute_json(
+    cluster_id: u32,
+    attribute_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     // Verify this is the correct cluster
     if ![0x0452].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x0452], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x0452], got {}\"}}",
+            cluster_id
+        );
     }
 
     match attribute_id {
-        0x0000 => {
-            match decode_border_router_name(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0001 => {
-            match decode_border_agent_id(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0002 => {
-            match decode_thread_version(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0003 => {
-            match decode_interface_enabled(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0004 => {
-            match decode_active_dataset_timestamp(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0005 => {
-            match decode_pending_dataset_timestamp(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x0000 => match decode_border_router_name(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0001 => match decode_border_agent_id(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0002 => match decode_thread_version(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0003 => match decode_interface_enabled(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0004 => match decode_active_dataset_timestamp(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0005 => match decode_pending_dataset_timestamp(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown attribute ID: {}\"}}", attribute_id),
     }
 }
@@ -195,12 +194,28 @@ pub fn get_command_schema(cmd_id: u32) -> Option<Vec<crate::clusters::codec::Com
         0x00 => Some(vec![]),
         0x01 => Some(vec![]),
         0x03 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "active_dataset", kind: crate::clusters::codec::FieldKind::OctetString, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "breadcrumb", kind: crate::clusters::codec::FieldKind::U64, optional: true, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "active_dataset",
+                kind: crate::clusters::codec::FieldKind::OctetString,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "breadcrumb",
+                kind: crate::clusters::codec::FieldKind::U64,
+                optional: true,
+                nullable: false,
+            },
         ]),
-        0x04 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "pending_dataset", kind: crate::clusters::codec::FieldKind::OctetString, optional: false, nullable: false },
-        ]),
+        0x04 => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "pending_dataset",
+            kind: crate::clusters::codec::FieldKind::OctetString,
+            optional: false,
+            nullable: false,
+        }]),
         _ => None,
     }
 }
@@ -210,13 +225,15 @@ pub fn encode_command_json(cmd_id: u32, args: &serde_json::Value) -> anyhow::Res
         0x00 => Ok(vec![]),
         0x01 => Ok(vec![]),
         0x03 => {
-        let active_dataset = crate::clusters::codec::json_util::get_octstr(args, "active_dataset")?;
-        let breadcrumb = crate::clusters::codec::json_util::get_opt_u64(args, "breadcrumb")?;
-        encode_set_active_dataset_request(active_dataset, breadcrumb)
+            let active_dataset =
+                crate::clusters::codec::json_util::get_octstr(args, "active_dataset")?;
+            let breadcrumb = crate::clusters::codec::json_util::get_opt_u64(args, "breadcrumb")?;
+            encode_set_active_dataset_request(active_dataset, breadcrumb)
         }
         0x04 => {
-        let pending_dataset = crate::clusters::codec::json_util::get_octstr(args, "pending_dataset")?;
-        encode_set_pending_dataset_request(pending_dataset)
+            let pending_dataset =
+                crate::clusters::codec::json_util::get_octstr(args, "pending_dataset")?;
+            encode_set_pending_dataset_request(pending_dataset)
         }
         _ => Err(anyhow::anyhow!("unknown command ID: 0x{:02X}", cmd_id)),
     }
@@ -233,9 +250,12 @@ pub struct DatasetResponse {
 /// Decode DatasetResponse command response (02)
 pub fn decode_dataset_response(inp: &tlv::TlvItemValue) -> anyhow::Result<DatasetResponse> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(DatasetResponse {
-                dataset: item.get_octet_string_owned(&[0]),
+            dataset: item.get_octet_string_owned(&[0]),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -245,62 +265,118 @@ pub fn decode_dataset_response(inp: &tlv::TlvItemValue) -> anyhow::Result<Datase
 // Typed facade (invokes + reads)
 
 /// Invoke `GetActiveDatasetRequest` command on cluster `Thread Border Router Management`.
-pub async fn get_active_dataset_request(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<DatasetResponse> {
+pub async fn get_active_dataset_request(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<DatasetResponse> {
     let tlv = conn.invoke_request2(endpoint, crate::clusters::defs::CLUSTER_ID_THREAD_BORDER_ROUTER_MANAGEMENT, crate::clusters::defs::CLUSTER_THREAD_BORDER_ROUTER_MANAGEMENT_CMD_ID_GETACTIVEDATASETREQUEST, &[]).await?;
     decode_dataset_response(&tlv)
 }
 
 /// Invoke `GetPendingDatasetRequest` command on cluster `Thread Border Router Management`.
-pub async fn get_pending_dataset_request(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<DatasetResponse> {
+pub async fn get_pending_dataset_request(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<DatasetResponse> {
     let tlv = conn.invoke_request2(endpoint, crate::clusters::defs::CLUSTER_ID_THREAD_BORDER_ROUTER_MANAGEMENT, crate::clusters::defs::CLUSTER_THREAD_BORDER_ROUTER_MANAGEMENT_CMD_ID_GETPENDINGDATASETREQUEST, &[]).await?;
     decode_dataset_response(&tlv)
 }
 
 /// Invoke `SetActiveDatasetRequest` command on cluster `Thread Border Router Management`.
-pub async fn set_active_dataset_request(conn: &crate::controller::Connection, endpoint: u16, active_dataset: Vec<u8>, breadcrumb: Option<u64>) -> anyhow::Result<()> {
+pub async fn set_active_dataset_request(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    active_dataset: Vec<u8>,
+    breadcrumb: Option<u64>,
+) -> anyhow::Result<()> {
     conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_THREAD_BORDER_ROUTER_MANAGEMENT, crate::clusters::defs::CLUSTER_THREAD_BORDER_ROUTER_MANAGEMENT_CMD_ID_SETACTIVEDATASETREQUEST, &encode_set_active_dataset_request(active_dataset, breadcrumb)?).await?;
     Ok(())
 }
 
 /// Invoke `SetPendingDatasetRequest` command on cluster `Thread Border Router Management`.
-pub async fn set_pending_dataset_request(conn: &crate::controller::Connection, endpoint: u16, pending_dataset: Vec<u8>) -> anyhow::Result<()> {
+pub async fn set_pending_dataset_request(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    pending_dataset: Vec<u8>,
+) -> anyhow::Result<()> {
     conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_THREAD_BORDER_ROUTER_MANAGEMENT, crate::clusters::defs::CLUSTER_THREAD_BORDER_ROUTER_MANAGEMENT_CMD_ID_SETPENDINGDATASETREQUEST, &encode_set_pending_dataset_request(pending_dataset)?).await?;
     Ok(())
 }
 
 /// Read `BorderRouterName` attribute from cluster `Thread Border Router Management`.
-pub async fn read_border_router_name(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<String> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_THREAD_BORDER_ROUTER_MANAGEMENT, crate::clusters::defs::CLUSTER_THREAD_BORDER_ROUTER_MANAGEMENT_ATTR_ID_BORDERROUTERNAME).await?;
+pub async fn read_border_router_name(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<String> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_THREAD_BORDER_ROUTER_MANAGEMENT,
+            crate::clusters::defs::CLUSTER_THREAD_BORDER_ROUTER_MANAGEMENT_ATTR_ID_BORDERROUTERNAME,
+        )
+        .await?;
     decode_border_router_name(&tlv)
 }
 
 /// Read `BorderAgentID` attribute from cluster `Thread Border Router Management`.
-pub async fn read_border_agent_id(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<u8>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_THREAD_BORDER_ROUTER_MANAGEMENT, crate::clusters::defs::CLUSTER_THREAD_BORDER_ROUTER_MANAGEMENT_ATTR_ID_BORDERAGENTID).await?;
+pub async fn read_border_agent_id(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<u8>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_THREAD_BORDER_ROUTER_MANAGEMENT,
+            crate::clusters::defs::CLUSTER_THREAD_BORDER_ROUTER_MANAGEMENT_ATTR_ID_BORDERAGENTID,
+        )
+        .await?;
     decode_border_agent_id(&tlv)
 }
 
 /// Read `ThreadVersion` attribute from cluster `Thread Border Router Management`.
-pub async fn read_thread_version(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_THREAD_BORDER_ROUTER_MANAGEMENT, crate::clusters::defs::CLUSTER_THREAD_BORDER_ROUTER_MANAGEMENT_ATTR_ID_THREADVERSION).await?;
+pub async fn read_thread_version(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_THREAD_BORDER_ROUTER_MANAGEMENT,
+            crate::clusters::defs::CLUSTER_THREAD_BORDER_ROUTER_MANAGEMENT_ATTR_ID_THREADVERSION,
+        )
+        .await?;
     decode_thread_version(&tlv)
 }
 
 /// Read `InterfaceEnabled` attribute from cluster `Thread Border Router Management`.
-pub async fn read_interface_enabled(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<bool> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_THREAD_BORDER_ROUTER_MANAGEMENT, crate::clusters::defs::CLUSTER_THREAD_BORDER_ROUTER_MANAGEMENT_ATTR_ID_INTERFACEENABLED).await?;
+pub async fn read_interface_enabled(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<bool> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_THREAD_BORDER_ROUTER_MANAGEMENT,
+            crate::clusters::defs::CLUSTER_THREAD_BORDER_ROUTER_MANAGEMENT_ATTR_ID_INTERFACEENABLED,
+        )
+        .await?;
     decode_interface_enabled(&tlv)
 }
 
 /// Read `ActiveDatasetTimestamp` attribute from cluster `Thread Border Router Management`.
-pub async fn read_active_dataset_timestamp(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u64>> {
+pub async fn read_active_dataset_timestamp(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u64>> {
     let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_THREAD_BORDER_ROUTER_MANAGEMENT, crate::clusters::defs::CLUSTER_THREAD_BORDER_ROUTER_MANAGEMENT_ATTR_ID_ACTIVEDATASETTIMESTAMP).await?;
     decode_active_dataset_timestamp(&tlv)
 }
 
 /// Read `PendingDatasetTimestamp` attribute from cluster `Thread Border Router Management`.
-pub async fn read_pending_dataset_timestamp(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u64>> {
+pub async fn read_pending_dataset_timestamp(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u64>> {
     let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_THREAD_BORDER_ROUTER_MANAGEMENT, crate::clusters::defs::CLUSTER_THREAD_BORDER_ROUTER_MANAGEMENT_ATTR_ID_PENDINGDATASETTIMESTAMP).await?;
     decode_pending_dataset_timestamp(&tlv)
 }
-

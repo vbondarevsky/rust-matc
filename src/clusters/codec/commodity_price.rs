@@ -9,7 +9,6 @@ use crate::tlv;
 use anyhow;
 use serde_json;
 
-
 // Bitmap definitions
 
 /// CommodityPriceDetail bitmap type
@@ -49,20 +48,26 @@ pub struct CommodityPrice {
 pub fn encode_get_detailed_price_request(details: CommodityPriceDetail) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt8(details)).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::UInt8(details),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
 
 /// Encode GetDetailedForecastRequest command (0x02)
-pub fn encode_get_detailed_forecast_request(details: CommodityPriceDetail) -> anyhow::Result<Vec<u8>> {
+pub fn encode_get_detailed_forecast_request(
+    details: CommodityPriceDetail,
+) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt8(details)).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::UInt8(details),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
@@ -91,36 +96,39 @@ pub fn decode_currency(inp: &tlv::TlvItemValue) -> anyhow::Result<Option<u8>> {
 pub fn decode_current_price(inp: &tlv::TlvItemValue) -> anyhow::Result<Option<CommodityPrice>> {
     if let tlv::TlvItemValue::List(_fields) = inp {
         // Struct with fields
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(Some(CommodityPrice {
-                period_start: item.get_int(&[0]),
-                period_end: item.get_int(&[1]),
-                price: item.get_int(&[2]).map(|v| v as u8),
-                price_level: item.get_int(&[3]).map(|v| v as i16),
-                description: item.get_string_owned(&[4]),
-                components: {
-                    if let Some(tlv::TlvItemValue::List(l)) = item.get(&[5]) {
-                        let mut items = Vec::new();
-                        for list_item in l {
-                            items.push(CommodityPriceComponent {
-                price: list_item.get_int(&[0]).map(|v| v as u8),
-                source: list_item.get_int(&[1]).map(|v| v as u8),
-                description: list_item.get_string_owned(&[2]),
-                tariff_component_id: list_item.get_int(&[3]).map(|v| v as u32),
-                            });
-                        }
-                        Some(items)
-                    } else {
-                        None
+            period_start: item.get_int(&[0]),
+            period_end: item.get_int(&[1]),
+            price: item.get_int(&[2]).map(|v| v as u8),
+            price_level: item.get_int(&[3]).map(|v| v as i16),
+            description: item.get_string_owned(&[4]),
+            components: {
+                if let Some(tlv::TlvItemValue::List(l)) = item.get(&[5]) {
+                    let mut items = Vec::new();
+                    for list_item in l {
+                        items.push(CommodityPriceComponent {
+                            price: list_item.get_int(&[0]).map(|v| v as u8),
+                            source: list_item.get_int(&[1]).map(|v| v as u8),
+                            description: list_item.get_string_owned(&[2]),
+                            tariff_component_id: list_item.get_int(&[3]).map(|v| v as u32),
+                        });
                     }
-                },
+                    Some(items)
+                } else {
+                    None
+                }
+            },
         }))
     //} else if let tlv::TlvItemValue::Null = inp {
     //    // Null value for nullable struct
     //    Ok(None)
     } else {
-    Ok(None)
-    //    Err(anyhow::anyhow!("Expected struct fields or null"))
+        Ok(None)
+        //    Err(anyhow::anyhow!("Expected struct fields or null"))
     }
 }
 
@@ -140,10 +148,10 @@ pub fn decode_price_forecast(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<Comm
                         let mut items = Vec::new();
                         for list_item in l {
                             items.push(CommodityPriceComponent {
-                price: list_item.get_int(&[0]).map(|v| v as u8),
-                source: list_item.get_int(&[1]).map(|v| v as u8),
-                description: list_item.get_string_owned(&[2]),
-                tariff_component_id: list_item.get_int(&[3]).map(|v| v as u32),
+                                price: list_item.get_int(&[0]).map(|v| v as u8),
+                                source: list_item.get_int(&[1]).map(|v| v as u8),
+                                description: list_item.get_string_owned(&[2]),
+                                tariff_component_id: list_item.get_int(&[3]).map(|v| v as u32),
                             });
                         }
                         Some(items)
@@ -157,7 +165,6 @@ pub fn decode_price_forecast(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<Comm
     Ok(res)
 }
 
-
 // JSON dispatcher function
 
 /// Decode attribute value and return as JSON string
@@ -169,37 +176,36 @@ pub fn decode_price_forecast(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<Comm
 ///
 /// # Returns
 /// JSON string representation of the decoded value or error
-pub fn decode_attribute_json(cluster_id: u32, attribute_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_attribute_json(
+    cluster_id: u32,
+    attribute_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     // Verify this is the correct cluster
     if ![0x0095].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x0095], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x0095], got {}\"}}",
+            cluster_id
+        );
     }
 
     match attribute_id {
-        0x0000 => {
-            match decode_tariff_unit(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0001 => {
-            match decode_currency(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0002 => {
-            match decode_current_price(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0003 => {
-            match decode_price_forecast(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x0000 => match decode_tariff_unit(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0001 => match decode_currency(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0002 => match decode_current_price(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0003 => match decode_price_forecast(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown attribute ID: {}\"}}", attribute_id),
     }
 }
@@ -236,12 +242,26 @@ pub fn get_command_name(cmd_id: u32) -> Option<&'static str> {
 
 pub fn get_command_schema(cmd_id: u32) -> Option<Vec<crate::clusters::codec::CommandField>> {
     match cmd_id {
-        0x00 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "details", kind: crate::clusters::codec::FieldKind::Bitmap { name: "CommodityPriceDetail", bits: &[(1, "DESCRIPTION"), (2, "COMPONENTS")] }, optional: false, nullable: false },
-        ]),
-        0x02 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "details", kind: crate::clusters::codec::FieldKind::Bitmap { name: "CommodityPriceDetail", bits: &[(1, "DESCRIPTION"), (2, "COMPONENTS")] }, optional: false, nullable: false },
-        ]),
+        0x00 => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "details",
+            kind: crate::clusters::codec::FieldKind::Bitmap {
+                name: "CommodityPriceDetail",
+                bits: &[(1, "DESCRIPTION"), (2, "COMPONENTS")],
+            },
+            optional: false,
+            nullable: false,
+        }]),
+        0x02 => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "details",
+            kind: crate::clusters::codec::FieldKind::Bitmap {
+                name: "CommodityPriceDetail",
+                bits: &[(1, "DESCRIPTION"), (2, "COMPONENTS")],
+            },
+            optional: false,
+            nullable: false,
+        }]),
         _ => None,
     }
 }
@@ -249,12 +269,12 @@ pub fn get_command_schema(cmd_id: u32) -> Option<Vec<crate::clusters::codec::Com
 pub fn encode_command_json(cmd_id: u32, args: &serde_json::Value) -> anyhow::Result<Vec<u8>> {
     match cmd_id {
         0x00 => {
-        let details = crate::clusters::codec::json_util::get_u8(args, "details")?;
-        encode_get_detailed_price_request(details)
+            let details = crate::clusters::codec::json_util::get_u8(args, "details")?;
+            encode_get_detailed_price_request(details)
         }
         0x02 => {
-        let details = crate::clusters::codec::json_util::get_u8(args, "details")?;
-        encode_get_detailed_forecast_request(details)
+            let details = crate::clusters::codec::json_util::get_u8(args, "details")?;
+            encode_get_detailed_forecast_request(details)
         }
         _ => Err(anyhow::anyhow!("unknown command ID: 0x{:02X}", cmd_id)),
     }
@@ -273,44 +293,54 @@ pub struct GetDetailedForecastResponse {
 // Command response decoders
 
 /// Decode GetDetailedPriceResponse command response (01)
-pub fn decode_get_detailed_price_response(inp: &tlv::TlvItemValue) -> anyhow::Result<GetDetailedPriceResponse> {
+pub fn decode_get_detailed_price_response(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<GetDetailedPriceResponse> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(GetDetailedPriceResponse {
-                current_price: {
-                    if let Some(nested_tlv) = item.get(&[0]) {
-                        if let tlv::TlvItemValue::List(_) = nested_tlv {
-                            let nested_item = tlv::TlvItem { tag: 0, value: nested_tlv.clone() };
-                            Some(CommodityPrice {
-                period_start: nested_item.get_int(&[0]),
-                period_end: nested_item.get_int(&[1]),
-                price: nested_item.get_int(&[2]).map(|v| v as u8),
-                price_level: nested_item.get_int(&[3]).map(|v| v as i16),
-                description: nested_item.get_string_owned(&[4]),
-                components: {
-                    if let Some(tlv::TlvItemValue::List(l)) = nested_item.get(&[5]) {
-                        let mut items = Vec::new();
-                        for list_item in l {
-                            items.push(CommodityPriceComponent {
-                price: list_item.get_int(&[0]).map(|v| v as u8),
-                source: list_item.get_int(&[1]).map(|v| v as u8),
-                description: list_item.get_string_owned(&[2]),
-                tariff_component_id: list_item.get_int(&[3]).map(|v| v as u32),
-                            });
-                        }
-                        Some(items)
+            current_price: {
+                if let Some(nested_tlv) = item.get(&[0]) {
+                    if let tlv::TlvItemValue::List(_) = nested_tlv {
+                        let nested_item = tlv::TlvItem {
+                            tag: 0,
+                            value: nested_tlv.clone(),
+                        };
+                        Some(CommodityPrice {
+                            period_start: nested_item.get_int(&[0]),
+                            period_end: nested_item.get_int(&[1]),
+                            price: nested_item.get_int(&[2]).map(|v| v as u8),
+                            price_level: nested_item.get_int(&[3]).map(|v| v as i16),
+                            description: nested_item.get_string_owned(&[4]),
+                            components: {
+                                if let Some(tlv::TlvItemValue::List(l)) = nested_item.get(&[5]) {
+                                    let mut items = Vec::new();
+                                    for list_item in l {
+                                        items.push(CommodityPriceComponent {
+                                            price: list_item.get_int(&[0]).map(|v| v as u8),
+                                            source: list_item.get_int(&[1]).map(|v| v as u8),
+                                            description: list_item.get_string_owned(&[2]),
+                                            tariff_component_id: list_item
+                                                .get_int(&[3])
+                                                .map(|v| v as u32),
+                                        });
+                                    }
+                                    Some(items)
+                                } else {
+                                    None
+                                }
+                            },
+                        })
                     } else {
                         None
                     }
-                },
-                            })
-                        } else {
-                            None
-                        }
-                    } else {
-                        None
-                    }
-                },
+                } else {
+                    None
+                }
+            },
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -318,43 +348,50 @@ pub fn decode_get_detailed_price_response(inp: &tlv::TlvItemValue) -> anyhow::Re
 }
 
 /// Decode GetDetailedForecastResponse command response (03)
-pub fn decode_get_detailed_forecast_response(inp: &tlv::TlvItemValue) -> anyhow::Result<GetDetailedForecastResponse> {
+pub fn decode_get_detailed_forecast_response(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<GetDetailedForecastResponse> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(GetDetailedForecastResponse {
-                price_forecast: {
-                    if let Some(tlv::TlvItemValue::List(l)) = item.get(&[0]) {
-                        let mut items = Vec::new();
-                        for list_item in l {
-                            items.push(CommodityPrice {
-                period_start: list_item.get_int(&[0]),
-                period_end: list_item.get_int(&[1]),
-                price: list_item.get_int(&[2]).map(|v| v as u8),
-                price_level: list_item.get_int(&[3]).map(|v| v as i16),
-                description: list_item.get_string_owned(&[4]),
-                components: {
-                    if let Some(tlv::TlvItemValue::List(l)) = list_item.get(&[5]) {
-                        let mut items = Vec::new();
-                        for list_item in l {
-                            items.push(CommodityPriceComponent {
-                price: list_item.get_int(&[0]).map(|v| v as u8),
-                source: list_item.get_int(&[1]).map(|v| v as u8),
-                description: list_item.get_string_owned(&[2]),
-                tariff_component_id: list_item.get_int(&[3]).map(|v| v as u32),
-                            });
-                        }
-                        Some(items)
-                    } else {
-                        None
+            price_forecast: {
+                if let Some(tlv::TlvItemValue::List(l)) = item.get(&[0]) {
+                    let mut items = Vec::new();
+                    for list_item in l {
+                        items.push(CommodityPrice {
+                            period_start: list_item.get_int(&[0]),
+                            period_end: list_item.get_int(&[1]),
+                            price: list_item.get_int(&[2]).map(|v| v as u8),
+                            price_level: list_item.get_int(&[3]).map(|v| v as i16),
+                            description: list_item.get_string_owned(&[4]),
+                            components: {
+                                if let Some(tlv::TlvItemValue::List(l)) = list_item.get(&[5]) {
+                                    let mut items = Vec::new();
+                                    for list_item in l {
+                                        items.push(CommodityPriceComponent {
+                                            price: list_item.get_int(&[0]).map(|v| v as u8),
+                                            source: list_item.get_int(&[1]).map(|v| v as u8),
+                                            description: list_item.get_string_owned(&[2]),
+                                            tariff_component_id: list_item
+                                                .get_int(&[3])
+                                                .map(|v| v as u32),
+                                        });
+                                    }
+                                    Some(items)
+                                } else {
+                                    None
+                                }
+                            },
+                        });
                     }
-                },
-                            });
-                        }
-                        Some(items)
-                    } else {
-                        None
-                    }
-                },
+                    Some(items)
+                } else {
+                    None
+                }
+            },
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -364,38 +401,96 @@ pub fn decode_get_detailed_forecast_response(inp: &tlv::TlvItemValue) -> anyhow:
 // Typed facade (invokes + reads)
 
 /// Invoke `GetDetailedPriceRequest` command on cluster `Commodity Price`.
-pub async fn get_detailed_price_request(conn: &crate::controller::Connection, endpoint: u16, details: CommodityPriceDetail) -> anyhow::Result<GetDetailedPriceResponse> {
-    let tlv = conn.invoke_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COMMODITY_PRICE, crate::clusters::defs::CLUSTER_COMMODITY_PRICE_CMD_ID_GETDETAILEDPRICEREQUEST, &encode_get_detailed_price_request(details)?).await?;
+pub async fn get_detailed_price_request(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    details: CommodityPriceDetail,
+) -> anyhow::Result<GetDetailedPriceResponse> {
+    let tlv = conn
+        .invoke_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COMMODITY_PRICE,
+            crate::clusters::defs::CLUSTER_COMMODITY_PRICE_CMD_ID_GETDETAILEDPRICEREQUEST,
+            &encode_get_detailed_price_request(details)?,
+        )
+        .await?;
     decode_get_detailed_price_response(&tlv)
 }
 
 /// Invoke `GetDetailedForecastRequest` command on cluster `Commodity Price`.
-pub async fn get_detailed_forecast_request(conn: &crate::controller::Connection, endpoint: u16, details: CommodityPriceDetail) -> anyhow::Result<GetDetailedForecastResponse> {
-    let tlv = conn.invoke_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COMMODITY_PRICE, crate::clusters::defs::CLUSTER_COMMODITY_PRICE_CMD_ID_GETDETAILEDFORECASTREQUEST, &encode_get_detailed_forecast_request(details)?).await?;
+pub async fn get_detailed_forecast_request(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    details: CommodityPriceDetail,
+) -> anyhow::Result<GetDetailedForecastResponse> {
+    let tlv = conn
+        .invoke_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COMMODITY_PRICE,
+            crate::clusters::defs::CLUSTER_COMMODITY_PRICE_CMD_ID_GETDETAILEDFORECASTREQUEST,
+            &encode_get_detailed_forecast_request(details)?,
+        )
+        .await?;
     decode_get_detailed_forecast_response(&tlv)
 }
 
 /// Read `TariffUnit` attribute from cluster `Commodity Price`.
-pub async fn read_tariff_unit(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u8> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COMMODITY_PRICE, crate::clusters::defs::CLUSTER_COMMODITY_PRICE_ATTR_ID_TARIFFUNIT).await?;
+pub async fn read_tariff_unit(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u8> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COMMODITY_PRICE,
+            crate::clusters::defs::CLUSTER_COMMODITY_PRICE_ATTR_ID_TARIFFUNIT,
+        )
+        .await?;
     decode_tariff_unit(&tlv)
 }
 
 /// Read `Currency` attribute from cluster `Commodity Price`.
-pub async fn read_currency(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u8>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COMMODITY_PRICE, crate::clusters::defs::CLUSTER_COMMODITY_PRICE_ATTR_ID_CURRENCY).await?;
+pub async fn read_currency(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u8>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COMMODITY_PRICE,
+            crate::clusters::defs::CLUSTER_COMMODITY_PRICE_ATTR_ID_CURRENCY,
+        )
+        .await?;
     decode_currency(&tlv)
 }
 
 /// Read `CurrentPrice` attribute from cluster `Commodity Price`.
-pub async fn read_current_price(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<CommodityPrice>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COMMODITY_PRICE, crate::clusters::defs::CLUSTER_COMMODITY_PRICE_ATTR_ID_CURRENTPRICE).await?;
+pub async fn read_current_price(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<CommodityPrice>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COMMODITY_PRICE,
+            crate::clusters::defs::CLUSTER_COMMODITY_PRICE_ATTR_ID_CURRENTPRICE,
+        )
+        .await?;
     decode_current_price(&tlv)
 }
 
 /// Read `PriceForecast` attribute from cluster `Commodity Price`.
-pub async fn read_price_forecast(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<CommodityPrice>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_COMMODITY_PRICE, crate::clusters::defs::CLUSTER_COMMODITY_PRICE_ATTR_ID_PRICEFORECAST).await?;
+pub async fn read_price_forecast(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<CommodityPrice>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_COMMODITY_PRICE,
+            crate::clusters::defs::CLUSTER_COMMODITY_PRICE_ATTR_ID_PRICEFORECAST,
+        )
+        .await?;
     decode_price_forecast(&tlv)
 }
 
@@ -409,64 +504,76 @@ pub struct PriceChangeEvent {
 /// Decode PriceChange event (0x00, priority: info)
 pub fn decode_price_change_event(inp: &tlv::TlvItemValue) -> anyhow::Result<PriceChangeEvent> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(PriceChangeEvent {
-                                current_price: {
-                    if let Some(nested_tlv) = item.get(&[0]) {
-                        if let tlv::TlvItemValue::List(_) = nested_tlv {
-                            let nested_item = tlv::TlvItem { tag: 0, value: nested_tlv.clone() };
-                            Some(CommodityPrice {
-                period_start: nested_item.get_int(&[0]),
-                period_end: nested_item.get_int(&[1]),
-                price: nested_item.get_int(&[2]).map(|v| v as u8),
-                price_level: nested_item.get_int(&[3]).map(|v| v as i16),
-                description: nested_item.get_string_owned(&[4]),
-                components: {
-                    if let Some(tlv::TlvItemValue::List(l)) = nested_item.get(&[5]) {
-                        let mut items = Vec::new();
-                        for list_item in l {
-                            items.push(CommodityPriceComponent {
-                price: list_item.get_int(&[0]).map(|v| v as u8),
-                source: list_item.get_int(&[1]).map(|v| v as u8),
-                description: list_item.get_string_owned(&[2]),
-                tariff_component_id: list_item.get_int(&[3]).map(|v| v as u32),
-                            });
-                        }
-                        Some(items)
+            current_price: {
+                if let Some(nested_tlv) = item.get(&[0]) {
+                    if let tlv::TlvItemValue::List(_) = nested_tlv {
+                        let nested_item = tlv::TlvItem {
+                            tag: 0,
+                            value: nested_tlv.clone(),
+                        };
+                        Some(CommodityPrice {
+                            period_start: nested_item.get_int(&[0]),
+                            period_end: nested_item.get_int(&[1]),
+                            price: nested_item.get_int(&[2]).map(|v| v as u8),
+                            price_level: nested_item.get_int(&[3]).map(|v| v as i16),
+                            description: nested_item.get_string_owned(&[4]),
+                            components: {
+                                if let Some(tlv::TlvItemValue::List(l)) = nested_item.get(&[5]) {
+                                    let mut items = Vec::new();
+                                    for list_item in l {
+                                        items.push(CommodityPriceComponent {
+                                            price: list_item.get_int(&[0]).map(|v| v as u8),
+                                            source: list_item.get_int(&[1]).map(|v| v as u8),
+                                            description: list_item.get_string_owned(&[2]),
+                                            tariff_component_id: list_item
+                                                .get_int(&[3])
+                                                .map(|v| v as u32),
+                                        });
+                                    }
+                                    Some(items)
+                                } else {
+                                    None
+                                }
+                            },
+                        })
                     } else {
                         None
                     }
-                },
-                            })
-                        } else {
-                            None
-                        }
-                    } else {
-                        None
-                    }
-                },
+                } else {
+                    None
+                }
+            },
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
     }
 }
 
-
 // Event JSON dispatcher
 
 /// Decode event value and return as JSON string
-pub fn decode_event_json(cluster_id: u32, event_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_event_json(
+    cluster_id: u32,
+    event_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     if ![0x0095].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x0095], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x0095], got {}\"}}",
+            cluster_id
+        );
     }
 
     match event_id {
-        0x00 => {
-            match decode_price_change_event(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x00 => match decode_price_change_event(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown event ID: {}\"}}", event_id),
     }
 }
@@ -476,8 +583,5 @@ pub fn decode_event_json(cluster_id: u32, event_id: u32, tlv_value: &crate::tlv:
 /// # Returns
 /// Vector of tuples containing (event_id, event_name)
 pub fn get_event_list() -> Vec<(u32, &'static str)> {
-    vec![
-        (0x00, "PriceChange"),
-    ]
+    vec![(0x00, "PriceChange")]
 }
-

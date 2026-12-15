@@ -79,7 +79,12 @@ use anyhow::{Context, Result};
 
 use std::time::Duration;
 
-use crate::{certmanager, controller, discover::{self, MatterDeviceInfo}, fabric::Fabric, mdns2, onboarding, transport};
+use crate::{
+    certmanager, controller,
+    discover::{self, MatterDeviceInfo},
+    fabric::Fabric,
+    mdns2, onboarding, transport,
+};
 
 enum DiscoveryPurpose {
     Explicit,
@@ -208,7 +213,10 @@ impl DeviceManager {
     /// If the stored address fails, automatically re-discovers the device via operational mDNS.
     pub async fn connect(&self, node_id: u64) -> Result<controller::Connection> {
         let address = {
-            let reg = self.registry.lock().map_err(|e| anyhow::anyhow!("registry lock: {}", e))?;
+            let reg = self
+                .registry
+                .lock()
+                .map_err(|e| anyhow::anyhow!("registry lock: {}", e))?;
             reg.get(node_id)
                 .context(format!("device {} not found in registry", node_id))?
                 .address
@@ -244,7 +252,10 @@ impl DeviceManager {
     /// If the stored address fails, automatically re-discovers the device via operational mDNS.
     pub async fn connect_by_name(&self, name: &str) -> Result<controller::Connection> {
         let (node_id, address) = {
-            let reg = self.registry.lock().map_err(|e| anyhow::anyhow!("registry lock: {}", e))?;
+            let reg = self
+                .registry
+                .lock()
+                .map_err(|e| anyhow::anyhow!("registry lock: {}", e))?;
             let dev = reg
                 .get_by_name(name)
                 .context(format!("device '{}' not found in registry", name))?;
@@ -376,7 +387,8 @@ impl DeviceManager {
     /// transport channel. Delegates to Connection::reauth which pauses the read loop,
     /// calls auth_sigma_with_busy_retry, swaps the session, and restarts the loop.
     pub async fn reauth(&self, conn: &controller::Connection, node_id: u64) -> Result<()> {
-        conn.reauth(&self.controller, node_id, self.config.controller_id).await
+        conn.reauth(&self.controller, node_id, self.config.controller_id)
+            .await
     }
 
     /// Commission a device using a manual pairing code.
@@ -405,13 +417,20 @@ impl DeviceManager {
             move |_, i| {
                 if let Some(ref d) = i.discriminator {
                     if let Ok(mut disc) = d.parse::<u16>() {
-                        if is_short { disc &= 0xf00; }
+                        if is_short {
+                            disc &= 0xf00;
+                        }
                         return disc == discriminator;
                     }
                 }
                 false
             },
-        ).await.context(format!("discovering device with discriminator {}", discriminator))?;
+        )
+        .await
+        .context(format!(
+            "discovering device with discriminator {}",
+            discriminator
+        ))?;
 
         let device = Device {
             node_id,
@@ -508,8 +527,15 @@ impl DeviceManager {
         purpose: DiscoveryPurpose,
     ) -> Result<(String, MatterDeviceInfo)> {
         let ca_public_key = self.certmanager.get_ca_public_key()?;
-        let fabric = Fabric::new(self.config.fabric_id, 0, &ca_public_key, &self.certmanager.get_ipk_epoch_key());
-        let compressed = fabric.compressed().context("computing compressed fabric ID")?;
+        let fabric = Fabric::new(
+            self.config.fabric_id,
+            0,
+            &ca_public_key,
+            &self.certmanager.get_ipk_epoch_key(),
+        );
+        let compressed = fabric
+            .compressed()
+            .context("computing compressed fabric ID")?;
         let instance_name = format!("{}-{:016X}", hex::encode_upper(&compressed), node_id);
         let expected_target = format!("{}._matter._tcp.local.", instance_name);
 
@@ -521,10 +547,14 @@ impl DeviceManager {
             "_matter._tcp.local.",
             timeout,
             move |target, _| target == expected_target,
-        ).await.context(format!("operational discovery for node {}", node_id))?;
+        )
+        .await
+        .context(format!("operational discovery for node {}", node_id))?;
 
-        let ip = matter_info.ips.first()
-            .context(format!("discovered {} but no IPs in response", instance_name))?;
+        let ip = matter_info.ips.first().context(format!(
+            "discovered {} but no IPs in response",
+            instance_name
+        ))?;
         let port = matter_info.port.unwrap_or(5540);
         let address = crate::discover::addr_string(ip, port, matter_info.scope_id);
 
@@ -542,8 +572,7 @@ impl DeviceManager {
         if let Err(error) = saved {
             // Only a completed replacement permits the automatic CASE attempt.
             // Keep the typed error (and its I/O cause) for explicit discovery.
-            if !matches!(purpose, DiscoveryPurpose::Connect)
-                || !error.is::<DurabilityUnconfirmed>()
+            if !matches!(purpose, DiscoveryPurpose::Connect) || !error.is::<DurabilityUnconfirmed>()
             {
                 return Err(error);
             }
@@ -552,30 +581,43 @@ impl DeviceManager {
         Ok((address, matter_info))
     }
 
-    pub async fn discover_commissionable_devices(&self, timeout: Duration) -> Result<Vec<(String, MatterDeviceInfo)>> {
+    pub async fn discover_commissionable_devices(
+        &self,
+        timeout: Duration,
+    ) -> Result<Vec<(String, MatterDeviceInfo)>> {
         discover::discover_all(
             &self.mdns,
             "_matterc._udp.local",
             "_matterc._udp.local.",
             timeout,
-        ).await
+        )
+        .await
     }
 
     /// List all registered devices.
     pub fn list_devices(&self) -> Result<Vec<Device>> {
-        let reg = self.registry.lock().map_err(|e| anyhow::anyhow!("registry lock: {}", e))?;
+        let reg = self
+            .registry
+            .lock()
+            .map_err(|e| anyhow::anyhow!("registry lock: {}", e))?;
         Ok(reg.list().to_vec())
     }
 
     /// Get a device by node ID.
     pub fn get_device(&self, node_id: u64) -> Result<Option<Device>> {
-        let reg = self.registry.lock().map_err(|e| anyhow::anyhow!("registry lock: {}", e))?;
+        let reg = self
+            .registry
+            .lock()
+            .map_err(|e| anyhow::anyhow!("registry lock: {}", e))?;
         Ok(reg.get(node_id).cloned())
     }
 
     /// Get a device by friendly name.
     pub fn get_device_by_name(&self, name: &str) -> Result<Option<Device>> {
-        let reg = self.registry.lock().map_err(|e| anyhow::anyhow!("registry lock: {}", e))?;
+        let reg = self
+            .registry
+            .lock()
+            .map_err(|e| anyhow::anyhow!("registry lock: {}", e))?;
         Ok(reg.get_by_name(name).cloned())
     }
 

@@ -9,7 +9,6 @@ use crate::tlv;
 use anyhow;
 use serde_json;
 
-
 // Enum definitions
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -153,25 +152,32 @@ pub mod onoffcontrol {
 // Command encoders
 
 /// Encode OffWithEffect command (0x40)
-pub fn encode_off_with_effect(effect_identifier: EffectIdentifier, effect_variant: u8) -> anyhow::Result<Vec<u8>> {
+pub fn encode_off_with_effect(
+    effect_identifier: EffectIdentifier,
+    effect_variant: u8,
+) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt8(effect_identifier.to_u8())).into(),
-        (1, tlv::TlvItemValueEnc::UInt8(effect_variant)).into(),
+            (0, tlv::TlvItemValueEnc::UInt8(effect_identifier.to_u8())).into(),
+            (1, tlv::TlvItemValueEnc::UInt8(effect_variant)).into(),
         ]),
     };
     Ok(tlv.encode()?)
 }
 
 /// Encode OnWithTimedOff command (0x42)
-pub fn encode_on_with_timed_off(on_off_control: OnOffControl, on_time: u16, off_wait_time: u16) -> anyhow::Result<Vec<u8>> {
+pub fn encode_on_with_timed_off(
+    on_off_control: OnOffControl,
+    on_time: u16,
+    off_wait_time: u16,
+) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt8(on_off_control)).into(),
-        (1, tlv::TlvItemValueEnc::UInt16(on_time)).into(),
-        (2, tlv::TlvItemValueEnc::UInt16(off_wait_time)).into(),
+            (0, tlv::TlvItemValueEnc::UInt8(on_off_control)).into(),
+            (1, tlv::TlvItemValueEnc::UInt16(on_time)).into(),
+            (2, tlv::TlvItemValueEnc::UInt16(off_wait_time)).into(),
         ]),
     };
     Ok(tlv.encode()?)
@@ -224,7 +230,6 @@ pub fn decode_start_up_on_off(inp: &tlv::TlvItemValue) -> anyhow::Result<Option<
     }
 }
 
-
 // JSON dispatcher function
 
 /// Decode attribute value and return as JSON string
@@ -236,43 +241,40 @@ pub fn decode_start_up_on_off(inp: &tlv::TlvItemValue) -> anyhow::Result<Option<
 ///
 /// # Returns
 /// JSON string representation of the decoded value or error
-pub fn decode_attribute_json(cluster_id: u32, attribute_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_attribute_json(
+    cluster_id: u32,
+    attribute_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     // Verify this is the correct cluster
     if ![0x0006].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x0006], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x0006], got {}\"}}",
+            cluster_id
+        );
     }
 
     match attribute_id {
-        0x0000 => {
-            match decode_on_off(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x4000 => {
-            match decode_global_scene_control(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x4001 => {
-            match decode_on_time(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x4002 => {
-            match decode_off_wait_time(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x4003 => {
-            match decode_start_up_on_off(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x0000 => match decode_on_off(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x4000 => match decode_global_scene_control(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x4001 => match decode_on_time(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x4002 => match decode_off_wait_time(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x4003 => match decode_start_up_on_off(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown attribute ID: {}\"}}", attribute_id),
     }
 }
@@ -322,14 +324,50 @@ pub fn get_command_schema(cmd_id: u32) -> Option<Vec<crate::clusters::codec::Com
         0x01 => Some(vec![]),
         0x02 => Some(vec![]),
         0x40 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "effect_identifier", kind: crate::clusters::codec::FieldKind::Enum { name: "EffectIdentifier", variants: &[(0, "Delayedalloff"), (1, "Dyinglight")] }, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "effect_variant", kind: crate::clusters::codec::FieldKind::U8, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "effect_identifier",
+                kind: crate::clusters::codec::FieldKind::Enum {
+                    name: "EffectIdentifier",
+                    variants: &[(0, "Delayedalloff"), (1, "Dyinglight")],
+                },
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "effect_variant",
+                kind: crate::clusters::codec::FieldKind::U8,
+                optional: false,
+                nullable: false,
+            },
         ]),
         0x41 => Some(vec![]),
         0x42 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "on_off_control", kind: crate::clusters::codec::FieldKind::Bitmap { name: "OnOffControl", bits: &[(1, "ACCEPT_ONLY_WHEN_ON")] }, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "on_time", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 2, name: "off_wait_time", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "on_off_control",
+                kind: crate::clusters::codec::FieldKind::Bitmap {
+                    name: "OnOffControl",
+                    bits: &[(1, "ACCEPT_ONLY_WHEN_ON")],
+                },
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "on_time",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 2,
+                name: "off_wait_time",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
         ]),
         _ => None,
     }
@@ -341,19 +379,20 @@ pub fn encode_command_json(cmd_id: u32, args: &serde_json::Value) -> anyhow::Res
         0x01 => Ok(vec![]),
         0x02 => Ok(vec![]),
         0x40 => {
-        let effect_identifier = {
-            let n = crate::clusters::codec::json_util::get_u64(args, "effect_identifier")?;
-            EffectIdentifier::from_u8(n as u8).ok_or_else(|| anyhow::anyhow!("invalid EffectIdentifier: {}", n))?
-        };
-        let effect_variant = crate::clusters::codec::json_util::get_u8(args, "effect_variant")?;
-        encode_off_with_effect(effect_identifier, effect_variant)
+            let effect_identifier = {
+                let n = crate::clusters::codec::json_util::get_u64(args, "effect_identifier")?;
+                EffectIdentifier::from_u8(n as u8)
+                    .ok_or_else(|| anyhow::anyhow!("invalid EffectIdentifier: {}", n))?
+            };
+            let effect_variant = crate::clusters::codec::json_util::get_u8(args, "effect_variant")?;
+            encode_off_with_effect(effect_identifier, effect_variant)
         }
         0x41 => Ok(vec![]),
         0x42 => {
-        let on_off_control = crate::clusters::codec::json_util::get_u8(args, "on_off_control")?;
-        let on_time = crate::clusters::codec::json_util::get_u16(args, "on_time")?;
-        let off_wait_time = crate::clusters::codec::json_util::get_u16(args, "off_wait_time")?;
-        encode_on_with_timed_off(on_off_control, on_time, off_wait_time)
+            let on_off_control = crate::clusters::codec::json_util::get_u8(args, "on_off_control")?;
+            let on_time = crate::clusters::codec::json_util::get_u16(args, "on_time")?;
+            let off_wait_time = crate::clusters::codec::json_util::get_u16(args, "off_wait_time")?;
+            encode_on_with_timed_off(on_off_control, on_time, off_wait_time)
         }
         _ => Err(anyhow::anyhow!("unknown command ID: 0x{:02X}", cmd_id)),
     }
@@ -363,67 +402,161 @@ pub fn encode_command_json(cmd_id: u32, args: &serde_json::Value) -> anyhow::Res
 
 /// Invoke `Off` command on cluster `On/Off`.
 pub async fn off(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_ON_OFF, crate::clusters::defs::CLUSTER_ON_OFF_CMD_ID_OFF, &[]).await?;
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_ON_OFF,
+        crate::clusters::defs::CLUSTER_ON_OFF_CMD_ID_OFF,
+        &[],
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `On` command on cluster `On/Off`.
 pub async fn on(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_ON_OFF, crate::clusters::defs::CLUSTER_ON_OFF_CMD_ID_ON, &[]).await?;
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_ON_OFF,
+        crate::clusters::defs::CLUSTER_ON_OFF_CMD_ID_ON,
+        &[],
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `Toggle` command on cluster `On/Off`.
 pub async fn toggle(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_ON_OFF, crate::clusters::defs::CLUSTER_ON_OFF_CMD_ID_TOGGLE, &[]).await?;
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_ON_OFF,
+        crate::clusters::defs::CLUSTER_ON_OFF_CMD_ID_TOGGLE,
+        &[],
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `OffWithEffect` command on cluster `On/Off`.
-pub async fn off_with_effect(conn: &crate::controller::Connection, endpoint: u16, effect_identifier: EffectIdentifier, effect_variant: u8) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_ON_OFF, crate::clusters::defs::CLUSTER_ON_OFF_CMD_ID_OFFWITHEFFECT, &encode_off_with_effect(effect_identifier, effect_variant)?).await?;
+pub async fn off_with_effect(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    effect_identifier: EffectIdentifier,
+    effect_variant: u8,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_ON_OFF,
+        crate::clusters::defs::CLUSTER_ON_OFF_CMD_ID_OFFWITHEFFECT,
+        &encode_off_with_effect(effect_identifier, effect_variant)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `OnWithRecallGlobalScene` command on cluster `On/Off`.
-pub async fn on_with_recall_global_scene(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_ON_OFF, crate::clusters::defs::CLUSTER_ON_OFF_CMD_ID_ONWITHRECALLGLOBALSCENE, &[]).await?;
+pub async fn on_with_recall_global_scene(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_ON_OFF,
+        crate::clusters::defs::CLUSTER_ON_OFF_CMD_ID_ONWITHRECALLGLOBALSCENE,
+        &[],
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `OnWithTimedOff` command on cluster `On/Off`.
-pub async fn on_with_timed_off(conn: &crate::controller::Connection, endpoint: u16, on_off_control: OnOffControl, on_time: u16, off_wait_time: u16) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_ON_OFF, crate::clusters::defs::CLUSTER_ON_OFF_CMD_ID_ONWITHTIMEDOFF, &encode_on_with_timed_off(on_off_control, on_time, off_wait_time)?).await?;
+pub async fn on_with_timed_off(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    on_off_control: OnOffControl,
+    on_time: u16,
+    off_wait_time: u16,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_ON_OFF,
+        crate::clusters::defs::CLUSTER_ON_OFF_CMD_ID_ONWITHTIMEDOFF,
+        &encode_on_with_timed_off(on_off_control, on_time, off_wait_time)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Read `OnOff` attribute from cluster `On/Off`.
-pub async fn read_on_off(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<bool> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ON_OFF, crate::clusters::defs::CLUSTER_ON_OFF_ATTR_ID_ONOFF).await?;
+pub async fn read_on_off(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<bool> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_ON_OFF,
+            crate::clusters::defs::CLUSTER_ON_OFF_ATTR_ID_ONOFF,
+        )
+        .await?;
     decode_on_off(&tlv)
 }
 
 /// Read `GlobalSceneControl` attribute from cluster `On/Off`.
-pub async fn read_global_scene_control(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<bool> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ON_OFF, crate::clusters::defs::CLUSTER_ON_OFF_ATTR_ID_GLOBALSCENECONTROL).await?;
+pub async fn read_global_scene_control(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<bool> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_ON_OFF,
+            crate::clusters::defs::CLUSTER_ON_OFF_ATTR_ID_GLOBALSCENECONTROL,
+        )
+        .await?;
     decode_global_scene_control(&tlv)
 }
 
 /// Read `OnTime` attribute from cluster `On/Off`.
-pub async fn read_on_time(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ON_OFF, crate::clusters::defs::CLUSTER_ON_OFF_ATTR_ID_ONTIME).await?;
+pub async fn read_on_time(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_ON_OFF,
+            crate::clusters::defs::CLUSTER_ON_OFF_ATTR_ID_ONTIME,
+        )
+        .await?;
     decode_on_time(&tlv)
 }
 
 /// Read `OffWaitTime` attribute from cluster `On/Off`.
-pub async fn read_off_wait_time(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ON_OFF, crate::clusters::defs::CLUSTER_ON_OFF_ATTR_ID_OFFWAITTIME).await?;
+pub async fn read_off_wait_time(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_ON_OFF,
+            crate::clusters::defs::CLUSTER_ON_OFF_ATTR_ID_OFFWAITTIME,
+        )
+        .await?;
     decode_off_wait_time(&tlv)
 }
 
 /// Read `StartUpOnOff` attribute from cluster `On/Off`.
-pub async fn read_start_up_on_off(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<StartUpOnOff>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ON_OFF, crate::clusters::defs::CLUSTER_ON_OFF_ATTR_ID_STARTUPONOFF).await?;
+pub async fn read_start_up_on_off(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<StartUpOnOff>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_ON_OFF,
+            crate::clusters::defs::CLUSTER_ON_OFF_ATTR_ID_STARTUPONOFF,
+        )
+        .await?;
     decode_start_up_on_off(&tlv)
 }
-

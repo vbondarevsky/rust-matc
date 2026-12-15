@@ -416,7 +416,15 @@ fn main() -> Result<()> {
             out_key,
             validity_years,
         } => {
-            create_pai(&cn, vendor_id, &ca_cert, &ca_key, &out_cert, &out_key, validity_years)?;
+            create_pai(
+                &cn,
+                vendor_id,
+                &ca_cert,
+                &ca_key,
+                &out_cert,
+                &out_key,
+                validity_years,
+            )?;
         }
         Commands::CreateDac {
             cn,

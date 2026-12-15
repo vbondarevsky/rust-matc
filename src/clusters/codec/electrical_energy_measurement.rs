@@ -9,7 +9,6 @@ use crate::tlv;
 use anyhow;
 use serde_json;
 
-
 // Enum definitions
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -135,32 +134,37 @@ pub struct MeasurementAccuracy {
 pub fn decode_accuracy(inp: &tlv::TlvItemValue) -> anyhow::Result<MeasurementAccuracy> {
     if let tlv::TlvItemValue::List(_fields) = inp {
         // Struct with fields
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(MeasurementAccuracy {
-                measurement_type: item.get_int(&[0]).and_then(|v| MeasurementType::from_u8(v as u8)),
-                measured: item.get_bool(&[1]),
-                min_measured_value: item.get_int(&[2]).map(|v| v as i64),
-                max_measured_value: item.get_int(&[3]).map(|v| v as i64),
-                accuracy_ranges: {
-                    if let Some(tlv::TlvItemValue::List(l)) = item.get(&[4]) {
-                        let mut items = Vec::new();
-                        for list_item in l {
-                            items.push(MeasurementAccuracyRange {
-                range_min: list_item.get_int(&[0]).map(|v| v as i64),
-                range_max: list_item.get_int(&[1]).map(|v| v as i64),
-                percent_max: list_item.get_int(&[2]).map(|v| v as u16),
-                percent_min: list_item.get_int(&[3]).map(|v| v as u16),
-                percent_typical: list_item.get_int(&[4]).map(|v| v as u16),
-                fixed_max: list_item.get_int(&[5]),
-                fixed_min: list_item.get_int(&[6]),
-                fixed_typical: list_item.get_int(&[7]),
-                            });
-                        }
-                        Some(items)
-                    } else {
-                        None
+            measurement_type: item
+                .get_int(&[0])
+                .and_then(|v| MeasurementType::from_u8(v as u8)),
+            measured: item.get_bool(&[1]),
+            min_measured_value: item.get_int(&[2]).map(|v| v as i64),
+            max_measured_value: item.get_int(&[3]).map(|v| v as i64),
+            accuracy_ranges: {
+                if let Some(tlv::TlvItemValue::List(l)) = item.get(&[4]) {
+                    let mut items = Vec::new();
+                    for list_item in l {
+                        items.push(MeasurementAccuracyRange {
+                            range_min: list_item.get_int(&[0]).map(|v| v as i64),
+                            range_max: list_item.get_int(&[1]).map(|v| v as i64),
+                            percent_max: list_item.get_int(&[2]).map(|v| v as u16),
+                            percent_min: list_item.get_int(&[3]).map(|v| v as u16),
+                            percent_typical: list_item.get_int(&[4]).map(|v| v as u16),
+                            fixed_max: list_item.get_int(&[5]),
+                            fixed_min: list_item.get_int(&[6]),
+                            fixed_typical: list_item.get_int(&[7]),
+                        });
                     }
-                },
+                    Some(items)
+                } else {
+                    None
+                }
+            },
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -168,117 +172,141 @@ pub fn decode_accuracy(inp: &tlv::TlvItemValue) -> anyhow::Result<MeasurementAcc
 }
 
 /// Decode CumulativeEnergyImported attribute (0x0001)
-pub fn decode_cumulative_energy_imported(inp: &tlv::TlvItemValue) -> anyhow::Result<Option<EnergyMeasurement>> {
+pub fn decode_cumulative_energy_imported(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<Option<EnergyMeasurement>> {
     if let tlv::TlvItemValue::List(_fields) = inp {
         // Struct with fields
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(Some(EnergyMeasurement {
-                energy: item.get_int(&[0]),
-                start_timestamp: item.get_int(&[1]),
-                end_timestamp: item.get_int(&[2]),
-                start_systime: item.get_int(&[3]).map(|v| v as u8),
-                end_systime: item.get_int(&[4]).map(|v| v as u8),
-                apparent_energy: item.get_int(&[5]).map(|v| v as u8),
-                reactive_energy: item.get_int(&[6]).map(|v| v as u8),
+            energy: item.get_int(&[0]),
+            start_timestamp: item.get_int(&[1]),
+            end_timestamp: item.get_int(&[2]),
+            start_systime: item.get_int(&[3]).map(|v| v as u8),
+            end_systime: item.get_int(&[4]).map(|v| v as u8),
+            apparent_energy: item.get_int(&[5]).map(|v| v as u8),
+            reactive_energy: item.get_int(&[6]).map(|v| v as u8),
         }))
     //} else if let tlv::TlvItemValue::Null = inp {
     //    // Null value for nullable struct
     //    Ok(None)
     } else {
-    Ok(None)
-    //    Err(anyhow::anyhow!("Expected struct fields or null"))
+        Ok(None)
+        //    Err(anyhow::anyhow!("Expected struct fields or null"))
     }
 }
 
 /// Decode CumulativeEnergyExported attribute (0x0002)
-pub fn decode_cumulative_energy_exported(inp: &tlv::TlvItemValue) -> anyhow::Result<Option<EnergyMeasurement>> {
+pub fn decode_cumulative_energy_exported(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<Option<EnergyMeasurement>> {
     if let tlv::TlvItemValue::List(_fields) = inp {
         // Struct with fields
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(Some(EnergyMeasurement {
-                energy: item.get_int(&[0]),
-                start_timestamp: item.get_int(&[1]),
-                end_timestamp: item.get_int(&[2]),
-                start_systime: item.get_int(&[3]).map(|v| v as u8),
-                end_systime: item.get_int(&[4]).map(|v| v as u8),
-                apparent_energy: item.get_int(&[5]).map(|v| v as u8),
-                reactive_energy: item.get_int(&[6]).map(|v| v as u8),
+            energy: item.get_int(&[0]),
+            start_timestamp: item.get_int(&[1]),
+            end_timestamp: item.get_int(&[2]),
+            start_systime: item.get_int(&[3]).map(|v| v as u8),
+            end_systime: item.get_int(&[4]).map(|v| v as u8),
+            apparent_energy: item.get_int(&[5]).map(|v| v as u8),
+            reactive_energy: item.get_int(&[6]).map(|v| v as u8),
         }))
     //} else if let tlv::TlvItemValue::Null = inp {
     //    // Null value for nullable struct
     //    Ok(None)
     } else {
-    Ok(None)
-    //    Err(anyhow::anyhow!("Expected struct fields or null"))
+        Ok(None)
+        //    Err(anyhow::anyhow!("Expected struct fields or null"))
     }
 }
 
 /// Decode PeriodicEnergyImported attribute (0x0003)
-pub fn decode_periodic_energy_imported(inp: &tlv::TlvItemValue) -> anyhow::Result<Option<EnergyMeasurement>> {
+pub fn decode_periodic_energy_imported(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<Option<EnergyMeasurement>> {
     if let tlv::TlvItemValue::List(_fields) = inp {
         // Struct with fields
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(Some(EnergyMeasurement {
-                energy: item.get_int(&[0]),
-                start_timestamp: item.get_int(&[1]),
-                end_timestamp: item.get_int(&[2]),
-                start_systime: item.get_int(&[3]).map(|v| v as u8),
-                end_systime: item.get_int(&[4]).map(|v| v as u8),
-                apparent_energy: item.get_int(&[5]).map(|v| v as u8),
-                reactive_energy: item.get_int(&[6]).map(|v| v as u8),
+            energy: item.get_int(&[0]),
+            start_timestamp: item.get_int(&[1]),
+            end_timestamp: item.get_int(&[2]),
+            start_systime: item.get_int(&[3]).map(|v| v as u8),
+            end_systime: item.get_int(&[4]).map(|v| v as u8),
+            apparent_energy: item.get_int(&[5]).map(|v| v as u8),
+            reactive_energy: item.get_int(&[6]).map(|v| v as u8),
         }))
     //} else if let tlv::TlvItemValue::Null = inp {
     //    // Null value for nullable struct
     //    Ok(None)
     } else {
-    Ok(None)
-    //    Err(anyhow::anyhow!("Expected struct fields or null"))
+        Ok(None)
+        //    Err(anyhow::anyhow!("Expected struct fields or null"))
     }
 }
 
 /// Decode PeriodicEnergyExported attribute (0x0004)
-pub fn decode_periodic_energy_exported(inp: &tlv::TlvItemValue) -> anyhow::Result<Option<EnergyMeasurement>> {
+pub fn decode_periodic_energy_exported(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<Option<EnergyMeasurement>> {
     if let tlv::TlvItemValue::List(_fields) = inp {
         // Struct with fields
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(Some(EnergyMeasurement {
-                energy: item.get_int(&[0]),
-                start_timestamp: item.get_int(&[1]),
-                end_timestamp: item.get_int(&[2]),
-                start_systime: item.get_int(&[3]).map(|v| v as u8),
-                end_systime: item.get_int(&[4]).map(|v| v as u8),
-                apparent_energy: item.get_int(&[5]).map(|v| v as u8),
-                reactive_energy: item.get_int(&[6]).map(|v| v as u8),
+            energy: item.get_int(&[0]),
+            start_timestamp: item.get_int(&[1]),
+            end_timestamp: item.get_int(&[2]),
+            start_systime: item.get_int(&[3]).map(|v| v as u8),
+            end_systime: item.get_int(&[4]).map(|v| v as u8),
+            apparent_energy: item.get_int(&[5]).map(|v| v as u8),
+            reactive_energy: item.get_int(&[6]).map(|v| v as u8),
         }))
     //} else if let tlv::TlvItemValue::Null = inp {
     //    // Null value for nullable struct
     //    Ok(None)
     } else {
-    Ok(None)
-    //    Err(anyhow::anyhow!("Expected struct fields or null"))
+        Ok(None)
+        //    Err(anyhow::anyhow!("Expected struct fields or null"))
     }
 }
 
 /// Decode CumulativeEnergyReset attribute (0x0005)
-pub fn decode_cumulative_energy_reset(inp: &tlv::TlvItemValue) -> anyhow::Result<Option<CumulativeEnergyReset>> {
+pub fn decode_cumulative_energy_reset(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<Option<CumulativeEnergyReset>> {
     if let tlv::TlvItemValue::List(_fields) = inp {
         // Struct with fields
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(Some(CumulativeEnergyReset {
-                imported_reset_timestamp: item.get_int(&[0]),
-                exported_reset_timestamp: item.get_int(&[1]),
-                imported_reset_systime: item.get_int(&[2]).map(|v| v as u8),
-                exported_reset_systime: item.get_int(&[3]).map(|v| v as u8),
+            imported_reset_timestamp: item.get_int(&[0]),
+            exported_reset_timestamp: item.get_int(&[1]),
+            imported_reset_systime: item.get_int(&[2]).map(|v| v as u8),
+            exported_reset_systime: item.get_int(&[3]).map(|v| v as u8),
         }))
     //} else if let tlv::TlvItemValue::Null = inp {
     //    // Null value for nullable struct
     //    Ok(None)
     } else {
-    Ok(None)
-    //    Err(anyhow::anyhow!("Expected struct fields or null"))
+        Ok(None)
+        //    Err(anyhow::anyhow!("Expected struct fields or null"))
     }
 }
-
 
 // JSON dispatcher function
 
@@ -291,49 +319,44 @@ pub fn decode_cumulative_energy_reset(inp: &tlv::TlvItemValue) -> anyhow::Result
 ///
 /// # Returns
 /// JSON string representation of the decoded value or error
-pub fn decode_attribute_json(cluster_id: u32, attribute_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_attribute_json(
+    cluster_id: u32,
+    attribute_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     // Verify this is the correct cluster
     if ![0x0091].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x0091], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x0091], got {}\"}}",
+            cluster_id
+        );
     }
 
     match attribute_id {
-        0x0000 => {
-            match decode_accuracy(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0001 => {
-            match decode_cumulative_energy_imported(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0002 => {
-            match decode_cumulative_energy_exported(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0003 => {
-            match decode_periodic_energy_imported(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0004 => {
-            match decode_periodic_energy_exported(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0005 => {
-            match decode_cumulative_energy_reset(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x0000 => match decode_accuracy(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0001 => match decode_cumulative_energy_imported(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0002 => match decode_cumulative_energy_exported(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0003 => match decode_periodic_energy_imported(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0004 => match decode_periodic_energy_exported(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0005 => match decode_cumulative_energy_reset(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown attribute ID: {}\"}}", attribute_id),
     }
 }
@@ -356,37 +379,61 @@ pub fn get_attribute_list() -> Vec<(u32, &'static str)> {
 // Typed facade (invokes + reads)
 
 /// Read `Accuracy` attribute from cluster `Electrical Energy Measurement`.
-pub async fn read_accuracy(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<MeasurementAccuracy> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ELECTRICAL_ENERGY_MEASUREMENT, crate::clusters::defs::CLUSTER_ELECTRICAL_ENERGY_MEASUREMENT_ATTR_ID_ACCURACY).await?;
+pub async fn read_accuracy(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<MeasurementAccuracy> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_ELECTRICAL_ENERGY_MEASUREMENT,
+            crate::clusters::defs::CLUSTER_ELECTRICAL_ENERGY_MEASUREMENT_ATTR_ID_ACCURACY,
+        )
+        .await?;
     decode_accuracy(&tlv)
 }
 
 /// Read `CumulativeEnergyImported` attribute from cluster `Electrical Energy Measurement`.
-pub async fn read_cumulative_energy_imported(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<EnergyMeasurement>> {
+pub async fn read_cumulative_energy_imported(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<EnergyMeasurement>> {
     let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ELECTRICAL_ENERGY_MEASUREMENT, crate::clusters::defs::CLUSTER_ELECTRICAL_ENERGY_MEASUREMENT_ATTR_ID_CUMULATIVEENERGYIMPORTED).await?;
     decode_cumulative_energy_imported(&tlv)
 }
 
 /// Read `CumulativeEnergyExported` attribute from cluster `Electrical Energy Measurement`.
-pub async fn read_cumulative_energy_exported(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<EnergyMeasurement>> {
+pub async fn read_cumulative_energy_exported(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<EnergyMeasurement>> {
     let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ELECTRICAL_ENERGY_MEASUREMENT, crate::clusters::defs::CLUSTER_ELECTRICAL_ENERGY_MEASUREMENT_ATTR_ID_CUMULATIVEENERGYEXPORTED).await?;
     decode_cumulative_energy_exported(&tlv)
 }
 
 /// Read `PeriodicEnergyImported` attribute from cluster `Electrical Energy Measurement`.
-pub async fn read_periodic_energy_imported(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<EnergyMeasurement>> {
+pub async fn read_periodic_energy_imported(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<EnergyMeasurement>> {
     let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ELECTRICAL_ENERGY_MEASUREMENT, crate::clusters::defs::CLUSTER_ELECTRICAL_ENERGY_MEASUREMENT_ATTR_ID_PERIODICENERGYIMPORTED).await?;
     decode_periodic_energy_imported(&tlv)
 }
 
 /// Read `PeriodicEnergyExported` attribute from cluster `Electrical Energy Measurement`.
-pub async fn read_periodic_energy_exported(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<EnergyMeasurement>> {
+pub async fn read_periodic_energy_exported(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<EnergyMeasurement>> {
     let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ELECTRICAL_ENERGY_MEASUREMENT, crate::clusters::defs::CLUSTER_ELECTRICAL_ENERGY_MEASUREMENT_ATTR_ID_PERIODICENERGYEXPORTED).await?;
     decode_periodic_energy_exported(&tlv)
 }
 
 /// Read `CumulativeEnergyReset` attribute from cluster `Electrical Energy Measurement`.
-pub async fn read_cumulative_energy_reset(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<CumulativeEnergyReset>> {
+pub async fn read_cumulative_energy_reset(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<CumulativeEnergyReset>> {
     let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ELECTRICAL_ENERGY_MEASUREMENT, crate::clusters::defs::CLUSTER_ELECTRICAL_ENERGY_MEASUREMENT_ATTR_ID_CUMULATIVEENERGYRESET).await?;
     decode_cumulative_energy_reset(&tlv)
 }
@@ -406,50 +453,61 @@ pub struct PeriodicEnergyMeasuredEvent {
 // Event decoders
 
 /// Decode CumulativeEnergyMeasured event (0x00, priority: info)
-pub fn decode_cumulative_energy_measured_event(inp: &tlv::TlvItemValue) -> anyhow::Result<CumulativeEnergyMeasuredEvent> {
+pub fn decode_cumulative_energy_measured_event(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<CumulativeEnergyMeasuredEvent> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(CumulativeEnergyMeasuredEvent {
-                                energy_imported: {
-                    if let Some(nested_tlv) = item.get(&[0]) {
-                        if let tlv::TlvItemValue::List(_) = nested_tlv {
-                            let nested_item = tlv::TlvItem { tag: 0, value: nested_tlv.clone() };
-                            Some(EnergyMeasurement {
-                energy: nested_item.get_int(&[0]),
-                start_timestamp: nested_item.get_int(&[1]),
-                end_timestamp: nested_item.get_int(&[2]),
-                start_systime: nested_item.get_int(&[3]).map(|v| v as u8),
-                end_systime: nested_item.get_int(&[4]).map(|v| v as u8),
-                apparent_energy: nested_item.get_int(&[5]).map(|v| v as u8),
-                reactive_energy: nested_item.get_int(&[6]).map(|v| v as u8),
-                            })
-                        } else {
-                            None
-                        }
+            energy_imported: {
+                if let Some(nested_tlv) = item.get(&[0]) {
+                    if let tlv::TlvItemValue::List(_) = nested_tlv {
+                        let nested_item = tlv::TlvItem {
+                            tag: 0,
+                            value: nested_tlv.clone(),
+                        };
+                        Some(EnergyMeasurement {
+                            energy: nested_item.get_int(&[0]),
+                            start_timestamp: nested_item.get_int(&[1]),
+                            end_timestamp: nested_item.get_int(&[2]),
+                            start_systime: nested_item.get_int(&[3]).map(|v| v as u8),
+                            end_systime: nested_item.get_int(&[4]).map(|v| v as u8),
+                            apparent_energy: nested_item.get_int(&[5]).map(|v| v as u8),
+                            reactive_energy: nested_item.get_int(&[6]).map(|v| v as u8),
+                        })
                     } else {
                         None
                     }
-                },
-                                energy_exported: {
-                    if let Some(nested_tlv) = item.get(&[1]) {
-                        if let tlv::TlvItemValue::List(_) = nested_tlv {
-                            let nested_item = tlv::TlvItem { tag: 1, value: nested_tlv.clone() };
-                            Some(EnergyMeasurement {
-                energy: nested_item.get_int(&[0]),
-                start_timestamp: nested_item.get_int(&[1]),
-                end_timestamp: nested_item.get_int(&[2]),
-                start_systime: nested_item.get_int(&[3]).map(|v| v as u8),
-                end_systime: nested_item.get_int(&[4]).map(|v| v as u8),
-                apparent_energy: nested_item.get_int(&[5]).map(|v| v as u8),
-                reactive_energy: nested_item.get_int(&[6]).map(|v| v as u8),
-                            })
-                        } else {
-                            None
-                        }
+                } else {
+                    None
+                }
+            },
+            energy_exported: {
+                if let Some(nested_tlv) = item.get(&[1]) {
+                    if let tlv::TlvItemValue::List(_) = nested_tlv {
+                        let nested_item = tlv::TlvItem {
+                            tag: 1,
+                            value: nested_tlv.clone(),
+                        };
+                        Some(EnergyMeasurement {
+                            energy: nested_item.get_int(&[0]),
+                            start_timestamp: nested_item.get_int(&[1]),
+                            end_timestamp: nested_item.get_int(&[2]),
+                            start_systime: nested_item.get_int(&[3]).map(|v| v as u8),
+                            end_systime: nested_item.get_int(&[4]).map(|v| v as u8),
+                            apparent_energy: nested_item.get_int(&[5]).map(|v| v as u8),
+                            reactive_energy: nested_item.get_int(&[6]).map(|v| v as u8),
+                        })
                     } else {
                         None
                     }
-                },
+                } else {
+                    None
+                }
+            },
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -457,78 +515,91 @@ pub fn decode_cumulative_energy_measured_event(inp: &tlv::TlvItemValue) -> anyho
 }
 
 /// Decode PeriodicEnergyMeasured event (0x01, priority: info)
-pub fn decode_periodic_energy_measured_event(inp: &tlv::TlvItemValue) -> anyhow::Result<PeriodicEnergyMeasuredEvent> {
+pub fn decode_periodic_energy_measured_event(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<PeriodicEnergyMeasuredEvent> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(PeriodicEnergyMeasuredEvent {
-                                energy_imported: {
-                    if let Some(nested_tlv) = item.get(&[0]) {
-                        if let tlv::TlvItemValue::List(_) = nested_tlv {
-                            let nested_item = tlv::TlvItem { tag: 0, value: nested_tlv.clone() };
-                            Some(EnergyMeasurement {
-                energy: nested_item.get_int(&[0]),
-                start_timestamp: nested_item.get_int(&[1]),
-                end_timestamp: nested_item.get_int(&[2]),
-                start_systime: nested_item.get_int(&[3]).map(|v| v as u8),
-                end_systime: nested_item.get_int(&[4]).map(|v| v as u8),
-                apparent_energy: nested_item.get_int(&[5]).map(|v| v as u8),
-                reactive_energy: nested_item.get_int(&[6]).map(|v| v as u8),
-                            })
-                        } else {
-                            None
-                        }
+            energy_imported: {
+                if let Some(nested_tlv) = item.get(&[0]) {
+                    if let tlv::TlvItemValue::List(_) = nested_tlv {
+                        let nested_item = tlv::TlvItem {
+                            tag: 0,
+                            value: nested_tlv.clone(),
+                        };
+                        Some(EnergyMeasurement {
+                            energy: nested_item.get_int(&[0]),
+                            start_timestamp: nested_item.get_int(&[1]),
+                            end_timestamp: nested_item.get_int(&[2]),
+                            start_systime: nested_item.get_int(&[3]).map(|v| v as u8),
+                            end_systime: nested_item.get_int(&[4]).map(|v| v as u8),
+                            apparent_energy: nested_item.get_int(&[5]).map(|v| v as u8),
+                            reactive_energy: nested_item.get_int(&[6]).map(|v| v as u8),
+                        })
                     } else {
                         None
                     }
-                },
-                                energy_exported: {
-                    if let Some(nested_tlv) = item.get(&[1]) {
-                        if let tlv::TlvItemValue::List(_) = nested_tlv {
-                            let nested_item = tlv::TlvItem { tag: 1, value: nested_tlv.clone() };
-                            Some(EnergyMeasurement {
-                energy: nested_item.get_int(&[0]),
-                start_timestamp: nested_item.get_int(&[1]),
-                end_timestamp: nested_item.get_int(&[2]),
-                start_systime: nested_item.get_int(&[3]).map(|v| v as u8),
-                end_systime: nested_item.get_int(&[4]).map(|v| v as u8),
-                apparent_energy: nested_item.get_int(&[5]).map(|v| v as u8),
-                reactive_energy: nested_item.get_int(&[6]).map(|v| v as u8),
-                            })
-                        } else {
-                            None
-                        }
+                } else {
+                    None
+                }
+            },
+            energy_exported: {
+                if let Some(nested_tlv) = item.get(&[1]) {
+                    if let tlv::TlvItemValue::List(_) = nested_tlv {
+                        let nested_item = tlv::TlvItem {
+                            tag: 1,
+                            value: nested_tlv.clone(),
+                        };
+                        Some(EnergyMeasurement {
+                            energy: nested_item.get_int(&[0]),
+                            start_timestamp: nested_item.get_int(&[1]),
+                            end_timestamp: nested_item.get_int(&[2]),
+                            start_systime: nested_item.get_int(&[3]).map(|v| v as u8),
+                            end_systime: nested_item.get_int(&[4]).map(|v| v as u8),
+                            apparent_energy: nested_item.get_int(&[5]).map(|v| v as u8),
+                            reactive_energy: nested_item.get_int(&[6]).map(|v| v as u8),
+                        })
                     } else {
                         None
                     }
-                },
+                } else {
+                    None
+                }
+            },
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
     }
 }
 
-
 // Event JSON dispatcher
 
 /// Decode event value and return as JSON string
-pub fn decode_event_json(cluster_id: u32, event_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_event_json(
+    cluster_id: u32,
+    event_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     if ![0x0091].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x0091], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x0091], got {}\"}}",
+            cluster_id
+        );
     }
 
     match event_id {
-        0x00 => {
-            match decode_cumulative_energy_measured_event(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x01 => {
-            match decode_periodic_energy_measured_event(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x00 => match decode_cumulative_energy_measured_event(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x01 => match decode_periodic_energy_measured_event(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown event ID: {}\"}}", event_id),
     }
 }
@@ -543,4 +614,3 @@ pub fn get_event_list() -> Vec<(u32, &'static str)> {
         (0x01, "PeriodicEnergyMeasured"),
     ]
 }
-

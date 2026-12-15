@@ -9,9 +9,8 @@ use crate::tlv;
 use anyhow;
 use serde_json;
 
-
 // Import serialization helpers for octet strings
-use crate::clusters::helpers::{serialize_opt_bytes_as_hex};
+use crate::clusters::helpers::serialize_opt_bytes_as_hex;
 
 // Enum definitions
 
@@ -268,25 +267,32 @@ pub struct NetworkInterface {
 // Command encoders
 
 /// Encode TestEventTrigger command (0x00)
-pub fn encode_test_event_trigger(enable_key: Vec<u8>, event_trigger: u64) -> anyhow::Result<Vec<u8>> {
+pub fn encode_test_event_trigger(
+    enable_key: Vec<u8>,
+    event_trigger: u64,
+) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::OctetString(enable_key)).into(),
-        (1, tlv::TlvItemValueEnc::UInt64(event_trigger)).into(),
+            (0, tlv::TlvItemValueEnc::OctetString(enable_key)).into(),
+            (1, tlv::TlvItemValueEnc::UInt64(event_trigger)).into(),
         ]),
     };
     Ok(tlv.encode()?)
 }
 
 /// Encode PayloadTestRequest command (0x03)
-pub fn encode_payload_test_request(enable_key: Vec<u8>, value: u8, count: u16) -> anyhow::Result<Vec<u8>> {
+pub fn encode_payload_test_request(
+    enable_key: Vec<u8>,
+    value: u8,
+    count: u16,
+) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::OctetString(enable_key)).into(),
-        (1, tlv::TlvItemValueEnc::UInt8(value)).into(),
-        (2, tlv::TlvItemValueEnc::UInt16(count)).into(),
+            (0, tlv::TlvItemValueEnc::OctetString(enable_key)).into(),
+            (1, tlv::TlvItemValueEnc::UInt8(value)).into(),
+            (2, tlv::TlvItemValueEnc::UInt16(count)).into(),
         ]),
     };
     Ok(tlv.encode()?)
@@ -307,7 +313,16 @@ pub fn decode_network_interfaces(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<
                 hardware_address: item.get_int(&[4]).map(|v| v as u8),
                 i_pv4_addresses: {
                     if let Some(tlv::TlvItemValue::List(l)) = item.get(&[5]) {
-                        let items: Vec<u8> = l.iter().filter_map(|e| { if let tlv::TlvItemValue::Int(v) = &e.value { Some(*v as u8) } else { None } }).collect();
+                        let items: Vec<u8> = l
+                            .iter()
+                            .filter_map(|e| {
+                                if let tlv::TlvItemValue::Int(v) = &e.value {
+                                    Some(*v as u8)
+                                } else {
+                                    None
+                                }
+                            })
+                            .collect();
                         Some(items)
                     } else {
                         None
@@ -315,13 +330,24 @@ pub fn decode_network_interfaces(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<
                 },
                 i_pv6_addresses: {
                     if let Some(tlv::TlvItemValue::List(l)) = item.get(&[6]) {
-                        let items: Vec<u8> = l.iter().filter_map(|e| { if let tlv::TlvItemValue::Int(v) = &e.value { Some(*v as u8) } else { None } }).collect();
+                        let items: Vec<u8> = l
+                            .iter()
+                            .filter_map(|e| {
+                                if let tlv::TlvItemValue::Int(v) = &e.value {
+                                    Some(*v as u8)
+                                } else {
+                                    None
+                                }
+                            })
+                            .collect();
                         Some(items)
                     } else {
                         None
                     }
                 },
-                type_: item.get_int(&[7]).and_then(|v| InterfaceType::from_u8(v as u8)),
+                type_: item
+                    .get_int(&[7])
+                    .and_then(|v| InterfaceType::from_u8(v as u8)),
             });
         }
     }
@@ -365,7 +391,9 @@ pub fn decode_boot_reason(inp: &tlv::TlvItemValue) -> anyhow::Result<BootReason>
 }
 
 /// Decode ActiveHardwareFaults attribute (0x0005)
-pub fn decode_active_hardware_faults(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<HardwareFault>> {
+pub fn decode_active_hardware_faults(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<Vec<HardwareFault>> {
     let mut res = Vec::new();
     if let tlv::TlvItemValue::List(v) = inp {
         for item in v {
@@ -431,19 +459,21 @@ pub fn decode_do_not_use(inp: &tlv::TlvItemValue) -> anyhow::Result<u8> {
 pub fn decode_device_load_status(inp: &tlv::TlvItemValue) -> anyhow::Result<DeviceLoad> {
     if let tlv::TlvItemValue::List(_fields) = inp {
         // Struct with fields
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(DeviceLoad {
-                current_subscriptions: item.get_int(&[0]).map(|v| v as u16),
-                current_subscriptions_for_fabric: item.get_int(&[1]).map(|v| v as u16),
-                total_subscriptions_established: item.get_int(&[2]).map(|v| v as u32),
-                total_interaction_model_messages_sent: item.get_int(&[3]).map(|v| v as u32),
-                total_interaction_model_messages_received: item.get_int(&[4]).map(|v| v as u32),
+            current_subscriptions: item.get_int(&[0]).map(|v| v as u16),
+            current_subscriptions_for_fabric: item.get_int(&[1]).map(|v| v as u16),
+            total_subscriptions_established: item.get_int(&[2]).map(|v| v as u32),
+            total_interaction_model_messages_sent: item.get_int(&[3]).map(|v| v as u32),
+            total_interaction_model_messages_received: item.get_int(&[4]).map(|v| v as u32),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
     }
 }
-
 
 // JSON dispatcher function
 
@@ -456,79 +486,64 @@ pub fn decode_device_load_status(inp: &tlv::TlvItemValue) -> anyhow::Result<Devi
 ///
 /// # Returns
 /// JSON string representation of the decoded value or error
-pub fn decode_attribute_json(cluster_id: u32, attribute_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_attribute_json(
+    cluster_id: u32,
+    attribute_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     // Verify this is the correct cluster
     if ![0x0033].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x0033], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x0033], got {}\"}}",
+            cluster_id
+        );
     }
 
     match attribute_id {
-        0x0000 => {
-            match decode_network_interfaces(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0001 => {
-            match decode_reboot_count(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0002 => {
-            match decode_up_time(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0003 => {
-            match decode_total_operational_hours(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0004 => {
-            match decode_boot_reason(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0005 => {
-            match decode_active_hardware_faults(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0006 => {
-            match decode_active_radio_faults(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0007 => {
-            match decode_active_network_faults(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0008 => {
-            match decode_test_event_triggers_enabled(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0009 => {
-            match decode_do_not_use(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x000A => {
-            match decode_device_load_status(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x0000 => match decode_network_interfaces(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0001 => match decode_reboot_count(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0002 => match decode_up_time(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0003 => match decode_total_operational_hours(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0004 => match decode_boot_reason(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0005 => match decode_active_hardware_faults(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0006 => match decode_active_radio_faults(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0007 => match decode_active_network_faults(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0008 => match decode_test_event_triggers_enabled(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0009 => match decode_do_not_use(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x000A => match decode_device_load_status(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown attribute ID: {}\"}}", attribute_id),
     }
 }
@@ -575,14 +590,44 @@ pub fn get_command_name(cmd_id: u32) -> Option<&'static str> {
 pub fn get_command_schema(cmd_id: u32) -> Option<Vec<crate::clusters::codec::CommandField>> {
     match cmd_id {
         0x00 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "enable_key", kind: crate::clusters::codec::FieldKind::OctetString, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "event_trigger", kind: crate::clusters::codec::FieldKind::U64, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "enable_key",
+                kind: crate::clusters::codec::FieldKind::OctetString,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "event_trigger",
+                kind: crate::clusters::codec::FieldKind::U64,
+                optional: false,
+                nullable: false,
+            },
         ]),
         0x01 => Some(vec![]),
         0x03 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "enable_key", kind: crate::clusters::codec::FieldKind::OctetString, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "value", kind: crate::clusters::codec::FieldKind::U8, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 2, name: "count", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "enable_key",
+                kind: crate::clusters::codec::FieldKind::OctetString,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "value",
+                kind: crate::clusters::codec::FieldKind::U8,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 2,
+                name: "count",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
         ]),
         _ => None,
     }
@@ -591,16 +636,16 @@ pub fn get_command_schema(cmd_id: u32) -> Option<Vec<crate::clusters::codec::Com
 pub fn encode_command_json(cmd_id: u32, args: &serde_json::Value) -> anyhow::Result<Vec<u8>> {
     match cmd_id {
         0x00 => {
-        let enable_key = crate::clusters::codec::json_util::get_octstr(args, "enable_key")?;
-        let event_trigger = crate::clusters::codec::json_util::get_u64(args, "event_trigger")?;
-        encode_test_event_trigger(enable_key, event_trigger)
+            let enable_key = crate::clusters::codec::json_util::get_octstr(args, "enable_key")?;
+            let event_trigger = crate::clusters::codec::json_util::get_u64(args, "event_trigger")?;
+            encode_test_event_trigger(enable_key, event_trigger)
         }
         0x01 => Ok(vec![]),
         0x03 => {
-        let enable_key = crate::clusters::codec::json_util::get_octstr(args, "enable_key")?;
-        let value = crate::clusters::codec::json_util::get_u8(args, "value")?;
-        let count = crate::clusters::codec::json_util::get_u16(args, "count")?;
-        encode_payload_test_request(enable_key, value, count)
+            let enable_key = crate::clusters::codec::json_util::get_octstr(args, "enable_key")?;
+            let value = crate::clusters::codec::json_util::get_u8(args, "value")?;
+            let count = crate::clusters::codec::json_util::get_u16(args, "count")?;
+            encode_payload_test_request(enable_key, value, count)
         }
         _ => Err(anyhow::anyhow!("unknown command ID: 0x{:02X}", cmd_id)),
     }
@@ -621,12 +666,17 @@ pub struct PayloadTestResponse {
 // Command response decoders
 
 /// Decode TimeSnapshotResponse command response (02)
-pub fn decode_time_snapshot_response(inp: &tlv::TlvItemValue) -> anyhow::Result<TimeSnapshotResponse> {
+pub fn decode_time_snapshot_response(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<TimeSnapshotResponse> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(TimeSnapshotResponse {
-                system_time_ms: item.get_int(&[0]).map(|v| v as u8),
-                posix_time_ms: item.get_int(&[1]).map(|v| v as u8),
+            system_time_ms: item.get_int(&[0]).map(|v| v as u8),
+            posix_time_ms: item.get_int(&[1]).map(|v| v as u8),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -634,11 +684,16 @@ pub fn decode_time_snapshot_response(inp: &tlv::TlvItemValue) -> anyhow::Result<
 }
 
 /// Decode PayloadTestResponse command response (04)
-pub fn decode_payload_test_response(inp: &tlv::TlvItemValue) -> anyhow::Result<PayloadTestResponse> {
+pub fn decode_payload_test_response(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<PayloadTestResponse> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(PayloadTestResponse {
-                payload: item.get_octet_string_owned(&[0]),
+            payload: item.get_octet_string_owned(&[0]),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -648,86 +703,219 @@ pub fn decode_payload_test_response(inp: &tlv::TlvItemValue) -> anyhow::Result<P
 // Typed facade (invokes + reads)
 
 /// Invoke `TestEventTrigger` command on cluster `General Diagnostics`.
-pub async fn test_event_trigger(conn: &crate::controller::Connection, endpoint: u16, enable_key: Vec<u8>, event_trigger: u64) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_GENERAL_DIAGNOSTICS, crate::clusters::defs::CLUSTER_GENERAL_DIAGNOSTICS_CMD_ID_TESTEVENTTRIGGER, &encode_test_event_trigger(enable_key, event_trigger)?).await?;
+pub async fn test_event_trigger(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    enable_key: Vec<u8>,
+    event_trigger: u64,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_GENERAL_DIAGNOSTICS,
+        crate::clusters::defs::CLUSTER_GENERAL_DIAGNOSTICS_CMD_ID_TESTEVENTTRIGGER,
+        &encode_test_event_trigger(enable_key, event_trigger)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `TimeSnapshot` command on cluster `General Diagnostics`.
-pub async fn time_snapshot(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<TimeSnapshotResponse> {
-    let tlv = conn.invoke_request2(endpoint, crate::clusters::defs::CLUSTER_ID_GENERAL_DIAGNOSTICS, crate::clusters::defs::CLUSTER_GENERAL_DIAGNOSTICS_CMD_ID_TIMESNAPSHOT, &[]).await?;
+pub async fn time_snapshot(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<TimeSnapshotResponse> {
+    let tlv = conn
+        .invoke_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_GENERAL_DIAGNOSTICS,
+            crate::clusters::defs::CLUSTER_GENERAL_DIAGNOSTICS_CMD_ID_TIMESNAPSHOT,
+            &[],
+        )
+        .await?;
     decode_time_snapshot_response(&tlv)
 }
 
 /// Invoke `PayloadTestRequest` command on cluster `General Diagnostics`.
-pub async fn payload_test_request(conn: &crate::controller::Connection, endpoint: u16, enable_key: Vec<u8>, value: u8, count: u16) -> anyhow::Result<PayloadTestResponse> {
-    let tlv = conn.invoke_request2(endpoint, crate::clusters::defs::CLUSTER_ID_GENERAL_DIAGNOSTICS, crate::clusters::defs::CLUSTER_GENERAL_DIAGNOSTICS_CMD_ID_PAYLOADTESTREQUEST, &encode_payload_test_request(enable_key, value, count)?).await?;
+pub async fn payload_test_request(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    enable_key: Vec<u8>,
+    value: u8,
+    count: u16,
+) -> anyhow::Result<PayloadTestResponse> {
+    let tlv = conn
+        .invoke_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_GENERAL_DIAGNOSTICS,
+            crate::clusters::defs::CLUSTER_GENERAL_DIAGNOSTICS_CMD_ID_PAYLOADTESTREQUEST,
+            &encode_payload_test_request(enable_key, value, count)?,
+        )
+        .await?;
     decode_payload_test_response(&tlv)
 }
 
 /// Read `NetworkInterfaces` attribute from cluster `General Diagnostics`.
-pub async fn read_network_interfaces(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<NetworkInterface>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_GENERAL_DIAGNOSTICS, crate::clusters::defs::CLUSTER_GENERAL_DIAGNOSTICS_ATTR_ID_NETWORKINTERFACES).await?;
+pub async fn read_network_interfaces(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<NetworkInterface>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_GENERAL_DIAGNOSTICS,
+            crate::clusters::defs::CLUSTER_GENERAL_DIAGNOSTICS_ATTR_ID_NETWORKINTERFACES,
+        )
+        .await?;
     decode_network_interfaces(&tlv)
 }
 
 /// Read `RebootCount` attribute from cluster `General Diagnostics`.
-pub async fn read_reboot_count(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_GENERAL_DIAGNOSTICS, crate::clusters::defs::CLUSTER_GENERAL_DIAGNOSTICS_ATTR_ID_REBOOTCOUNT).await?;
+pub async fn read_reboot_count(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_GENERAL_DIAGNOSTICS,
+            crate::clusters::defs::CLUSTER_GENERAL_DIAGNOSTICS_ATTR_ID_REBOOTCOUNT,
+        )
+        .await?;
     decode_reboot_count(&tlv)
 }
 
 /// Read `UpTime` attribute from cluster `General Diagnostics`.
-pub async fn read_up_time(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u64> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_GENERAL_DIAGNOSTICS, crate::clusters::defs::CLUSTER_GENERAL_DIAGNOSTICS_ATTR_ID_UPTIME).await?;
+pub async fn read_up_time(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u64> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_GENERAL_DIAGNOSTICS,
+            crate::clusters::defs::CLUSTER_GENERAL_DIAGNOSTICS_ATTR_ID_UPTIME,
+        )
+        .await?;
     decode_up_time(&tlv)
 }
 
 /// Read `TotalOperationalHours` attribute from cluster `General Diagnostics`.
-pub async fn read_total_operational_hours(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u32> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_GENERAL_DIAGNOSTICS, crate::clusters::defs::CLUSTER_GENERAL_DIAGNOSTICS_ATTR_ID_TOTALOPERATIONALHOURS).await?;
+pub async fn read_total_operational_hours(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u32> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_GENERAL_DIAGNOSTICS,
+            crate::clusters::defs::CLUSTER_GENERAL_DIAGNOSTICS_ATTR_ID_TOTALOPERATIONALHOURS,
+        )
+        .await?;
     decode_total_operational_hours(&tlv)
 }
 
 /// Read `BootReason` attribute from cluster `General Diagnostics`.
-pub async fn read_boot_reason(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<BootReason> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_GENERAL_DIAGNOSTICS, crate::clusters::defs::CLUSTER_GENERAL_DIAGNOSTICS_ATTR_ID_BOOTREASON).await?;
+pub async fn read_boot_reason(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<BootReason> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_GENERAL_DIAGNOSTICS,
+            crate::clusters::defs::CLUSTER_GENERAL_DIAGNOSTICS_ATTR_ID_BOOTREASON,
+        )
+        .await?;
     decode_boot_reason(&tlv)
 }
 
 /// Read `ActiveHardwareFaults` attribute from cluster `General Diagnostics`.
-pub async fn read_active_hardware_faults(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<HardwareFault>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_GENERAL_DIAGNOSTICS, crate::clusters::defs::CLUSTER_GENERAL_DIAGNOSTICS_ATTR_ID_ACTIVEHARDWAREFAULTS).await?;
+pub async fn read_active_hardware_faults(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<HardwareFault>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_GENERAL_DIAGNOSTICS,
+            crate::clusters::defs::CLUSTER_GENERAL_DIAGNOSTICS_ATTR_ID_ACTIVEHARDWAREFAULTS,
+        )
+        .await?;
     decode_active_hardware_faults(&tlv)
 }
 
 /// Read `ActiveRadioFaults` attribute from cluster `General Diagnostics`.
-pub async fn read_active_radio_faults(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<RadioFault>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_GENERAL_DIAGNOSTICS, crate::clusters::defs::CLUSTER_GENERAL_DIAGNOSTICS_ATTR_ID_ACTIVERADIOFAULTS).await?;
+pub async fn read_active_radio_faults(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<RadioFault>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_GENERAL_DIAGNOSTICS,
+            crate::clusters::defs::CLUSTER_GENERAL_DIAGNOSTICS_ATTR_ID_ACTIVERADIOFAULTS,
+        )
+        .await?;
     decode_active_radio_faults(&tlv)
 }
 
 /// Read `ActiveNetworkFaults` attribute from cluster `General Diagnostics`.
-pub async fn read_active_network_faults(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<NetworkFault>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_GENERAL_DIAGNOSTICS, crate::clusters::defs::CLUSTER_GENERAL_DIAGNOSTICS_ATTR_ID_ACTIVENETWORKFAULTS).await?;
+pub async fn read_active_network_faults(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<NetworkFault>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_GENERAL_DIAGNOSTICS,
+            crate::clusters::defs::CLUSTER_GENERAL_DIAGNOSTICS_ATTR_ID_ACTIVENETWORKFAULTS,
+        )
+        .await?;
     decode_active_network_faults(&tlv)
 }
 
 /// Read `TestEventTriggersEnabled` attribute from cluster `General Diagnostics`.
-pub async fn read_test_event_triggers_enabled(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<bool> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_GENERAL_DIAGNOSTICS, crate::clusters::defs::CLUSTER_GENERAL_DIAGNOSTICS_ATTR_ID_TESTEVENTTRIGGERSENABLED).await?;
+pub async fn read_test_event_triggers_enabled(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<bool> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_GENERAL_DIAGNOSTICS,
+            crate::clusters::defs::CLUSTER_GENERAL_DIAGNOSTICS_ATTR_ID_TESTEVENTTRIGGERSENABLED,
+        )
+        .await?;
     decode_test_event_triggers_enabled(&tlv)
 }
 
 /// Read `DoNotUse` attribute from cluster `General Diagnostics`.
-pub async fn read_do_not_use(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u8> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_GENERAL_DIAGNOSTICS, crate::clusters::defs::CLUSTER_GENERAL_DIAGNOSTICS_ATTR_ID_DONOTUSE).await?;
+pub async fn read_do_not_use(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u8> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_GENERAL_DIAGNOSTICS,
+            crate::clusters::defs::CLUSTER_GENERAL_DIAGNOSTICS_ATTR_ID_DONOTUSE,
+        )
+        .await?;
     decode_do_not_use(&tlv)
 }
 
 /// Read `DeviceLoadStatus` attribute from cluster `General Diagnostics`.
-pub async fn read_device_load_status(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<DeviceLoad> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_GENERAL_DIAGNOSTICS, crate::clusters::defs::CLUSTER_GENERAL_DIAGNOSTICS_ATTR_ID_DEVICELOADSTATUS).await?;
+pub async fn read_device_load_status(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<DeviceLoad> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_GENERAL_DIAGNOSTICS,
+            crate::clusters::defs::CLUSTER_GENERAL_DIAGNOSTICS_ATTR_ID_DEVICELOADSTATUS,
+        )
+        .await?;
     decode_device_load_status(&tlv)
 }
 
@@ -757,26 +945,49 @@ pub struct BootReasonEvent {
 // Event decoders
 
 /// Decode HardwareFaultChange event (0x00, priority: critical)
-pub fn decode_hardware_fault_change_event(inp: &tlv::TlvItemValue) -> anyhow::Result<HardwareFaultChangeEvent> {
+pub fn decode_hardware_fault_change_event(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<HardwareFaultChangeEvent> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(HardwareFaultChangeEvent {
-                                current: {
-                    if let Some(tlv::TlvItemValue::List(l)) = item.get(&[0]) {
-                        let items: Vec<HardwareFault> = l.iter().filter_map(|e| { if let tlv::TlvItemValue::Int(v) = &e.value { HardwareFault::from_u8(*v as u8) } else { None } }).collect();
-                        Some(items)
-                    } else {
-                        None
-                    }
-                },
-                                previous: {
-                    if let Some(tlv::TlvItemValue::List(l)) = item.get(&[1]) {
-                        let items: Vec<HardwareFault> = l.iter().filter_map(|e| { if let tlv::TlvItemValue::Int(v) = &e.value { HardwareFault::from_u8(*v as u8) } else { None } }).collect();
-                        Some(items)
-                    } else {
-                        None
-                    }
-                },
+            current: {
+                if let Some(tlv::TlvItemValue::List(l)) = item.get(&[0]) {
+                    let items: Vec<HardwareFault> = l
+                        .iter()
+                        .filter_map(|e| {
+                            if let tlv::TlvItemValue::Int(v) = &e.value {
+                                HardwareFault::from_u8(*v as u8)
+                            } else {
+                                None
+                            }
+                        })
+                        .collect();
+                    Some(items)
+                } else {
+                    None
+                }
+            },
+            previous: {
+                if let Some(tlv::TlvItemValue::List(l)) = item.get(&[1]) {
+                    let items: Vec<HardwareFault> = l
+                        .iter()
+                        .filter_map(|e| {
+                            if let tlv::TlvItemValue::Int(v) = &e.value {
+                                HardwareFault::from_u8(*v as u8)
+                            } else {
+                                None
+                            }
+                        })
+                        .collect();
+                    Some(items)
+                } else {
+                    None
+                }
+            },
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -784,26 +995,49 @@ pub fn decode_hardware_fault_change_event(inp: &tlv::TlvItemValue) -> anyhow::Re
 }
 
 /// Decode RadioFaultChange event (0x01, priority: critical)
-pub fn decode_radio_fault_change_event(inp: &tlv::TlvItemValue) -> anyhow::Result<RadioFaultChangeEvent> {
+pub fn decode_radio_fault_change_event(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<RadioFaultChangeEvent> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(RadioFaultChangeEvent {
-                                current: {
-                    if let Some(tlv::TlvItemValue::List(l)) = item.get(&[0]) {
-                        let items: Vec<RadioFault> = l.iter().filter_map(|e| { if let tlv::TlvItemValue::Int(v) = &e.value { RadioFault::from_u8(*v as u8) } else { None } }).collect();
-                        Some(items)
-                    } else {
-                        None
-                    }
-                },
-                                previous: {
-                    if let Some(tlv::TlvItemValue::List(l)) = item.get(&[1]) {
-                        let items: Vec<RadioFault> = l.iter().filter_map(|e| { if let tlv::TlvItemValue::Int(v) = &e.value { RadioFault::from_u8(*v as u8) } else { None } }).collect();
-                        Some(items)
-                    } else {
-                        None
-                    }
-                },
+            current: {
+                if let Some(tlv::TlvItemValue::List(l)) = item.get(&[0]) {
+                    let items: Vec<RadioFault> = l
+                        .iter()
+                        .filter_map(|e| {
+                            if let tlv::TlvItemValue::Int(v) = &e.value {
+                                RadioFault::from_u8(*v as u8)
+                            } else {
+                                None
+                            }
+                        })
+                        .collect();
+                    Some(items)
+                } else {
+                    None
+                }
+            },
+            previous: {
+                if let Some(tlv::TlvItemValue::List(l)) = item.get(&[1]) {
+                    let items: Vec<RadioFault> = l
+                        .iter()
+                        .filter_map(|e| {
+                            if let tlv::TlvItemValue::Int(v) = &e.value {
+                                RadioFault::from_u8(*v as u8)
+                            } else {
+                                None
+                            }
+                        })
+                        .collect();
+                    Some(items)
+                } else {
+                    None
+                }
+            },
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -811,26 +1045,49 @@ pub fn decode_radio_fault_change_event(inp: &tlv::TlvItemValue) -> anyhow::Resul
 }
 
 /// Decode NetworkFaultChange event (0x02, priority: critical)
-pub fn decode_network_fault_change_event(inp: &tlv::TlvItemValue) -> anyhow::Result<NetworkFaultChangeEvent> {
+pub fn decode_network_fault_change_event(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<NetworkFaultChangeEvent> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(NetworkFaultChangeEvent {
-                                current: {
-                    if let Some(tlv::TlvItemValue::List(l)) = item.get(&[0]) {
-                        let items: Vec<NetworkFault> = l.iter().filter_map(|e| { if let tlv::TlvItemValue::Int(v) = &e.value { NetworkFault::from_u8(*v as u8) } else { None } }).collect();
-                        Some(items)
-                    } else {
-                        None
-                    }
-                },
-                                previous: {
-                    if let Some(tlv::TlvItemValue::List(l)) = item.get(&[1]) {
-                        let items: Vec<NetworkFault> = l.iter().filter_map(|e| { if let tlv::TlvItemValue::Int(v) = &e.value { NetworkFault::from_u8(*v as u8) } else { None } }).collect();
-                        Some(items)
-                    } else {
-                        None
-                    }
-                },
+            current: {
+                if let Some(tlv::TlvItemValue::List(l)) = item.get(&[0]) {
+                    let items: Vec<NetworkFault> = l
+                        .iter()
+                        .filter_map(|e| {
+                            if let tlv::TlvItemValue::Int(v) = &e.value {
+                                NetworkFault::from_u8(*v as u8)
+                            } else {
+                                None
+                            }
+                        })
+                        .collect();
+                    Some(items)
+                } else {
+                    None
+                }
+            },
+            previous: {
+                if let Some(tlv::TlvItemValue::List(l)) = item.get(&[1]) {
+                    let items: Vec<NetworkFault> = l
+                        .iter()
+                        .filter_map(|e| {
+                            if let tlv::TlvItemValue::Int(v) = &e.value {
+                                NetworkFault::from_u8(*v as u8)
+                            } else {
+                                None
+                            }
+                        })
+                        .collect();
+                    Some(items)
+                } else {
+                    None
+                }
+            },
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -840,49 +1097,52 @@ pub fn decode_network_fault_change_event(inp: &tlv::TlvItemValue) -> anyhow::Res
 /// Decode BootReason event (0x03, priority: critical)
 pub fn decode_boot_reason_event(inp: &tlv::TlvItemValue) -> anyhow::Result<BootReasonEvent> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(BootReasonEvent {
-                                boot_reason: item.get_int(&[0]).and_then(|v| BootReason::from_u8(v as u8)),
+            boot_reason: item
+                .get_int(&[0])
+                .and_then(|v| BootReason::from_u8(v as u8)),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
     }
 }
 
-
 // Event JSON dispatcher
 
 /// Decode event value and return as JSON string
-pub fn decode_event_json(cluster_id: u32, event_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_event_json(
+    cluster_id: u32,
+    event_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     if ![0x0033].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x0033], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x0033], got {}\"}}",
+            cluster_id
+        );
     }
 
     match event_id {
-        0x00 => {
-            match decode_hardware_fault_change_event(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x01 => {
-            match decode_radio_fault_change_event(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x02 => {
-            match decode_network_fault_change_event(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x03 => {
-            match decode_boot_reason_event(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x00 => match decode_hardware_fault_change_event(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x01 => match decode_radio_fault_change_event(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x02 => match decode_network_fault_change_event(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x03 => match decode_boot_reason_event(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown event ID: {}\"}}", event_id),
     }
 }
@@ -899,4 +1159,3 @@ pub fn get_event_list() -> Vec<(u32, &'static str)> {
         (0x03, "BootReason"),
     ]
 }
-

@@ -9,9 +9,8 @@ use crate::tlv;
 use anyhow;
 use serde_json;
 
-
 // Import serialization helpers for octet strings
-use crate::clusters::helpers::{serialize_opt_bytes_as_hex};
+use crate::clusters::helpers::serialize_opt_bytes_as_hex;
 
 // Command encoders
 
@@ -35,7 +34,6 @@ pub fn decode_passphrase_surrogate(inp: &tlv::TlvItemValue) -> anyhow::Result<Op
     }
 }
 
-
 // JSON dispatcher function
 
 /// Decode attribute value and return as JSON string
@@ -47,25 +45,28 @@ pub fn decode_passphrase_surrogate(inp: &tlv::TlvItemValue) -> anyhow::Result<Op
 ///
 /// # Returns
 /// JSON string representation of the decoded value or error
-pub fn decode_attribute_json(cluster_id: u32, attribute_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_attribute_json(
+    cluster_id: u32,
+    attribute_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     // Verify this is the correct cluster
     if ![0x0451].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x0451], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x0451], got {}\"}}",
+            cluster_id
+        );
     }
 
     match attribute_id {
-        0x0000 => {
-            match decode_ssid(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0001 => {
-            match decode_passphrase_surrogate(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x0000 => match decode_ssid(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0001 => match decode_passphrase_surrogate(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown attribute ID: {}\"}}", attribute_id),
     }
 }
@@ -75,18 +76,13 @@ pub fn decode_attribute_json(cluster_id: u32, attribute_id: u32, tlv_value: &cra
 /// # Returns
 /// Vector of tuples containing (attribute_id, attribute_name)
 pub fn get_attribute_list() -> Vec<(u32, &'static str)> {
-    vec![
-        (0x0000, "SSID"),
-        (0x0001, "PassphraseSurrogate"),
-    ]
+    vec![(0x0000, "SSID"), (0x0001, "PassphraseSurrogate")]
 }
 
 // Command listing
 
 pub fn get_command_list() -> Vec<(u32, &'static str)> {
-    vec![
-        (0x00, "NetworkPassphraseRequest"),
-    ]
+    vec![(0x00, "NetworkPassphraseRequest")]
 }
 
 pub fn get_command_name(cmd_id: u32) -> Option<&'static str> {
@@ -119,11 +115,16 @@ pub struct NetworkPassphraseResponse {
 // Command response decoders
 
 /// Decode NetworkPassphraseResponse command response (01)
-pub fn decode_network_passphrase_response(inp: &tlv::TlvItemValue) -> anyhow::Result<NetworkPassphraseResponse> {
+pub fn decode_network_passphrase_response(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<NetworkPassphraseResponse> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(NetworkPassphraseResponse {
-                passphrase: item.get_octet_string_owned(&[0]),
+            passphrase: item.get_octet_string_owned(&[0]),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -133,20 +134,47 @@ pub fn decode_network_passphrase_response(inp: &tlv::TlvItemValue) -> anyhow::Re
 // Typed facade (invokes + reads)
 
 /// Invoke `NetworkPassphraseRequest` command on cluster `Wi-Fi Network Management`.
-pub async fn network_passphrase_request(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<NetworkPassphraseResponse> {
-    let tlv = conn.invoke_request2(endpoint, crate::clusters::defs::CLUSTER_ID_WI_FI_NETWORK_MANAGEMENT, crate::clusters::defs::CLUSTER_WI_FI_NETWORK_MANAGEMENT_CMD_ID_NETWORKPASSPHRASEREQUEST, &[]).await?;
+pub async fn network_passphrase_request(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<NetworkPassphraseResponse> {
+    let tlv = conn
+        .invoke_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_WI_FI_NETWORK_MANAGEMENT,
+            crate::clusters::defs::CLUSTER_WI_FI_NETWORK_MANAGEMENT_CMD_ID_NETWORKPASSPHRASEREQUEST,
+            &[],
+        )
+        .await?;
     decode_network_passphrase_response(&tlv)
 }
 
 /// Read `SSID` attribute from cluster `Wi-Fi Network Management`.
-pub async fn read_ssid(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<Vec<u8>>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_WI_FI_NETWORK_MANAGEMENT, crate::clusters::defs::CLUSTER_WI_FI_NETWORK_MANAGEMENT_ATTR_ID_SSID).await?;
+pub async fn read_ssid(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<Vec<u8>>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_WI_FI_NETWORK_MANAGEMENT,
+            crate::clusters::defs::CLUSTER_WI_FI_NETWORK_MANAGEMENT_ATTR_ID_SSID,
+        )
+        .await?;
     decode_ssid(&tlv)
 }
 
 /// Read `PassphraseSurrogate` attribute from cluster `Wi-Fi Network Management`.
-pub async fn read_passphrase_surrogate(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u64>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_WI_FI_NETWORK_MANAGEMENT, crate::clusters::defs::CLUSTER_WI_FI_NETWORK_MANAGEMENT_ATTR_ID_PASSPHRASESURROGATE).await?;
+pub async fn read_passphrase_surrogate(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u64>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_WI_FI_NETWORK_MANAGEMENT,
+            crate::clusters::defs::CLUSTER_WI_FI_NETWORK_MANAGEMENT_ATTR_ID_PASSPHRASESURROGATE,
+        )
+        .await?;
     decode_passphrase_surrogate(&tlv)
 }
-

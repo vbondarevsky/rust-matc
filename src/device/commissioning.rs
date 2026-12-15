@@ -3,8 +3,8 @@ use anyhow::{Context, Ok, Result};
 use crate::device::crypto::TEST_CERTIFICATION_DECLARATION;
 use crate::{clusters, device_messages, messages, tlv};
 
-use super::Device;
 use super::types::FabricInfo;
+use super::Device;
 
 impl Device {
     pub(crate) async fn handle_csr_request(
@@ -239,7 +239,9 @@ impl Device {
         proto_header: &messages::ProtocolMessageHeader,
         invoke_tlv: &tlv::TlvItem,
     ) -> Result<()> {
-        let label = invoke_tlv.get_string_owned(&[2, 0, 1, 0]).unwrap_or_default();
+        let label = invoke_tlv
+            .get_string_owned(&[2, 0, 1, 0])
+            .unwrap_or_default();
         log::info!("IM: UpdateFabricLabel label={:?}", label);
 
         // Identify the fabric from the session that sent this command
@@ -250,7 +252,11 @@ impl Device {
             .map(|s| s.fabric_index)
             .unwrap_or(0);
 
-        if let Some(fi) = self.fabrics.iter_mut().find(|fi| fi.fabric_index == fabric_index) {
+        if let Some(fi) = self
+            .fabrics
+            .iter_mut()
+            .find(|fi| fi.fabric_index == fabric_index)
+        {
             fi.label = label;
         }
 
@@ -274,57 +280,57 @@ impl Device {
 
         self.send_noc_response(addr, msg_header, proto_header, fabric_index)
             .await?;
-/*
-        // Send CloseSession to the requesting session if it belongs to the removed fabric
-        if let Some(ses) = self
-            .case_sessions
-            .iter()
-            .find(|s| s.my_session_id == msg_header.session_id)
-        {
-            log::info!(
-                "IM: RemoveFabric - closing session {} that belonged to removed fabric_index {}",
-                ses.my_session_id,
-                fabric_index
-            );
-            if ses.fabric_index == fabric_index {
-                log::info!("IM: RemoveFabric - sending CloseSession to session {}", ses.my_session_id);
-                let exchange_id: u16 = rand::random();
-                let close_data = crate::device_messages::status_report(exchange_id, 0, 0, 3, -1)?;
-                let close_data = crate::device_messages::status_report_nor(exchange_id, 0, 0, 3, -1)?;
-                self.send_encrypted(addr, ses, &close_data).await?;
-            }
-        }
+        /*
+                // Send CloseSession to the requesting session if it belongs to the removed fabric
+                if let Some(ses) = self
+                    .case_sessions
+                    .iter()
+                    .find(|s| s.my_session_id == msg_header.session_id)
+                {
+                    log::info!(
+                        "IM: RemoveFabric - closing session {} that belonged to removed fabric_index {}",
+                        ses.my_session_id,
+                        fabric_index
+                    );
+                    if ses.fabric_index == fabric_index {
+                        log::info!("IM: RemoveFabric - sending CloseSession to session {}", ses.my_session_id);
+                        let exchange_id: u16 = rand::random();
+                        let close_data = crate::device_messages::status_report(exchange_id, 0, 0, 3, -1)?;
+                        let close_data = crate::device_messages::status_report_nor(exchange_id, 0, 0, 3, -1)?;
+                        self.send_encrypted(addr, ses, &close_data).await?;
+                    }
+                }
 
-        self.fabrics.retain(|fi| fi.fabric_index != fabric_index);
+                self.fabrics.retain(|fi| fi.fabric_index != fabric_index);
 
-        // Drop CASE sessions that belonged to the removed fabric
-        let removed_session_ids: std::collections::HashSet<u16> = self
-            .case_sessions
-            .iter()
-            .filter(|s| s.fabric_index == fabric_index)
-            .map(|s| s.my_session_id)
-            .collect();
-        self.case_sessions
-            .retain(|s| s.fabric_index != fabric_index);
+                // Drop CASE sessions that belonged to the removed fabric
+                let removed_session_ids: std::collections::HashSet<u16> = self
+                    .case_sessions
+                    .iter()
+                    .filter(|s| s.fabric_index == fabric_index)
+                    .map(|s| s.my_session_id)
+                    .collect();
+                self.case_sessions
+                    .retain(|s| s.fabric_index != fabric_index);
 
-        // Drop subscriptions on those sessions
-        let removed_sub_ids: std::collections::HashSet<u32> = self
-            .active_subscriptions
-            .iter()
-            .filter(|s| removed_session_ids.contains(&s.session_id))
-            .map(|s| s.subscription_id)
-            .collect();
-        self.active_subscriptions
-            .retain(|s| !removed_session_ids.contains(&s.session_id));
-        self.subscribe_states
-            .retain(|s| !removed_sub_ids.contains(&s.subscription_id));
+                // Drop subscriptions on those sessions
+                let removed_sub_ids: std::collections::HashSet<u32> = self
+                    .active_subscriptions
+                    .iter()
+                    .filter(|s| removed_session_ids.contains(&s.session_id))
+                    .map(|s| s.subscription_id)
+                    .collect();
+                self.active_subscriptions
+                    .retain(|s| !removed_session_ids.contains(&s.session_id));
+                self.subscribe_states
+                    .retain(|s| !removed_sub_ids.contains(&s.subscription_id));
 
-        self.rebuild_fabrics_attribute()?;
+                self.rebuild_fabrics_attribute()?;
 
-        if let Some(ref state_dir) = self.config.state_dir.clone() {
-            self.save_state(state_dir)?;
-        }
-*/
+                if let Some(ref state_dir) = self.config.state_dir.clone() {
+                    self.save_state(state_dir)?;
+                }
+        */
         Ok(())
     }
 
@@ -446,7 +452,8 @@ impl Device {
             msg_header.message_counter as i64,
         )?;
 
-        self.send_commissioning_reply(addr, msg_header.session_id, &resp).await
+        self.send_commissioning_reply(addr, msg_header.session_id, &resp)
+            .await
     }
 
     pub(crate) async fn handle_attestation_request(
@@ -500,7 +507,8 @@ impl Device {
             msg_header.message_counter as i64,
         )?;
 
-        self.send_commissioning_reply(addr, msg_header.session_id, &resp).await
+        self.send_commissioning_reply(addr, msg_header.session_id, &resp)
+            .await
     }
 
     pub(crate) async fn handle_cert_chain_request(
@@ -536,6 +544,7 @@ impl Device {
             msg_header.message_counter as i64,
         )?;
 
-        self.send_commissioning_reply(addr, msg_header.session_id, &resp).await
+        self.send_commissioning_reply(addr, msg_header.session_id, &resp)
+            .await
     }
 }

@@ -3,8 +3,8 @@ use byteorder::{LittleEndian, WriteBytesExt};
 
 use crate::{device_messages, fabric, messages, session, sigma};
 
-use super::Device;
 use super::types::CaseState;
+use super::Device;
 
 impl Device {
     pub(crate) async fn handle_sigma1(
@@ -74,11 +74,14 @@ impl Device {
         self.send_unencrypted(addr, &resp, msg_header.source_node_id.as_deref())
             .await?;
 
-        self.case_states.insert(proto_header.exchange_id, CaseState {
-            sigma2_ctx,
-            exchange_id: proto_header.exchange_id,
-            fabric_index,
-        });
+        self.case_states.insert(
+            proto_header.exchange_id,
+            CaseState {
+                sigma2_ctx,
+                exchange_id: proto_header.exchange_id,
+                fabric_index,
+            },
+        );
         self.fabrics[fabric_idx].fabric = Some(fabric);
         Ok(())
     }
@@ -155,8 +158,13 @@ impl Device {
 
     pub(crate) async fn handle_status_report(&mut self, payload: &[u8]) -> Result<()> {
         match messages::StatusReportInfo::parse(payload) {
-            std::result::Result::Ok(info) => log::warn!("Received StatusReport on secure channel: {}", info),
-            std::result::Result::Err(e) => log::warn!("Received StatusReport on secure channel (parse error: {})", e),
+            std::result::Result::Ok(info) => {
+                log::warn!("Received StatusReport on secure channel: {}", info)
+            }
+            std::result::Result::Err(e) => log::warn!(
+                "Received StatusReport on secure channel (parse error: {})",
+                e
+            ),
         }
         Ok(())
     }

@@ -9,7 +9,6 @@ use crate::tlv;
 use anyhow;
 use serde_json;
 
-
 // Enum definitions
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -46,11 +45,14 @@ impl From<Status> for u8 {
 // Command encoders
 
 /// Encode ContentAppMessage command (0x00)
-pub fn encode_content_app_message(data: String, encoding_hint: Option<String>) -> anyhow::Result<Vec<u8>> {
-    let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
-        (0, tlv::TlvItemValueEnc::String(data)).into(),
-    ];
-    if let Some(x) = encoding_hint { tlv_fields.push((1, tlv::TlvItemValueEnc::String(x)).into()); }
+pub fn encode_content_app_message(
+    data: String,
+    encoding_hint: Option<String>,
+) -> anyhow::Result<Vec<u8>> {
+    let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![(0, tlv::TlvItemValueEnc::String(data)).into()];
+    if let Some(x) = encoding_hint {
+        tlv_fields.push((1, tlv::TlvItemValueEnc::String(x)).into());
+    }
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(tlv_fields),
@@ -61,9 +63,7 @@ pub fn encode_content_app_message(data: String, encoding_hint: Option<String>) -
 // Command listing
 
 pub fn get_command_list() -> Vec<(u32, &'static str)> {
-    vec![
-        (0x00, "ContentAppMessage"),
-    ]
+    vec![(0x00, "ContentAppMessage")]
 }
 
 pub fn get_command_name(cmd_id: u32) -> Option<&'static str> {
@@ -76,8 +76,20 @@ pub fn get_command_name(cmd_id: u32) -> Option<&'static str> {
 pub fn get_command_schema(cmd_id: u32) -> Option<Vec<crate::clusters::codec::CommandField>> {
     match cmd_id {
         0x00 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "data", kind: crate::clusters::codec::FieldKind::String, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "encoding_hint", kind: crate::clusters::codec::FieldKind::String, optional: true, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "data",
+                kind: crate::clusters::codec::FieldKind::String,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "encoding_hint",
+                kind: crate::clusters::codec::FieldKind::String,
+                optional: true,
+                nullable: false,
+            },
         ]),
         _ => None,
     }
@@ -86,9 +98,10 @@ pub fn get_command_schema(cmd_id: u32) -> Option<Vec<crate::clusters::codec::Com
 pub fn encode_command_json(cmd_id: u32, args: &serde_json::Value) -> anyhow::Result<Vec<u8>> {
     match cmd_id {
         0x00 => {
-        let data = crate::clusters::codec::json_util::get_string(args, "data")?;
-        let encoding_hint = crate::clusters::codec::json_util::get_opt_string(args, "encoding_hint")?;
-        encode_content_app_message(data, encoding_hint)
+            let data = crate::clusters::codec::json_util::get_string(args, "data")?;
+            let encoding_hint =
+                crate::clusters::codec::json_util::get_opt_string(args, "encoding_hint")?;
+            encode_content_app_message(data, encoding_hint)
         }
         _ => Err(anyhow::anyhow!("unknown command ID: 0x{:02X}", cmd_id)),
     }
@@ -104,13 +117,18 @@ pub struct ContentAppMessageResponse {
 // Command response decoders
 
 /// Decode ContentAppMessageResponse command response (01)
-pub fn decode_content_app_message_response(inp: &tlv::TlvItemValue) -> anyhow::Result<ContentAppMessageResponse> {
+pub fn decode_content_app_message_response(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<ContentAppMessageResponse> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(ContentAppMessageResponse {
-                status: item.get_int(&[0]).and_then(|v| Status::from_u8(v as u8)),
-                data: item.get_string_owned(&[1]),
-                encoding_hint: item.get_string_owned(&[2]),
+            status: item.get_int(&[0]).and_then(|v| Status::from_u8(v as u8)),
+            data: item.get_string_owned(&[1]),
+            encoding_hint: item.get_string_owned(&[2]),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -120,8 +138,19 @@ pub fn decode_content_app_message_response(inp: &tlv::TlvItemValue) -> anyhow::R
 // Typed facade (invokes + reads)
 
 /// Invoke `ContentAppMessage` command on cluster `Content App Observer`.
-pub async fn content_app_message(conn: &crate::controller::Connection, endpoint: u16, data: String, encoding_hint: Option<String>) -> anyhow::Result<ContentAppMessageResponse> {
-    let tlv = conn.invoke_request2(endpoint, crate::clusters::defs::CLUSTER_ID_CONTENT_APP_OBSERVER, crate::clusters::defs::CLUSTER_CONTENT_APP_OBSERVER_CMD_ID_CONTENTAPPMESSAGE, &encode_content_app_message(data, encoding_hint)?).await?;
+pub async fn content_app_message(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    data: String,
+    encoding_hint: Option<String>,
+) -> anyhow::Result<ContentAppMessageResponse> {
+    let tlv = conn
+        .invoke_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_CONTENT_APP_OBSERVER,
+            crate::clusters::defs::CLUSTER_CONTENT_APP_OBSERVER_CMD_ID_CONTENTAPPMESSAGE,
+            &encode_content_app_message(data, encoding_hint)?,
+        )
+        .await?;
     decode_content_app_message_response(&tlv)
 }
-

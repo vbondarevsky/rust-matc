@@ -19,7 +19,9 @@
 
 #[cfg(not(feature = "ble"))]
 fn main() {
-    eprintln!("This example requires the 'ble' feature: cargo run --features ble --example simple-ble");
+    eprintln!(
+        "This example requires the 'ble' feature: cargo run --features ble --example simple-ble"
+    );
     std::process::exit(1);
 }
 
@@ -36,15 +38,21 @@ async fn main() -> anyhow::Result<()> {
 
     let args: Vec<String> = std::env::args().collect();
     let pairing_code = flag_value(&args, "--pairing-code").unwrap_or("0251-520-0076");
-    let ssid         = flag_value(&args, "--ssid").unwrap_or("MyWifi");
-    let password     = flag_value(&args, "--password").unwrap_or("password");
-    let node_id: u64 = flag_value(&args, "--node-id").unwrap_or("400").parse().unwrap_or(400);
-    let name         = flag_value(&args, "--name").unwrap_or("ble-device");
-    let data_dir     = flag_value(&args, "--data-dir").unwrap_or("./matter-data");
+    let ssid = flag_value(&args, "--ssid").unwrap_or("MyWifi");
+    let password = flag_value(&args, "--password").unwrap_or("password");
+    let node_id: u64 = flag_value(&args, "--node-id")
+        .unwrap_or("400")
+        .parse()
+        .unwrap_or(400);
+    let name = flag_value(&args, "--name").unwrap_or("ble-device");
+    let data_dir = flag_value(&args, "--data-dir").unwrap_or("./matter-data");
 
     let dm = matc::devman::DeviceManager::load(data_dir).await?;
 
-    println!("Scanning for BLE commissionable device (pairing code: {})…", pairing_code);
+    println!(
+        "Scanning for BLE commissionable device (pairing code: {})…",
+        pairing_code
+    );
     let conn = dm
         .commission_ble_with_code(
             pairing_code,

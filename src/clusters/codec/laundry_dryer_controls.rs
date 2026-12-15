@@ -9,7 +9,6 @@ use crate::tlv;
 use anyhow;
 use serde_json;
 
-
 // Enum definitions
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -52,7 +51,9 @@ impl From<DrynessLevel> for u8 {
 // Attribute decoders
 
 /// Decode SupportedDrynessLevels attribute (0x0000)
-pub fn decode_supported_dryness_levels(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<DrynessLevel>> {
+pub fn decode_supported_dryness_levels(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<Vec<DrynessLevel>> {
     let mut res = Vec::new();
     if let tlv::TlvItemValue::List(v) = inp {
         for item in v {
@@ -67,14 +68,15 @@ pub fn decode_supported_dryness_levels(inp: &tlv::TlvItemValue) -> anyhow::Resul
 }
 
 /// Decode SelectedDrynessLevel attribute (0x0001)
-pub fn decode_selected_dryness_level(inp: &tlv::TlvItemValue) -> anyhow::Result<Option<DrynessLevel>> {
+pub fn decode_selected_dryness_level(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<Option<DrynessLevel>> {
     if let tlv::TlvItemValue::Int(v) = inp {
         Ok(DrynessLevel::from_u8(*v as u8))
     } else {
         Ok(None)
     }
 }
-
 
 // JSON dispatcher function
 
@@ -87,25 +89,28 @@ pub fn decode_selected_dryness_level(inp: &tlv::TlvItemValue) -> anyhow::Result<
 ///
 /// # Returns
 /// JSON string representation of the decoded value or error
-pub fn decode_attribute_json(cluster_id: u32, attribute_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_attribute_json(
+    cluster_id: u32,
+    attribute_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     // Verify this is the correct cluster
     if ![0x004A].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x004A], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x004A], got {}\"}}",
+            cluster_id
+        );
     }
 
     match attribute_id {
-        0x0000 => {
-            match decode_supported_dryness_levels(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0001 => {
-            match decode_selected_dryness_level(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x0000 => match decode_supported_dryness_levels(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0001 => match decode_selected_dryness_level(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown attribute ID: {}\"}}", attribute_id),
     }
 }
@@ -124,14 +129,31 @@ pub fn get_attribute_list() -> Vec<(u32, &'static str)> {
 // Typed facade (invokes + reads)
 
 /// Read `SupportedDrynessLevels` attribute from cluster `Laundry Dryer Controls`.
-pub async fn read_supported_dryness_levels(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<DrynessLevel>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_LAUNDRY_DRYER_CONTROLS, crate::clusters::defs::CLUSTER_LAUNDRY_DRYER_CONTROLS_ATTR_ID_SUPPORTEDDRYNESSLEVELS).await?;
+pub async fn read_supported_dryness_levels(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<DrynessLevel>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_LAUNDRY_DRYER_CONTROLS,
+            crate::clusters::defs::CLUSTER_LAUNDRY_DRYER_CONTROLS_ATTR_ID_SUPPORTEDDRYNESSLEVELS,
+        )
+        .await?;
     decode_supported_dryness_levels(&tlv)
 }
 
 /// Read `SelectedDrynessLevel` attribute from cluster `Laundry Dryer Controls`.
-pub async fn read_selected_dryness_level(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<DrynessLevel>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_LAUNDRY_DRYER_CONTROLS, crate::clusters::defs::CLUSTER_LAUNDRY_DRYER_CONTROLS_ATTR_ID_SELECTEDDRYNESSLEVEL).await?;
+pub async fn read_selected_dryness_level(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<DrynessLevel>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_LAUNDRY_DRYER_CONTROLS,
+            crate::clusters::defs::CLUSTER_LAUNDRY_DRYER_CONTROLS_ATTR_ID_SELECTEDDRYNESSLEVEL,
+        )
+        .await?;
     decode_selected_dryness_level(&tlv)
 }
-

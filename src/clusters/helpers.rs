@@ -12,13 +12,17 @@
 ///
 /// # Returns
 /// Serialized hex string or null if None
-pub fn serialize_opt_bytes_as_hex<S>(bytes: &Option<Vec<u8>>, serializer: S) -> Result<S::Ok, S::Error>
+pub fn serialize_opt_bytes_as_hex<S>(
+    bytes: &Option<Vec<u8>>,
+    serializer: S,
+) -> Result<S::Ok, S::Error>
 where
     S: serde::Serializer,
 {
     match bytes {
         Some(b) => {
-            let hex_string = b.iter()
+            let hex_string = b
+                .iter()
                 .map(|byte| format!("{:02x}", byte))
                 .collect::<String>();
             serializer.serialize_str(&hex_string)
@@ -35,14 +39,18 @@ where
 ///
 /// # Returns
 /// Serialized array of hex strings
-pub fn serialize_vec_bytes_as_hex<S>(vec_bytes: &Vec<Vec<u8>>, serializer: S) -> Result<S::Ok, S::Error>
+pub fn serialize_vec_bytes_as_hex<S>(
+    vec_bytes: &Vec<Vec<u8>>,
+    serializer: S,
+) -> Result<S::Ok, S::Error>
 where
     S: serde::Serializer,
 {
     use serde::ser::SerializeSeq;
     let mut seq = serializer.serialize_seq(Some(vec_bytes.len()))?;
     for bytes in vec_bytes {
-        let hex_string = bytes.iter()
+        let hex_string = bytes
+            .iter()
             .map(|byte| format!("{:02x}", byte))
             .collect::<String>();
         seq.serialize_element(&hex_string)?;
@@ -58,7 +66,10 @@ where
 ///
 /// # Returns
 /// Serialized array of hex strings or null if None
-pub fn serialize_opt_vec_bytes_as_hex<S>(vec_bytes: &Option<Vec<Vec<u8>>>, serializer: S) -> Result<S::Ok, S::Error>
+pub fn serialize_opt_vec_bytes_as_hex<S>(
+    vec_bytes: &Option<Vec<Vec<u8>>>,
+    serializer: S,
+) -> Result<S::Ok, S::Error>
 where
     S: serde::Serializer,
 {

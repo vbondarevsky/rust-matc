@@ -9,7 +9,6 @@ use crate::tlv;
 use anyhow;
 use serde_json;
 
-
 // Attribute decoders
 
 /// Decode ActiveLocale attribute (0x0000)
@@ -34,7 +33,6 @@ pub fn decode_supported_locales(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<S
     Ok(res)
 }
 
-
 // JSON dispatcher function
 
 /// Decode attribute value and return as JSON string
@@ -46,25 +44,28 @@ pub fn decode_supported_locales(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<S
 ///
 /// # Returns
 /// JSON string representation of the decoded value or error
-pub fn decode_attribute_json(cluster_id: u32, attribute_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_attribute_json(
+    cluster_id: u32,
+    attribute_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     // Verify this is the correct cluster
     if ![0x002B].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x002B], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x002B], got {}\"}}",
+            cluster_id
+        );
     }
 
     match attribute_id {
-        0x0000 => {
-            match decode_active_locale(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0001 => {
-            match decode_supported_locales(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x0000 => match decode_active_locale(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0001 => match decode_supported_locales(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown attribute ID: {}\"}}", attribute_id),
     }
 }
@@ -74,23 +75,37 @@ pub fn decode_attribute_json(cluster_id: u32, attribute_id: u32, tlv_value: &cra
 /// # Returns
 /// Vector of tuples containing (attribute_id, attribute_name)
 pub fn get_attribute_list() -> Vec<(u32, &'static str)> {
-    vec![
-        (0x0000, "ActiveLocale"),
-        (0x0001, "SupportedLocales"),
-    ]
+    vec![(0x0000, "ActiveLocale"), (0x0001, "SupportedLocales")]
 }
 
 // Typed facade (invokes + reads)
 
 /// Read `ActiveLocale` attribute from cluster `Localization Configuration`.
-pub async fn read_active_locale(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<String> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_LOCALIZATION_CONFIGURATION, crate::clusters::defs::CLUSTER_LOCALIZATION_CONFIGURATION_ATTR_ID_ACTIVELOCALE).await?;
+pub async fn read_active_locale(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<String> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_LOCALIZATION_CONFIGURATION,
+            crate::clusters::defs::CLUSTER_LOCALIZATION_CONFIGURATION_ATTR_ID_ACTIVELOCALE,
+        )
+        .await?;
     decode_active_locale(&tlv)
 }
 
 /// Read `SupportedLocales` attribute from cluster `Localization Configuration`.
-pub async fn read_supported_locales(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<String>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_LOCALIZATION_CONFIGURATION, crate::clusters::defs::CLUSTER_LOCALIZATION_CONFIGURATION_ATTR_ID_SUPPORTEDLOCALES).await?;
+pub async fn read_supported_locales(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<String>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_LOCALIZATION_CONFIGURATION,
+            crate::clusters::defs::CLUSTER_LOCALIZATION_CONFIGURATION_ATTR_ID_SUPPORTEDLOCALES,
+        )
+        .await?;
     decode_supported_locales(&tlv)
 }
-

@@ -9,7 +9,6 @@ use crate::tlv;
 use anyhow;
 use serde_json;
 
-
 // Enum definitions
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -328,11 +327,21 @@ pub struct UnitRange {
 // Command encoders
 
 /// Encode SetTarget command (0x00)
-pub fn encode_set_target(position: Option<u16>, latch: Option<bool>, speed: Option<u8>) -> anyhow::Result<Vec<u8>> {
+pub fn encode_set_target(
+    position: Option<u16>,
+    latch: Option<bool>,
+    speed: Option<u8>,
+) -> anyhow::Result<Vec<u8>> {
     let mut tlv_fields: Vec<tlv::TlvItemEnc> = Vec::new();
-    if let Some(x) = position { tlv_fields.push((0, tlv::TlvItemValueEnc::UInt16(x)).into()); }
-    if let Some(x) = latch { tlv_fields.push((1, tlv::TlvItemValueEnc::Bool(x)).into()); }
-    if let Some(x) = speed { tlv_fields.push((2, tlv::TlvItemValueEnc::UInt8(x)).into()); }
+    if let Some(x) = position {
+        tlv_fields.push((0, tlv::TlvItemValueEnc::UInt16(x)).into());
+    }
+    if let Some(x) = latch {
+        tlv_fields.push((1, tlv::TlvItemValueEnc::Bool(x)).into());
+    }
+    if let Some(x) = speed {
+        tlv_fields.push((2, tlv::TlvItemValueEnc::UInt8(x)).into());
+    }
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(tlv_fields),
@@ -341,12 +350,18 @@ pub fn encode_set_target(position: Option<u16>, latch: Option<bool>, speed: Opti
 }
 
 /// Encode Step command (0x01)
-pub fn encode_step(direction: StepDirection, number_of_steps: u16, speed: Option<u8>) -> anyhow::Result<Vec<u8>> {
+pub fn encode_step(
+    direction: StepDirection,
+    number_of_steps: u16,
+    speed: Option<u8>,
+) -> anyhow::Result<Vec<u8>> {
     let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
         (0, tlv::TlvItemValueEnc::UInt8(direction.to_u8())).into(),
         (1, tlv::TlvItemValueEnc::UInt16(number_of_steps)).into(),
     ];
-    if let Some(x) = speed { tlv_fields.push((2, tlv::TlvItemValueEnc::UInt8(x)).into()); }
+    if let Some(x) = speed {
+        tlv_fields.push((2, tlv::TlvItemValueEnc::UInt8(x)).into());
+    }
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(tlv_fields),
@@ -360,18 +375,21 @@ pub fn encode_step(direction: StepDirection, number_of_steps: u16, speed: Option
 pub fn decode_current_state(inp: &tlv::TlvItemValue) -> anyhow::Result<Option<DimensionState>> {
     if let tlv::TlvItemValue::List(_fields) = inp {
         // Struct with fields
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(Some(DimensionState {
-                position: item.get_int(&[0]).map(|v| v as u16),
-                latch: item.get_bool(&[1]),
-                speed: item.get_int(&[2]).map(|v| v as u8),
+            position: item.get_int(&[0]).map(|v| v as u16),
+            latch: item.get_bool(&[1]),
+            speed: item.get_int(&[2]).map(|v| v as u8),
         }))
     //} else if let tlv::TlvItemValue::Null = inp {
     //    // Null value for nullable struct
     //    Ok(None)
     } else {
-    Ok(None)
-    //    Err(anyhow::anyhow!("Expected struct fields or null"))
+        Ok(None)
+        //    Err(anyhow::anyhow!("Expected struct fields or null"))
     }
 }
 
@@ -379,18 +397,21 @@ pub fn decode_current_state(inp: &tlv::TlvItemValue) -> anyhow::Result<Option<Di
 pub fn decode_target_state(inp: &tlv::TlvItemValue) -> anyhow::Result<Option<DimensionState>> {
     if let tlv::TlvItemValue::List(_fields) = inp {
         // Struct with fields
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(Some(DimensionState {
-                position: item.get_int(&[0]).map(|v| v as u16),
-                latch: item.get_bool(&[1]),
-                speed: item.get_int(&[2]).map(|v| v as u8),
+            position: item.get_int(&[0]).map(|v| v as u16),
+            latch: item.get_bool(&[1]),
+            speed: item.get_int(&[2]).map(|v| v as u8),
         }))
     //} else if let tlv::TlvItemValue::Null = inp {
     //    // Null value for nullable struct
     //    Ok(None)
     } else {
-    Ok(None)
-    //    Err(anyhow::anyhow!("Expected struct fields or null"))
+        Ok(None)
+        //    Err(anyhow::anyhow!("Expected struct fields or null"))
     }
 }
 
@@ -425,17 +446,20 @@ pub fn decode_unit(inp: &tlv::TlvItemValue) -> anyhow::Result<ClosureUnit> {
 pub fn decode_unit_range(inp: &tlv::TlvItemValue) -> anyhow::Result<Option<UnitRange>> {
     if let tlv::TlvItemValue::List(_fields) = inp {
         // Struct with fields
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(Some(UnitRange {
-                min: item.get_int(&[0]).map(|v| v as i16),
-                max: item.get_int(&[1]).map(|v| v as i16),
+            min: item.get_int(&[0]).map(|v| v as i16),
+            max: item.get_int(&[1]).map(|v| v as i16),
         }))
     //} else if let tlv::TlvItemValue::Null = inp {
     //    // Null value for nullable struct
     //    Ok(None)
     } else {
-    Ok(None)
-    //    Err(anyhow::anyhow!("Expected struct fields or null"))
+        Ok(None)
+        //    Err(anyhow::anyhow!("Expected struct fields or null"))
     }
 }
 
@@ -443,10 +467,13 @@ pub fn decode_unit_range(inp: &tlv::TlvItemValue) -> anyhow::Result<Option<UnitR
 pub fn decode_limit_range(inp: &tlv::TlvItemValue) -> anyhow::Result<RangePercent> {
     if let tlv::TlvItemValue::List(_fields) = inp {
         // Struct with fields
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(RangePercent {
-                min: item.get_int(&[0]).map(|v| v as u16),
-                max: item.get_int(&[1]).map(|v| v as u16),
+            min: item.get_int(&[0]).map(|v| v as u16),
+            max: item.get_int(&[1]).map(|v| v as u16),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -454,7 +481,9 @@ pub fn decode_limit_range(inp: &tlv::TlvItemValue) -> anyhow::Result<RangePercen
 }
 
 /// Decode TranslationDirection attribute (0x0007)
-pub fn decode_translation_direction(inp: &tlv::TlvItemValue) -> anyhow::Result<TranslationDirection> {
+pub fn decode_translation_direction(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<TranslationDirection> {
     if let tlv::TlvItemValue::Int(v) = inp {
         TranslationDirection::from_u8(*v as u8).ok_or_else(|| anyhow::anyhow!("Invalid enum value"))
     } else {
@@ -498,7 +527,6 @@ pub fn decode_latch_control_modes(inp: &tlv::TlvItemValue) -> anyhow::Result<Lat
     }
 }
 
-
 // JSON dispatcher function
 
 /// Decode attribute value and return as JSON string
@@ -510,85 +538,68 @@ pub fn decode_latch_control_modes(inp: &tlv::TlvItemValue) -> anyhow::Result<Lat
 ///
 /// # Returns
 /// JSON string representation of the decoded value or error
-pub fn decode_attribute_json(cluster_id: u32, attribute_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_attribute_json(
+    cluster_id: u32,
+    attribute_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     // Verify this is the correct cluster
     if ![0x0105].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x0105], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x0105], got {}\"}}",
+            cluster_id
+        );
     }
 
     match attribute_id {
-        0x0000 => {
-            match decode_current_state(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0001 => {
-            match decode_target_state(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0002 => {
-            match decode_resolution(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0003 => {
-            match decode_step_value(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0004 => {
-            match decode_unit(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0005 => {
-            match decode_unit_range(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0006 => {
-            match decode_limit_range(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0007 => {
-            match decode_translation_direction(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0008 => {
-            match decode_rotation_axis(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0009 => {
-            match decode_overflow(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x000A => {
-            match decode_modulation_type(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x000B => {
-            match decode_latch_control_modes(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x0000 => match decode_current_state(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0001 => match decode_target_state(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0002 => match decode_resolution(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0003 => match decode_step_value(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0004 => match decode_unit(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0005 => match decode_unit_range(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0006 => match decode_limit_range(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0007 => match decode_translation_direction(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0008 => match decode_rotation_axis(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0009 => match decode_overflow(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x000A => match decode_modulation_type(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x000B => match decode_latch_control_modes(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown attribute ID: {}\"}}", attribute_id),
     }
 }
@@ -617,10 +628,7 @@ pub fn get_attribute_list() -> Vec<(u32, &'static str)> {
 // Command listing
 
 pub fn get_command_list() -> Vec<(u32, &'static str)> {
-    vec![
-        (0x00, "SetTarget"),
-        (0x01, "Step"),
-    ]
+    vec![(0x00, "SetTarget"), (0x01, "Step")]
 }
 
 pub fn get_command_name(cmd_id: u32) -> Option<&'static str> {
@@ -634,14 +642,53 @@ pub fn get_command_name(cmd_id: u32) -> Option<&'static str> {
 pub fn get_command_schema(cmd_id: u32) -> Option<Vec<crate::clusters::codec::CommandField>> {
     match cmd_id {
         0x00 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "position", kind: crate::clusters::codec::FieldKind::U32, optional: true, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "latch", kind: crate::clusters::codec::FieldKind::Bool, optional: true, nullable: false },
-            crate::clusters::codec::CommandField { tag: 2, name: "speed", kind: crate::clusters::codec::FieldKind::U8, optional: true, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "position",
+                kind: crate::clusters::codec::FieldKind::U32,
+                optional: true,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "latch",
+                kind: crate::clusters::codec::FieldKind::Bool,
+                optional: true,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 2,
+                name: "speed",
+                kind: crate::clusters::codec::FieldKind::U8,
+                optional: true,
+                nullable: false,
+            },
         ]),
         0x01 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "direction", kind: crate::clusters::codec::FieldKind::Enum { name: "StepDirection", variants: &[(0, "Decrease"), (1, "Increase")] }, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "number_of_steps", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 2, name: "speed", kind: crate::clusters::codec::FieldKind::U8, optional: true, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "direction",
+                kind: crate::clusters::codec::FieldKind::Enum {
+                    name: "StepDirection",
+                    variants: &[(0, "Decrease"), (1, "Increase")],
+                },
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "number_of_steps",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 2,
+                name: "speed",
+                kind: crate::clusters::codec::FieldKind::U8,
+                optional: true,
+                nullable: false,
+            },
         ]),
         _ => None,
     }
@@ -650,19 +697,21 @@ pub fn get_command_schema(cmd_id: u32) -> Option<Vec<crate::clusters::codec::Com
 pub fn encode_command_json(cmd_id: u32, args: &serde_json::Value) -> anyhow::Result<Vec<u8>> {
     match cmd_id {
         0x00 => {
-        let position = crate::clusters::codec::json_util::get_opt_u16(args, "position")?;
-        let latch = crate::clusters::codec::json_util::get_opt_bool(args, "latch")?;
-        let speed = crate::clusters::codec::json_util::get_opt_u8(args, "speed")?;
-        encode_set_target(position, latch, speed)
+            let position = crate::clusters::codec::json_util::get_opt_u16(args, "position")?;
+            let latch = crate::clusters::codec::json_util::get_opt_bool(args, "latch")?;
+            let speed = crate::clusters::codec::json_util::get_opt_u8(args, "speed")?;
+            encode_set_target(position, latch, speed)
         }
         0x01 => {
-        let direction = {
-            let n = crate::clusters::codec::json_util::get_u64(args, "direction")?;
-            StepDirection::from_u8(n as u8).ok_or_else(|| anyhow::anyhow!("invalid StepDirection: {}", n))?
-        };
-        let number_of_steps = crate::clusters::codec::json_util::get_u16(args, "number_of_steps")?;
-        let speed = crate::clusters::codec::json_util::get_opt_u8(args, "speed")?;
-        encode_step(direction, number_of_steps, speed)
+            let direction = {
+                let n = crate::clusters::codec::json_util::get_u64(args, "direction")?;
+                StepDirection::from_u8(n as u8)
+                    .ok_or_else(|| anyhow::anyhow!("invalid StepDirection: {}", n))?
+            };
+            let number_of_steps =
+                crate::clusters::codec::json_util::get_u16(args, "number_of_steps")?;
+            let speed = crate::clusters::codec::json_util::get_opt_u8(args, "speed")?;
+            encode_step(direction, number_of_steps, speed)
         }
         _ => Err(anyhow::anyhow!("unknown command ID: 0x{:02X}", cmd_id)),
     }
@@ -671,86 +720,217 @@ pub fn encode_command_json(cmd_id: u32, args: &serde_json::Value) -> anyhow::Res
 // Typed facade (invokes + reads)
 
 /// Invoke `SetTarget` command on cluster `Closure Dimension`.
-pub async fn set_target(conn: &crate::controller::Connection, endpoint: u16, position: Option<u16>, latch: Option<bool>, speed: Option<u8>) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_CLOSURE_DIMENSION, crate::clusters::defs::CLUSTER_CLOSURE_DIMENSION_CMD_ID_SETTARGET, &encode_set_target(position, latch, speed)?).await?;
+pub async fn set_target(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    position: Option<u16>,
+    latch: Option<bool>,
+    speed: Option<u8>,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_CLOSURE_DIMENSION,
+        crate::clusters::defs::CLUSTER_CLOSURE_DIMENSION_CMD_ID_SETTARGET,
+        &encode_set_target(position, latch, speed)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `Step` command on cluster `Closure Dimension`.
-pub async fn step(conn: &crate::controller::Connection, endpoint: u16, direction: StepDirection, number_of_steps: u16, speed: Option<u8>) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_CLOSURE_DIMENSION, crate::clusters::defs::CLUSTER_CLOSURE_DIMENSION_CMD_ID_STEP, &encode_step(direction, number_of_steps, speed)?).await?;
+pub async fn step(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    direction: StepDirection,
+    number_of_steps: u16,
+    speed: Option<u8>,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_CLOSURE_DIMENSION,
+        crate::clusters::defs::CLUSTER_CLOSURE_DIMENSION_CMD_ID_STEP,
+        &encode_step(direction, number_of_steps, speed)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Read `CurrentState` attribute from cluster `Closure Dimension`.
-pub async fn read_current_state(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<DimensionState>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_CLOSURE_DIMENSION, crate::clusters::defs::CLUSTER_CLOSURE_DIMENSION_ATTR_ID_CURRENTSTATE).await?;
+pub async fn read_current_state(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<DimensionState>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_CLOSURE_DIMENSION,
+            crate::clusters::defs::CLUSTER_CLOSURE_DIMENSION_ATTR_ID_CURRENTSTATE,
+        )
+        .await?;
     decode_current_state(&tlv)
 }
 
 /// Read `TargetState` attribute from cluster `Closure Dimension`.
-pub async fn read_target_state(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<DimensionState>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_CLOSURE_DIMENSION, crate::clusters::defs::CLUSTER_CLOSURE_DIMENSION_ATTR_ID_TARGETSTATE).await?;
+pub async fn read_target_state(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<DimensionState>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_CLOSURE_DIMENSION,
+            crate::clusters::defs::CLUSTER_CLOSURE_DIMENSION_ATTR_ID_TARGETSTATE,
+        )
+        .await?;
     decode_target_state(&tlv)
 }
 
 /// Read `Resolution` attribute from cluster `Closure Dimension`.
-pub async fn read_resolution(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_CLOSURE_DIMENSION, crate::clusters::defs::CLUSTER_CLOSURE_DIMENSION_ATTR_ID_RESOLUTION).await?;
+pub async fn read_resolution(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_CLOSURE_DIMENSION,
+            crate::clusters::defs::CLUSTER_CLOSURE_DIMENSION_ATTR_ID_RESOLUTION,
+        )
+        .await?;
     decode_resolution(&tlv)
 }
 
 /// Read `StepValue` attribute from cluster `Closure Dimension`.
-pub async fn read_step_value(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_CLOSURE_DIMENSION, crate::clusters::defs::CLUSTER_CLOSURE_DIMENSION_ATTR_ID_STEPVALUE).await?;
+pub async fn read_step_value(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_CLOSURE_DIMENSION,
+            crate::clusters::defs::CLUSTER_CLOSURE_DIMENSION_ATTR_ID_STEPVALUE,
+        )
+        .await?;
     decode_step_value(&tlv)
 }
 
 /// Read `Unit` attribute from cluster `Closure Dimension`.
-pub async fn read_unit(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<ClosureUnit> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_CLOSURE_DIMENSION, crate::clusters::defs::CLUSTER_CLOSURE_DIMENSION_ATTR_ID_UNIT).await?;
+pub async fn read_unit(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<ClosureUnit> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_CLOSURE_DIMENSION,
+            crate::clusters::defs::CLUSTER_CLOSURE_DIMENSION_ATTR_ID_UNIT,
+        )
+        .await?;
     decode_unit(&tlv)
 }
 
 /// Read `UnitRange` attribute from cluster `Closure Dimension`.
-pub async fn read_unit_range(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<UnitRange>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_CLOSURE_DIMENSION, crate::clusters::defs::CLUSTER_CLOSURE_DIMENSION_ATTR_ID_UNITRANGE).await?;
+pub async fn read_unit_range(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<UnitRange>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_CLOSURE_DIMENSION,
+            crate::clusters::defs::CLUSTER_CLOSURE_DIMENSION_ATTR_ID_UNITRANGE,
+        )
+        .await?;
     decode_unit_range(&tlv)
 }
 
 /// Read `LimitRange` attribute from cluster `Closure Dimension`.
-pub async fn read_limit_range(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<RangePercent> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_CLOSURE_DIMENSION, crate::clusters::defs::CLUSTER_CLOSURE_DIMENSION_ATTR_ID_LIMITRANGE).await?;
+pub async fn read_limit_range(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<RangePercent> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_CLOSURE_DIMENSION,
+            crate::clusters::defs::CLUSTER_CLOSURE_DIMENSION_ATTR_ID_LIMITRANGE,
+        )
+        .await?;
     decode_limit_range(&tlv)
 }
 
 /// Read `TranslationDirection` attribute from cluster `Closure Dimension`.
-pub async fn read_translation_direction(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<TranslationDirection> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_CLOSURE_DIMENSION, crate::clusters::defs::CLUSTER_CLOSURE_DIMENSION_ATTR_ID_TRANSLATIONDIRECTION).await?;
+pub async fn read_translation_direction(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<TranslationDirection> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_CLOSURE_DIMENSION,
+            crate::clusters::defs::CLUSTER_CLOSURE_DIMENSION_ATTR_ID_TRANSLATIONDIRECTION,
+        )
+        .await?;
     decode_translation_direction(&tlv)
 }
 
 /// Read `RotationAxis` attribute from cluster `Closure Dimension`.
-pub async fn read_rotation_axis(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<RotationAxis> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_CLOSURE_DIMENSION, crate::clusters::defs::CLUSTER_CLOSURE_DIMENSION_ATTR_ID_ROTATIONAXIS).await?;
+pub async fn read_rotation_axis(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<RotationAxis> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_CLOSURE_DIMENSION,
+            crate::clusters::defs::CLUSTER_CLOSURE_DIMENSION_ATTR_ID_ROTATIONAXIS,
+        )
+        .await?;
     decode_rotation_axis(&tlv)
 }
 
 /// Read `Overflow` attribute from cluster `Closure Dimension`.
-pub async fn read_overflow(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Overflow> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_CLOSURE_DIMENSION, crate::clusters::defs::CLUSTER_CLOSURE_DIMENSION_ATTR_ID_OVERFLOW).await?;
+pub async fn read_overflow(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Overflow> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_CLOSURE_DIMENSION,
+            crate::clusters::defs::CLUSTER_CLOSURE_DIMENSION_ATTR_ID_OVERFLOW,
+        )
+        .await?;
     decode_overflow(&tlv)
 }
 
 /// Read `ModulationType` attribute from cluster `Closure Dimension`.
-pub async fn read_modulation_type(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<ModulationType> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_CLOSURE_DIMENSION, crate::clusters::defs::CLUSTER_CLOSURE_DIMENSION_ATTR_ID_MODULATIONTYPE).await?;
+pub async fn read_modulation_type(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<ModulationType> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_CLOSURE_DIMENSION,
+            crate::clusters::defs::CLUSTER_CLOSURE_DIMENSION_ATTR_ID_MODULATIONTYPE,
+        )
+        .await?;
     decode_modulation_type(&tlv)
 }
 
 /// Read `LatchControlModes` attribute from cluster `Closure Dimension`.
-pub async fn read_latch_control_modes(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<LatchControlModes> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_CLOSURE_DIMENSION, crate::clusters::defs::CLUSTER_CLOSURE_DIMENSION_ATTR_ID_LATCHCONTROLMODES).await?;
+pub async fn read_latch_control_modes(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<LatchControlModes> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_CLOSURE_DIMENSION,
+            crate::clusters::defs::CLUSTER_CLOSURE_DIMENSION_ATTR_ID_LATCHCONTROLMODES,
+        )
+        .await?;
     decode_latch_control_modes(&tlv)
 }
-

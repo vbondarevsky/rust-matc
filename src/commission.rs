@@ -39,7 +39,6 @@ pub enum NetworkCreds {
     AlreadyOnNetwork,
 }
 
-
 /*async fn run_attestation(
     retrctx: &mut retransmit::RetrContext<'_>,
     exchange_base: u16,
@@ -105,8 +104,15 @@ async fn push_ca_cert(
     let ca_pubkey = cm.get_ca_key()?.public_key().to_sec1_bytes();
     let ca_cert = cm.get_ca_cert()?;
     let mcert = cert_matter::convert_x509_bytes_to_matter(&ca_cert, &ca_pubkey)?;
-    log::debug!("AddTrustedRootCertificate: matter cert TLV ({} bytes): {}", mcert.len(),
-        mcert.iter().map(|b| format!("{:02x}", b)).collect::<Vec<_>>().join(""));
+    log::debug!(
+        "AddTrustedRootCertificate: matter cert TLV ({} bytes): {}",
+        mcert.len(),
+        mcert
+            .iter()
+            .map(|b| format!("{:02x}", b))
+            .collect::<Vec<_>>()
+            .join("")
+    );
     let mut tlv = tlv::TlvBuffer::new();
     tlv.write_octetstring(0, &mcert)?;
     let t1 = messages::im_invoke_request(
@@ -203,7 +209,11 @@ async fn push_device_cert(
             .context("can't get status for AddNOC")?
     };
     if noc_status != 0 {
-        return Err(anyhow::anyhow!("AddNOC failed with status {}/{}", noc_status, noc_status_to_str(noc_status)));
+        return Err(anyhow::anyhow!(
+            "AddNOC failed with status {}/{}",
+            noc_status,
+            noc_status_to_str(noc_status)
+        ));
     }
     Ok(())
 }
@@ -293,7 +303,16 @@ pub(crate) async fn commission(
 
     push_ca_cert(&mut retrctx, cm, base.wrapping_add(2)).await?;
 
-    push_device_cert(&mut retrctx, cm, csrd, node_id, controller_id, fabric, base.wrapping_add(3)).await?;
+    push_device_cert(
+        &mut retrctx,
+        cm,
+        csrd,
+        node_id,
+        controller_id,
+        fabric,
+        base.wrapping_add(3),
+    )
+    .await?;
 
     let ses = commissioning_complete(connection, cm, node_id, controller_id, fabric).await?;
 
@@ -318,7 +337,10 @@ async fn arm_failsafe(
     )?;
     retrctx.send(&req).await?;
     let resp = retrctx.get_next_message().await?;
-    let status = resp.tlv.get_int(&[1, 0, 0, 1, 0]).context("ArmFailSafe: status missing")?;
+    let status = resp
+        .tlv
+        .get_int(&[1, 0, 0, 1, 0])
+        .context("ArmFailSafe: status missing")?;
     if status != 0 {
         return Err(anyhow::anyhow!("ArmFailSafe failed with status {}", status));
     }
@@ -370,9 +392,15 @@ async fn add_or_update_wifi(
     )?;
     retrctx.send(&req).await?;
     let resp = retrctx.get_next_message().await?;
-    let status = resp.tlv.get_int(&[1, 0, 0, 1, 0]).context("AddOrUpdateWifiNetwork: status missing")?;
+    let status = resp
+        .tlv
+        .get_int(&[1, 0, 0, 1, 0])
+        .context("AddOrUpdateWifiNetwork: status missing")?;
     if status != 0 {
-        return Err(anyhow::anyhow!("AddOrUpdateWifiNetwork failed with status {}", status));
+        return Err(anyhow::anyhow!(
+            "AddOrUpdateWifiNetwork failed with status {}",
+            status
+        ));
     }
     Ok(ssid.to_vec())
 }
@@ -414,9 +442,15 @@ async fn add_or_update_thread(
     )?;
     retrctx.send(&req).await?;
     let resp = retrctx.get_next_message().await?;
-    let status = resp.tlv.get_int(&[1, 0, 0, 1, 0]).context("AddOrUpdateThreadNetwork: status missing")?;
+    let status = resp
+        .tlv
+        .get_int(&[1, 0, 0, 1, 0])
+        .context("AddOrUpdateThreadNetwork: status missing")?;
     if status != 0 {
-        return Err(anyhow::anyhow!("AddOrUpdateThreadNetwork failed with status {}", status));
+        return Err(anyhow::anyhow!(
+            "AddOrUpdateThreadNetwork failed with status {}",
+            status
+        ));
     }
     let ext_pan_id = extract_thread_extended_pan_id(dataset)
         .ok_or_else(|| anyhow::anyhow!("Thread dataset missing Extended PAN ID (TLV type 0x02)"))?
@@ -443,9 +477,15 @@ async fn connect_network(
     )?;
     retrctx.send(&req).await?;
     let resp = retrctx.get_next_message().await?;
-    let status = resp.tlv.get_int(&[1, 0, 0, 1, 0]).context("ConnectNetwork: status missing")?;
+    let status = resp
+        .tlv
+        .get_int(&[1, 0, 0, 1, 0])
+        .context("ConnectNetwork: status missing")?;
     if status != 0 {
-        return Err(anyhow::anyhow!("ConnectNetwork failed with status {}", status));
+        return Err(anyhow::anyhow!(
+            "ConnectNetwork failed with status {}",
+            status
+        ));
     }
     Ok(())
 }
@@ -462,17 +502,19 @@ pub(crate) async fn commission_ble_phase(
 ) -> Result<()> {
     let mut retrctx = retransmit::RetrContext::new(ble_connection, pase_session);
     let base: u16 = rand::random();
-    let e_arm      = base;
+    let e_arm = base;
     //let e_reg      = base.wrapping_add(1);
     // run_attestation uses e_attest+0, e_attest+1, e_attest+2 (3 exchanges)
     //let e_attest   = base.wrapping_add(2);
-    let e_csr      = base.wrapping_add(5);
-    let e_ca       = base.wrapping_add(6);
-    let e_noc      = base.wrapping_add(7);
-    let e_net1     = base.wrapping_add(8);
-    let e_net2     = base.wrapping_add(9);
+    let e_csr = base.wrapping_add(5);
+    let e_ca = base.wrapping_add(6);
+    let e_noc = base.wrapping_add(7);
+    let e_net1 = base.wrapping_add(8);
+    let e_net2 = base.wrapping_add(9);
 
-    arm_failsafe(&mut retrctx, 60, e_arm).await.context("ArmFailSafe")?;
+    arm_failsafe(&mut retrctx, 60, e_arm)
+        .await
+        .context("ArmFailSafe")?;
     log::debug!("Failsafe armed for 60 seconds");
 
     //set_regulatory_config(&mut retrctx, e_reg).await.context("SetRegulatoryConfig")?;
@@ -485,7 +527,16 @@ pub(crate) async fn commission_ble_phase(
     log::debug!("CSR received");
     push_ca_cert(&mut retrctx, cm, e_ca).await?;
     log::debug!("CA certificate pushed");
-    push_device_cert(&mut retrctx, cm, csrd, node_id, controller_id, fabric, e_noc).await?;
+    push_device_cert(
+        &mut retrctx,
+        cm,
+        csrd,
+        node_id,
+        controller_id,
+        fabric,
+        e_noc,
+    )
+    .await?;
     log::debug!("Device certificate pushed");
 
     match network_creds {

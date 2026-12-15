@@ -22,7 +22,10 @@ pub struct AttributePath {
 #[derive(Debug, Clone, PartialEq)]
 pub enum AttributeData {
     Value(TlvItemValue),
-    Status { status: u8, cluster_status: Option<u8> },
+    Status {
+        status: u8,
+        cluster_status: Option<u8>,
+    },
 }
 
 /// One decoded AttributeReportIB.
@@ -183,7 +186,12 @@ mod tests {
         let value_tlv = bool_value_tlv(true);
         let msg = device_messages::im_report_data(
             7,
-            &[AttrReport::Data { endpoint: 1, cluster: 6, attribute: 0, value_tlv }],
+            &[AttrReport::Data {
+                endpoint: 1,
+                cluster: 6,
+                attribute: 0,
+                value_tlv,
+            }],
             -1,
             Some(0x1234),
             false,
@@ -210,7 +218,10 @@ mod tests {
         assert_eq!(rep.path.endpoint, Some(1));
         assert_eq!(
             rep.data,
-            AttributeData::Status { status: 0x86, cluster_status: None }
+            AttributeData::Status {
+                status: 0x86,
+                cluster_status: None
+            }
         );
     }
 
@@ -220,8 +231,18 @@ mod tests {
         let msg = device_messages::im_report_data(
             7,
             &[
-                AttrReport::Data { endpoint: 1, cluster: 6, attribute: 0, value_tlv },
-                AttrReport::Status { endpoint: 2, cluster: 8, attribute: 3, status: 1 },
+                AttrReport::Data {
+                    endpoint: 1,
+                    cluster: 6,
+                    attribute: 0,
+                    value_tlv,
+                },
+                AttrReport::Status {
+                    endpoint: 2,
+                    cluster: 8,
+                    attribute: 3,
+                    status: 1,
+                },
             ],
             -1,
             None,
@@ -232,8 +253,14 @@ mod tests {
         assert_eq!(rd.subscription_id, None);
         assert!(rd.more_chunks);
         assert_eq!(rd.attribute_reports.len(), 2);
-        assert!(matches!(rd.attribute_reports[0].data, AttributeData::Value(_)));
-        assert!(matches!(rd.attribute_reports[1].data, AttributeData::Status { status: 1, .. }));
+        assert!(matches!(
+            rd.attribute_reports[0].data,
+            AttributeData::Value(_)
+        ));
+        assert!(matches!(
+            rd.attribute_reports[1].data,
+            AttributeData::Status { status: 1, .. }
+        ));
     }
 
     #[test]
@@ -299,7 +326,12 @@ mod tests {
         let chunk1 = parse_payload(
             &device_messages::im_report_data(
                 7,
-                &[AttrReport::Data { endpoint: 1, cluster: 6, attribute: 0, value_tlv: v1 }],
+                &[AttrReport::Data {
+                    endpoint: 1,
+                    cluster: 6,
+                    attribute: 0,
+                    value_tlv: v1,
+                }],
                 -1,
                 Some(5),
                 true,
@@ -310,7 +342,12 @@ mod tests {
         let chunk2 = parse_payload(
             &device_messages::im_report_data(
                 7,
-                &[AttrReport::Data { endpoint: 2, cluster: 6, attribute: 0, value_tlv: v2 }],
+                &[AttrReport::Data {
+                    endpoint: 2,
+                    cluster: 6,
+                    attribute: 0,
+                    value_tlv: v2,
+                }],
                 -1,
                 None,
                 false,

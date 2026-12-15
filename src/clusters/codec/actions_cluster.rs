@@ -9,7 +9,6 @@ use crate::tlv;
 use anyhow;
 use serde_json;
 
-
 // Enum definitions
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -217,10 +216,11 @@ pub struct EndpointList {
 
 /// Encode InstantAction command (0x00)
 pub fn encode_instant_action(action_id: u16, invoke_id: Option<u32>) -> anyhow::Result<Vec<u8>> {
-    let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
-        (0, tlv::TlvItemValueEnc::UInt16(action_id)).into(),
-    ];
-    if let Some(x) = invoke_id { tlv_fields.push((1, tlv::TlvItemValueEnc::UInt32(x)).into()); }
+    let mut tlv_fields: Vec<tlv::TlvItemEnc> =
+        vec![(0, tlv::TlvItemValueEnc::UInt16(action_id)).into()];
+    if let Some(x) = invoke_id {
+        tlv_fields.push((1, tlv::TlvItemValueEnc::UInt32(x)).into());
+    }
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(tlv_fields),
@@ -229,11 +229,16 @@ pub fn encode_instant_action(action_id: u16, invoke_id: Option<u32>) -> anyhow::
 }
 
 /// Encode InstantActionWithTransition command (0x01)
-pub fn encode_instant_action_with_transition(action_id: u16, invoke_id: Option<u32>, transition_time: u16) -> anyhow::Result<Vec<u8>> {
-    let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
-        (0, tlv::TlvItemValueEnc::UInt16(action_id)).into(),
-    ];
-    if let Some(x) = invoke_id { tlv_fields.push((1, tlv::TlvItemValueEnc::UInt32(x)).into()); }
+pub fn encode_instant_action_with_transition(
+    action_id: u16,
+    invoke_id: Option<u32>,
+    transition_time: u16,
+) -> anyhow::Result<Vec<u8>> {
+    let mut tlv_fields: Vec<tlv::TlvItemEnc> =
+        vec![(0, tlv::TlvItemValueEnc::UInt16(action_id)).into()];
+    if let Some(x) = invoke_id {
+        tlv_fields.push((1, tlv::TlvItemValueEnc::UInt32(x)).into());
+    }
     tlv_fields.push((2, tlv::TlvItemValueEnc::UInt16(transition_time)).into());
     let tlv = tlv::TlvItemEnc {
         tag: 0,
@@ -244,10 +249,11 @@ pub fn encode_instant_action_with_transition(action_id: u16, invoke_id: Option<u
 
 /// Encode StartAction command (0x02)
 pub fn encode_start_action(action_id: u16, invoke_id: Option<u32>) -> anyhow::Result<Vec<u8>> {
-    let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
-        (0, tlv::TlvItemValueEnc::UInt16(action_id)).into(),
-    ];
-    if let Some(x) = invoke_id { tlv_fields.push((1, tlv::TlvItemValueEnc::UInt32(x)).into()); }
+    let mut tlv_fields: Vec<tlv::TlvItemEnc> =
+        vec![(0, tlv::TlvItemValueEnc::UInt16(action_id)).into()];
+    if let Some(x) = invoke_id {
+        tlv_fields.push((1, tlv::TlvItemValueEnc::UInt32(x)).into());
+    }
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(tlv_fields),
@@ -256,11 +262,16 @@ pub fn encode_start_action(action_id: u16, invoke_id: Option<u32>) -> anyhow::Re
 }
 
 /// Encode StartActionWithDuration command (0x03)
-pub fn encode_start_action_with_duration(action_id: u16, invoke_id: Option<u32>, duration: u32) -> anyhow::Result<Vec<u8>> {
-    let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
-        (0, tlv::TlvItemValueEnc::UInt16(action_id)).into(),
-    ];
-    if let Some(x) = invoke_id { tlv_fields.push((1, tlv::TlvItemValueEnc::UInt32(x)).into()); }
+pub fn encode_start_action_with_duration(
+    action_id: u16,
+    invoke_id: Option<u32>,
+    duration: u32,
+) -> anyhow::Result<Vec<u8>> {
+    let mut tlv_fields: Vec<tlv::TlvItemEnc> =
+        vec![(0, tlv::TlvItemValueEnc::UInt16(action_id)).into()];
+    if let Some(x) = invoke_id {
+        tlv_fields.push((1, tlv::TlvItemValueEnc::UInt32(x)).into());
+    }
     tlv_fields.push((2, tlv::TlvItemValueEnc::UInt32(duration)).into());
     let tlv = tlv::TlvItemEnc {
         tag: 0,
@@ -271,10 +282,11 @@ pub fn encode_start_action_with_duration(action_id: u16, invoke_id: Option<u32>,
 
 /// Encode StopAction command (0x04)
 pub fn encode_stop_action(action_id: u16, invoke_id: Option<u32>) -> anyhow::Result<Vec<u8>> {
-    let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
-        (0, tlv::TlvItemValueEnc::UInt16(action_id)).into(),
-    ];
-    if let Some(x) = invoke_id { tlv_fields.push((1, tlv::TlvItemValueEnc::UInt32(x)).into()); }
+    let mut tlv_fields: Vec<tlv::TlvItemEnc> =
+        vec![(0, tlv::TlvItemValueEnc::UInt16(action_id)).into()];
+    if let Some(x) = invoke_id {
+        tlv_fields.push((1, tlv::TlvItemValueEnc::UInt32(x)).into());
+    }
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(tlv_fields),
@@ -284,10 +296,11 @@ pub fn encode_stop_action(action_id: u16, invoke_id: Option<u32>) -> anyhow::Res
 
 /// Encode PauseAction command (0x05)
 pub fn encode_pause_action(action_id: u16, invoke_id: Option<u32>) -> anyhow::Result<Vec<u8>> {
-    let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
-        (0, tlv::TlvItemValueEnc::UInt16(action_id)).into(),
-    ];
-    if let Some(x) = invoke_id { tlv_fields.push((1, tlv::TlvItemValueEnc::UInt32(x)).into()); }
+    let mut tlv_fields: Vec<tlv::TlvItemEnc> =
+        vec![(0, tlv::TlvItemValueEnc::UInt16(action_id)).into()];
+    if let Some(x) = invoke_id {
+        tlv_fields.push((1, tlv::TlvItemValueEnc::UInt32(x)).into());
+    }
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(tlv_fields),
@@ -296,11 +309,16 @@ pub fn encode_pause_action(action_id: u16, invoke_id: Option<u32>) -> anyhow::Re
 }
 
 /// Encode PauseActionWithDuration command (0x06)
-pub fn encode_pause_action_with_duration(action_id: u16, invoke_id: Option<u32>, duration: u32) -> anyhow::Result<Vec<u8>> {
-    let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
-        (0, tlv::TlvItemValueEnc::UInt16(action_id)).into(),
-    ];
-    if let Some(x) = invoke_id { tlv_fields.push((1, tlv::TlvItemValueEnc::UInt32(x)).into()); }
+pub fn encode_pause_action_with_duration(
+    action_id: u16,
+    invoke_id: Option<u32>,
+    duration: u32,
+) -> anyhow::Result<Vec<u8>> {
+    let mut tlv_fields: Vec<tlv::TlvItemEnc> =
+        vec![(0, tlv::TlvItemValueEnc::UInt16(action_id)).into()];
+    if let Some(x) = invoke_id {
+        tlv_fields.push((1, tlv::TlvItemValueEnc::UInt32(x)).into());
+    }
     tlv_fields.push((2, tlv::TlvItemValueEnc::UInt32(duration)).into());
     let tlv = tlv::TlvItemEnc {
         tag: 0,
@@ -311,10 +329,11 @@ pub fn encode_pause_action_with_duration(action_id: u16, invoke_id: Option<u32>,
 
 /// Encode ResumeAction command (0x07)
 pub fn encode_resume_action(action_id: u16, invoke_id: Option<u32>) -> anyhow::Result<Vec<u8>> {
-    let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
-        (0, tlv::TlvItemValueEnc::UInt16(action_id)).into(),
-    ];
-    if let Some(x) = invoke_id { tlv_fields.push((1, tlv::TlvItemValueEnc::UInt32(x)).into()); }
+    let mut tlv_fields: Vec<tlv::TlvItemEnc> =
+        vec![(0, tlv::TlvItemValueEnc::UInt16(action_id)).into()];
+    if let Some(x) = invoke_id {
+        tlv_fields.push((1, tlv::TlvItemValueEnc::UInt32(x)).into());
+    }
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(tlv_fields),
@@ -324,10 +343,11 @@ pub fn encode_resume_action(action_id: u16, invoke_id: Option<u32>) -> anyhow::R
 
 /// Encode EnableAction command (0x08)
 pub fn encode_enable_action(action_id: u16, invoke_id: Option<u32>) -> anyhow::Result<Vec<u8>> {
-    let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
-        (0, tlv::TlvItemValueEnc::UInt16(action_id)).into(),
-    ];
-    if let Some(x) = invoke_id { tlv_fields.push((1, tlv::TlvItemValueEnc::UInt32(x)).into()); }
+    let mut tlv_fields: Vec<tlv::TlvItemEnc> =
+        vec![(0, tlv::TlvItemValueEnc::UInt16(action_id)).into()];
+    if let Some(x) = invoke_id {
+        tlv_fields.push((1, tlv::TlvItemValueEnc::UInt32(x)).into());
+    }
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(tlv_fields),
@@ -336,11 +356,16 @@ pub fn encode_enable_action(action_id: u16, invoke_id: Option<u32>) -> anyhow::R
 }
 
 /// Encode EnableActionWithDuration command (0x09)
-pub fn encode_enable_action_with_duration(action_id: u16, invoke_id: Option<u32>, duration: u32) -> anyhow::Result<Vec<u8>> {
-    let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
-        (0, tlv::TlvItemValueEnc::UInt16(action_id)).into(),
-    ];
-    if let Some(x) = invoke_id { tlv_fields.push((1, tlv::TlvItemValueEnc::UInt32(x)).into()); }
+pub fn encode_enable_action_with_duration(
+    action_id: u16,
+    invoke_id: Option<u32>,
+    duration: u32,
+) -> anyhow::Result<Vec<u8>> {
+    let mut tlv_fields: Vec<tlv::TlvItemEnc> =
+        vec![(0, tlv::TlvItemValueEnc::UInt16(action_id)).into()];
+    if let Some(x) = invoke_id {
+        tlv_fields.push((1, tlv::TlvItemValueEnc::UInt32(x)).into());
+    }
     tlv_fields.push((2, tlv::TlvItemValueEnc::UInt32(duration)).into());
     let tlv = tlv::TlvItemEnc {
         tag: 0,
@@ -351,10 +376,11 @@ pub fn encode_enable_action_with_duration(action_id: u16, invoke_id: Option<u32>
 
 /// Encode DisableAction command (0x0A)
 pub fn encode_disable_action(action_id: u16, invoke_id: Option<u32>) -> anyhow::Result<Vec<u8>> {
-    let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
-        (0, tlv::TlvItemValueEnc::UInt16(action_id)).into(),
-    ];
-    if let Some(x) = invoke_id { tlv_fields.push((1, tlv::TlvItemValueEnc::UInt32(x)).into()); }
+    let mut tlv_fields: Vec<tlv::TlvItemEnc> =
+        vec![(0, tlv::TlvItemValueEnc::UInt16(action_id)).into()];
+    if let Some(x) = invoke_id {
+        tlv_fields.push((1, tlv::TlvItemValueEnc::UInt32(x)).into());
+    }
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(tlv_fields),
@@ -363,11 +389,16 @@ pub fn encode_disable_action(action_id: u16, invoke_id: Option<u32>) -> anyhow::
 }
 
 /// Encode DisableActionWithDuration command (0x0B)
-pub fn encode_disable_action_with_duration(action_id: u16, invoke_id: Option<u32>, duration: u32) -> anyhow::Result<Vec<u8>> {
-    let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
-        (0, tlv::TlvItemValueEnc::UInt16(action_id)).into(),
-    ];
-    if let Some(x) = invoke_id { tlv_fields.push((1, tlv::TlvItemValueEnc::UInt32(x)).into()); }
+pub fn encode_disable_action_with_duration(
+    action_id: u16,
+    invoke_id: Option<u32>,
+    duration: u32,
+) -> anyhow::Result<Vec<u8>> {
+    let mut tlv_fields: Vec<tlv::TlvItemEnc> =
+        vec![(0, tlv::TlvItemValueEnc::UInt16(action_id)).into()];
+    if let Some(x) = invoke_id {
+        tlv_fields.push((1, tlv::TlvItemValueEnc::UInt32(x)).into());
+    }
     tlv_fields.push((2, tlv::TlvItemValueEnc::UInt32(duration)).into());
     let tlv = tlv::TlvItemEnc {
         tag: 0,
@@ -386,10 +417,14 @@ pub fn decode_action_list(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<Action>
             res.push(Action {
                 action_id: item.get_int(&[0]).map(|v| v as u16),
                 name: item.get_string_owned(&[1]),
-                type_: item.get_int(&[2]).and_then(|v| ActionType::from_u8(v as u8)),
+                type_: item
+                    .get_int(&[2])
+                    .and_then(|v| ActionType::from_u8(v as u8)),
                 endpoint_list_id: item.get_int(&[3]).map(|v| v as u16),
                 supported_commands: item.get_int(&[4]).map(|v| v as u8),
-                state: item.get_int(&[5]).and_then(|v| ActionState::from_u8(v as u8)),
+                state: item
+                    .get_int(&[5])
+                    .and_then(|v| ActionState::from_u8(v as u8)),
             });
         }
     }
@@ -404,10 +439,21 @@ pub fn decode_endpoint_lists(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<Endp
             res.push(EndpointList {
                 endpoint_list_id: item.get_int(&[0]).map(|v| v as u16),
                 name: item.get_string_owned(&[1]),
-                type_: item.get_int(&[2]).and_then(|v| EndpointListType::from_u8(v as u8)),
+                type_: item
+                    .get_int(&[2])
+                    .and_then(|v| EndpointListType::from_u8(v as u8)),
                 endpoints: {
                     if let Some(tlv::TlvItemValue::List(l)) = item.get(&[3]) {
-                        let items: Vec<u16> = l.iter().filter_map(|e| { if let tlv::TlvItemValue::Int(v) = &e.value { Some(*v as u16) } else { None } }).collect();
+                        let items: Vec<u16> = l
+                            .iter()
+                            .filter_map(|e| {
+                                if let tlv::TlvItemValue::Int(v) = &e.value {
+                                    Some(*v as u16)
+                                } else {
+                                    None
+                                }
+                            })
+                            .collect();
                         Some(items)
                     } else {
                         None
@@ -428,7 +474,6 @@ pub fn decode_setup_url(inp: &tlv::TlvItemValue) -> anyhow::Result<String> {
     }
 }
 
-
 // JSON dispatcher function
 
 /// Decode attribute value and return as JSON string
@@ -440,31 +485,32 @@ pub fn decode_setup_url(inp: &tlv::TlvItemValue) -> anyhow::Result<String> {
 ///
 /// # Returns
 /// JSON string representation of the decoded value or error
-pub fn decode_attribute_json(cluster_id: u32, attribute_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_attribute_json(
+    cluster_id: u32,
+    attribute_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     // Verify this is the correct cluster
     if ![0x0025].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x0025], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x0025], got {}\"}}",
+            cluster_id
+        );
     }
 
     match attribute_id {
-        0x0000 => {
-            match decode_action_list(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0001 => {
-            match decode_endpoint_lists(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0002 => {
-            match decode_setup_url(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x0000 => match decode_action_list(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0001 => match decode_endpoint_lists(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0002 => match decode_setup_url(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown attribute ID: {}\"}}", attribute_id),
     }
 }
@@ -521,57 +567,231 @@ pub fn get_command_name(cmd_id: u32) -> Option<&'static str> {
 pub fn get_command_schema(cmd_id: u32) -> Option<Vec<crate::clusters::codec::CommandField>> {
     match cmd_id {
         0x00 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "action_id", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "invoke_id", kind: crate::clusters::codec::FieldKind::U32, optional: true, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "action_id",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "invoke_id",
+                kind: crate::clusters::codec::FieldKind::U32,
+                optional: true,
+                nullable: false,
+            },
         ]),
         0x01 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "action_id", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "invoke_id", kind: crate::clusters::codec::FieldKind::U32, optional: true, nullable: false },
-            crate::clusters::codec::CommandField { tag: 2, name: "transition_time", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "action_id",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "invoke_id",
+                kind: crate::clusters::codec::FieldKind::U32,
+                optional: true,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 2,
+                name: "transition_time",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
         ]),
         0x02 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "action_id", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "invoke_id", kind: crate::clusters::codec::FieldKind::U32, optional: true, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "action_id",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "invoke_id",
+                kind: crate::clusters::codec::FieldKind::U32,
+                optional: true,
+                nullable: false,
+            },
         ]),
         0x03 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "action_id", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "invoke_id", kind: crate::clusters::codec::FieldKind::U32, optional: true, nullable: false },
-            crate::clusters::codec::CommandField { tag: 2, name: "duration", kind: crate::clusters::codec::FieldKind::U32, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "action_id",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "invoke_id",
+                kind: crate::clusters::codec::FieldKind::U32,
+                optional: true,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 2,
+                name: "duration",
+                kind: crate::clusters::codec::FieldKind::U32,
+                optional: false,
+                nullable: false,
+            },
         ]),
         0x04 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "action_id", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "invoke_id", kind: crate::clusters::codec::FieldKind::U32, optional: true, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "action_id",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "invoke_id",
+                kind: crate::clusters::codec::FieldKind::U32,
+                optional: true,
+                nullable: false,
+            },
         ]),
         0x05 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "action_id", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "invoke_id", kind: crate::clusters::codec::FieldKind::U32, optional: true, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "action_id",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "invoke_id",
+                kind: crate::clusters::codec::FieldKind::U32,
+                optional: true,
+                nullable: false,
+            },
         ]),
         0x06 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "action_id", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "invoke_id", kind: crate::clusters::codec::FieldKind::U32, optional: true, nullable: false },
-            crate::clusters::codec::CommandField { tag: 2, name: "duration", kind: crate::clusters::codec::FieldKind::U32, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "action_id",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "invoke_id",
+                kind: crate::clusters::codec::FieldKind::U32,
+                optional: true,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 2,
+                name: "duration",
+                kind: crate::clusters::codec::FieldKind::U32,
+                optional: false,
+                nullable: false,
+            },
         ]),
         0x07 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "action_id", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "invoke_id", kind: crate::clusters::codec::FieldKind::U32, optional: true, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "action_id",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "invoke_id",
+                kind: crate::clusters::codec::FieldKind::U32,
+                optional: true,
+                nullable: false,
+            },
         ]),
         0x08 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "action_id", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "invoke_id", kind: crate::clusters::codec::FieldKind::U32, optional: true, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "action_id",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "invoke_id",
+                kind: crate::clusters::codec::FieldKind::U32,
+                optional: true,
+                nullable: false,
+            },
         ]),
         0x09 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "action_id", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "invoke_id", kind: crate::clusters::codec::FieldKind::U32, optional: true, nullable: false },
-            crate::clusters::codec::CommandField { tag: 2, name: "duration", kind: crate::clusters::codec::FieldKind::U32, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "action_id",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "invoke_id",
+                kind: crate::clusters::codec::FieldKind::U32,
+                optional: true,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 2,
+                name: "duration",
+                kind: crate::clusters::codec::FieldKind::U32,
+                optional: false,
+                nullable: false,
+            },
         ]),
         0x0A => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "action_id", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "invoke_id", kind: crate::clusters::codec::FieldKind::U32, optional: true, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "action_id",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "invoke_id",
+                kind: crate::clusters::codec::FieldKind::U32,
+                optional: true,
+                nullable: false,
+            },
         ]),
         0x0B => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "action_id", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "invoke_id", kind: crate::clusters::codec::FieldKind::U32, optional: true, nullable: false },
-            crate::clusters::codec::CommandField { tag: 2, name: "duration", kind: crate::clusters::codec::FieldKind::U32, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "action_id",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "invoke_id",
+                kind: crate::clusters::codec::FieldKind::U32,
+                optional: true,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 2,
+                name: "duration",
+                kind: crate::clusters::codec::FieldKind::U32,
+                optional: false,
+                nullable: false,
+            },
         ]),
         _ => None,
     }
@@ -580,69 +800,70 @@ pub fn get_command_schema(cmd_id: u32) -> Option<Vec<crate::clusters::codec::Com
 pub fn encode_command_json(cmd_id: u32, args: &serde_json::Value) -> anyhow::Result<Vec<u8>> {
     match cmd_id {
         0x00 => {
-        let action_id = crate::clusters::codec::json_util::get_u16(args, "action_id")?;
-        let invoke_id = crate::clusters::codec::json_util::get_opt_u32(args, "invoke_id")?;
-        encode_instant_action(action_id, invoke_id)
+            let action_id = crate::clusters::codec::json_util::get_u16(args, "action_id")?;
+            let invoke_id = crate::clusters::codec::json_util::get_opt_u32(args, "invoke_id")?;
+            encode_instant_action(action_id, invoke_id)
         }
         0x01 => {
-        let action_id = crate::clusters::codec::json_util::get_u16(args, "action_id")?;
-        let invoke_id = crate::clusters::codec::json_util::get_opt_u32(args, "invoke_id")?;
-        let transition_time = crate::clusters::codec::json_util::get_u16(args, "transition_time")?;
-        encode_instant_action_with_transition(action_id, invoke_id, transition_time)
+            let action_id = crate::clusters::codec::json_util::get_u16(args, "action_id")?;
+            let invoke_id = crate::clusters::codec::json_util::get_opt_u32(args, "invoke_id")?;
+            let transition_time =
+                crate::clusters::codec::json_util::get_u16(args, "transition_time")?;
+            encode_instant_action_with_transition(action_id, invoke_id, transition_time)
         }
         0x02 => {
-        let action_id = crate::clusters::codec::json_util::get_u16(args, "action_id")?;
-        let invoke_id = crate::clusters::codec::json_util::get_opt_u32(args, "invoke_id")?;
-        encode_start_action(action_id, invoke_id)
+            let action_id = crate::clusters::codec::json_util::get_u16(args, "action_id")?;
+            let invoke_id = crate::clusters::codec::json_util::get_opt_u32(args, "invoke_id")?;
+            encode_start_action(action_id, invoke_id)
         }
         0x03 => {
-        let action_id = crate::clusters::codec::json_util::get_u16(args, "action_id")?;
-        let invoke_id = crate::clusters::codec::json_util::get_opt_u32(args, "invoke_id")?;
-        let duration = crate::clusters::codec::json_util::get_u32(args, "duration")?;
-        encode_start_action_with_duration(action_id, invoke_id, duration)
+            let action_id = crate::clusters::codec::json_util::get_u16(args, "action_id")?;
+            let invoke_id = crate::clusters::codec::json_util::get_opt_u32(args, "invoke_id")?;
+            let duration = crate::clusters::codec::json_util::get_u32(args, "duration")?;
+            encode_start_action_with_duration(action_id, invoke_id, duration)
         }
         0x04 => {
-        let action_id = crate::clusters::codec::json_util::get_u16(args, "action_id")?;
-        let invoke_id = crate::clusters::codec::json_util::get_opt_u32(args, "invoke_id")?;
-        encode_stop_action(action_id, invoke_id)
+            let action_id = crate::clusters::codec::json_util::get_u16(args, "action_id")?;
+            let invoke_id = crate::clusters::codec::json_util::get_opt_u32(args, "invoke_id")?;
+            encode_stop_action(action_id, invoke_id)
         }
         0x05 => {
-        let action_id = crate::clusters::codec::json_util::get_u16(args, "action_id")?;
-        let invoke_id = crate::clusters::codec::json_util::get_opt_u32(args, "invoke_id")?;
-        encode_pause_action(action_id, invoke_id)
+            let action_id = crate::clusters::codec::json_util::get_u16(args, "action_id")?;
+            let invoke_id = crate::clusters::codec::json_util::get_opt_u32(args, "invoke_id")?;
+            encode_pause_action(action_id, invoke_id)
         }
         0x06 => {
-        let action_id = crate::clusters::codec::json_util::get_u16(args, "action_id")?;
-        let invoke_id = crate::clusters::codec::json_util::get_opt_u32(args, "invoke_id")?;
-        let duration = crate::clusters::codec::json_util::get_u32(args, "duration")?;
-        encode_pause_action_with_duration(action_id, invoke_id, duration)
+            let action_id = crate::clusters::codec::json_util::get_u16(args, "action_id")?;
+            let invoke_id = crate::clusters::codec::json_util::get_opt_u32(args, "invoke_id")?;
+            let duration = crate::clusters::codec::json_util::get_u32(args, "duration")?;
+            encode_pause_action_with_duration(action_id, invoke_id, duration)
         }
         0x07 => {
-        let action_id = crate::clusters::codec::json_util::get_u16(args, "action_id")?;
-        let invoke_id = crate::clusters::codec::json_util::get_opt_u32(args, "invoke_id")?;
-        encode_resume_action(action_id, invoke_id)
+            let action_id = crate::clusters::codec::json_util::get_u16(args, "action_id")?;
+            let invoke_id = crate::clusters::codec::json_util::get_opt_u32(args, "invoke_id")?;
+            encode_resume_action(action_id, invoke_id)
         }
         0x08 => {
-        let action_id = crate::clusters::codec::json_util::get_u16(args, "action_id")?;
-        let invoke_id = crate::clusters::codec::json_util::get_opt_u32(args, "invoke_id")?;
-        encode_enable_action(action_id, invoke_id)
+            let action_id = crate::clusters::codec::json_util::get_u16(args, "action_id")?;
+            let invoke_id = crate::clusters::codec::json_util::get_opt_u32(args, "invoke_id")?;
+            encode_enable_action(action_id, invoke_id)
         }
         0x09 => {
-        let action_id = crate::clusters::codec::json_util::get_u16(args, "action_id")?;
-        let invoke_id = crate::clusters::codec::json_util::get_opt_u32(args, "invoke_id")?;
-        let duration = crate::clusters::codec::json_util::get_u32(args, "duration")?;
-        encode_enable_action_with_duration(action_id, invoke_id, duration)
+            let action_id = crate::clusters::codec::json_util::get_u16(args, "action_id")?;
+            let invoke_id = crate::clusters::codec::json_util::get_opt_u32(args, "invoke_id")?;
+            let duration = crate::clusters::codec::json_util::get_u32(args, "duration")?;
+            encode_enable_action_with_duration(action_id, invoke_id, duration)
         }
         0x0A => {
-        let action_id = crate::clusters::codec::json_util::get_u16(args, "action_id")?;
-        let invoke_id = crate::clusters::codec::json_util::get_opt_u32(args, "invoke_id")?;
-        encode_disable_action(action_id, invoke_id)
+            let action_id = crate::clusters::codec::json_util::get_u16(args, "action_id")?;
+            let invoke_id = crate::clusters::codec::json_util::get_opt_u32(args, "invoke_id")?;
+            encode_disable_action(action_id, invoke_id)
         }
         0x0B => {
-        let action_id = crate::clusters::codec::json_util::get_u16(args, "action_id")?;
-        let invoke_id = crate::clusters::codec::json_util::get_opt_u32(args, "invoke_id")?;
-        let duration = crate::clusters::codec::json_util::get_u32(args, "duration")?;
-        encode_disable_action_with_duration(action_id, invoke_id, duration)
+            let action_id = crate::clusters::codec::json_util::get_u16(args, "action_id")?;
+            let invoke_id = crate::clusters::codec::json_util::get_opt_u32(args, "invoke_id")?;
+            let duration = crate::clusters::codec::json_util::get_u32(args, "duration")?;
+            encode_disable_action_with_duration(action_id, invoke_id, duration)
         }
         _ => Err(anyhow::anyhow!("unknown command ID: 0x{:02X}", cmd_id)),
     }
@@ -651,92 +872,256 @@ pub fn encode_command_json(cmd_id: u32, args: &serde_json::Value) -> anyhow::Res
 // Typed facade (invokes + reads)
 
 /// Invoke `InstantAction` command on cluster `Actions`.
-pub async fn instant_action(conn: &crate::controller::Connection, endpoint: u16, action_id: u16, invoke_id: Option<u32>) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_ACTIONS, crate::clusters::defs::CLUSTER_ACTIONS_CMD_ID_INSTANTACTION, &encode_instant_action(action_id, invoke_id)?).await?;
+pub async fn instant_action(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    action_id: u16,
+    invoke_id: Option<u32>,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_ACTIONS,
+        crate::clusters::defs::CLUSTER_ACTIONS_CMD_ID_INSTANTACTION,
+        &encode_instant_action(action_id, invoke_id)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `InstantActionWithTransition` command on cluster `Actions`.
-pub async fn instant_action_with_transition(conn: &crate::controller::Connection, endpoint: u16, action_id: u16, invoke_id: Option<u32>, transition_time: u16) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_ACTIONS, crate::clusters::defs::CLUSTER_ACTIONS_CMD_ID_INSTANTACTIONWITHTRANSITION, &encode_instant_action_with_transition(action_id, invoke_id, transition_time)?).await?;
+pub async fn instant_action_with_transition(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    action_id: u16,
+    invoke_id: Option<u32>,
+    transition_time: u16,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_ACTIONS,
+        crate::clusters::defs::CLUSTER_ACTIONS_CMD_ID_INSTANTACTIONWITHTRANSITION,
+        &encode_instant_action_with_transition(action_id, invoke_id, transition_time)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `StartAction` command on cluster `Actions`.
-pub async fn start_action(conn: &crate::controller::Connection, endpoint: u16, action_id: u16, invoke_id: Option<u32>) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_ACTIONS, crate::clusters::defs::CLUSTER_ACTIONS_CMD_ID_STARTACTION, &encode_start_action(action_id, invoke_id)?).await?;
+pub async fn start_action(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    action_id: u16,
+    invoke_id: Option<u32>,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_ACTIONS,
+        crate::clusters::defs::CLUSTER_ACTIONS_CMD_ID_STARTACTION,
+        &encode_start_action(action_id, invoke_id)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `StartActionWithDuration` command on cluster `Actions`.
-pub async fn start_action_with_duration(conn: &crate::controller::Connection, endpoint: u16, action_id: u16, invoke_id: Option<u32>, duration: u32) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_ACTIONS, crate::clusters::defs::CLUSTER_ACTIONS_CMD_ID_STARTACTIONWITHDURATION, &encode_start_action_with_duration(action_id, invoke_id, duration)?).await?;
+pub async fn start_action_with_duration(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    action_id: u16,
+    invoke_id: Option<u32>,
+    duration: u32,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_ACTIONS,
+        crate::clusters::defs::CLUSTER_ACTIONS_CMD_ID_STARTACTIONWITHDURATION,
+        &encode_start_action_with_duration(action_id, invoke_id, duration)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `StopAction` command on cluster `Actions`.
-pub async fn stop_action(conn: &crate::controller::Connection, endpoint: u16, action_id: u16, invoke_id: Option<u32>) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_ACTIONS, crate::clusters::defs::CLUSTER_ACTIONS_CMD_ID_STOPACTION, &encode_stop_action(action_id, invoke_id)?).await?;
+pub async fn stop_action(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    action_id: u16,
+    invoke_id: Option<u32>,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_ACTIONS,
+        crate::clusters::defs::CLUSTER_ACTIONS_CMD_ID_STOPACTION,
+        &encode_stop_action(action_id, invoke_id)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `PauseAction` command on cluster `Actions`.
-pub async fn pause_action(conn: &crate::controller::Connection, endpoint: u16, action_id: u16, invoke_id: Option<u32>) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_ACTIONS, crate::clusters::defs::CLUSTER_ACTIONS_CMD_ID_PAUSEACTION, &encode_pause_action(action_id, invoke_id)?).await?;
+pub async fn pause_action(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    action_id: u16,
+    invoke_id: Option<u32>,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_ACTIONS,
+        crate::clusters::defs::CLUSTER_ACTIONS_CMD_ID_PAUSEACTION,
+        &encode_pause_action(action_id, invoke_id)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `PauseActionWithDuration` command on cluster `Actions`.
-pub async fn pause_action_with_duration(conn: &crate::controller::Connection, endpoint: u16, action_id: u16, invoke_id: Option<u32>, duration: u32) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_ACTIONS, crate::clusters::defs::CLUSTER_ACTIONS_CMD_ID_PAUSEACTIONWITHDURATION, &encode_pause_action_with_duration(action_id, invoke_id, duration)?).await?;
+pub async fn pause_action_with_duration(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    action_id: u16,
+    invoke_id: Option<u32>,
+    duration: u32,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_ACTIONS,
+        crate::clusters::defs::CLUSTER_ACTIONS_CMD_ID_PAUSEACTIONWITHDURATION,
+        &encode_pause_action_with_duration(action_id, invoke_id, duration)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `ResumeAction` command on cluster `Actions`.
-pub async fn resume_action(conn: &crate::controller::Connection, endpoint: u16, action_id: u16, invoke_id: Option<u32>) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_ACTIONS, crate::clusters::defs::CLUSTER_ACTIONS_CMD_ID_RESUMEACTION, &encode_resume_action(action_id, invoke_id)?).await?;
+pub async fn resume_action(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    action_id: u16,
+    invoke_id: Option<u32>,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_ACTIONS,
+        crate::clusters::defs::CLUSTER_ACTIONS_CMD_ID_RESUMEACTION,
+        &encode_resume_action(action_id, invoke_id)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `EnableAction` command on cluster `Actions`.
-pub async fn enable_action(conn: &crate::controller::Connection, endpoint: u16, action_id: u16, invoke_id: Option<u32>) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_ACTIONS, crate::clusters::defs::CLUSTER_ACTIONS_CMD_ID_ENABLEACTION, &encode_enable_action(action_id, invoke_id)?).await?;
+pub async fn enable_action(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    action_id: u16,
+    invoke_id: Option<u32>,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_ACTIONS,
+        crate::clusters::defs::CLUSTER_ACTIONS_CMD_ID_ENABLEACTION,
+        &encode_enable_action(action_id, invoke_id)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `EnableActionWithDuration` command on cluster `Actions`.
-pub async fn enable_action_with_duration(conn: &crate::controller::Connection, endpoint: u16, action_id: u16, invoke_id: Option<u32>, duration: u32) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_ACTIONS, crate::clusters::defs::CLUSTER_ACTIONS_CMD_ID_ENABLEACTIONWITHDURATION, &encode_enable_action_with_duration(action_id, invoke_id, duration)?).await?;
+pub async fn enable_action_with_duration(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    action_id: u16,
+    invoke_id: Option<u32>,
+    duration: u32,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_ACTIONS,
+        crate::clusters::defs::CLUSTER_ACTIONS_CMD_ID_ENABLEACTIONWITHDURATION,
+        &encode_enable_action_with_duration(action_id, invoke_id, duration)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `DisableAction` command on cluster `Actions`.
-pub async fn disable_action(conn: &crate::controller::Connection, endpoint: u16, action_id: u16, invoke_id: Option<u32>) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_ACTIONS, crate::clusters::defs::CLUSTER_ACTIONS_CMD_ID_DISABLEACTION, &encode_disable_action(action_id, invoke_id)?).await?;
+pub async fn disable_action(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    action_id: u16,
+    invoke_id: Option<u32>,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_ACTIONS,
+        crate::clusters::defs::CLUSTER_ACTIONS_CMD_ID_DISABLEACTION,
+        &encode_disable_action(action_id, invoke_id)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `DisableActionWithDuration` command on cluster `Actions`.
-pub async fn disable_action_with_duration(conn: &crate::controller::Connection, endpoint: u16, action_id: u16, invoke_id: Option<u32>, duration: u32) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_ACTIONS, crate::clusters::defs::CLUSTER_ACTIONS_CMD_ID_DISABLEACTIONWITHDURATION, &encode_disable_action_with_duration(action_id, invoke_id, duration)?).await?;
+pub async fn disable_action_with_duration(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    action_id: u16,
+    invoke_id: Option<u32>,
+    duration: u32,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_ACTIONS,
+        crate::clusters::defs::CLUSTER_ACTIONS_CMD_ID_DISABLEACTIONWITHDURATION,
+        &encode_disable_action_with_duration(action_id, invoke_id, duration)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Read `ActionList` attribute from cluster `Actions`.
-pub async fn read_action_list(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<Action>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ACTIONS, crate::clusters::defs::CLUSTER_ACTIONS_ATTR_ID_ACTIONLIST).await?;
+pub async fn read_action_list(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<Action>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_ACTIONS,
+            crate::clusters::defs::CLUSTER_ACTIONS_ATTR_ID_ACTIONLIST,
+        )
+        .await?;
     decode_action_list(&tlv)
 }
 
 /// Read `EndpointLists` attribute from cluster `Actions`.
-pub async fn read_endpoint_lists(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<EndpointList>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ACTIONS, crate::clusters::defs::CLUSTER_ACTIONS_ATTR_ID_ENDPOINTLISTS).await?;
+pub async fn read_endpoint_lists(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<EndpointList>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_ACTIONS,
+            crate::clusters::defs::CLUSTER_ACTIONS_ATTR_ID_ENDPOINTLISTS,
+        )
+        .await?;
     decode_endpoint_lists(&tlv)
 }
 
 /// Read `SetupURL` attribute from cluster `Actions`.
-pub async fn read_setup_url(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<String> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ACTIONS, crate::clusters::defs::CLUSTER_ACTIONS_ATTR_ID_SETUPURL).await?;
+pub async fn read_setup_url(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<String> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_ACTIONS,
+            crate::clusters::defs::CLUSTER_ACTIONS_ATTR_ID_SETUPURL,
+        )
+        .await?;
     decode_setup_url(&tlv)
 }
 
@@ -760,11 +1145,16 @@ pub struct ActionFailedEvent {
 /// Decode StateChanged event (0x00, priority: info)
 pub fn decode_state_changed_event(inp: &tlv::TlvItemValue) -> anyhow::Result<StateChangedEvent> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(StateChangedEvent {
-                                action_id: item.get_int(&[0]).map(|v| v as u16),
-                                invoke_id: item.get_int(&[1]).map(|v| v as u32),
-                                new_state: item.get_int(&[2]).and_then(|v| ActionState::from_u8(v as u8)),
+            action_id: item.get_int(&[0]).map(|v| v as u16),
+            invoke_id: item.get_int(&[1]).map(|v| v as u32),
+            new_state: item
+                .get_int(&[2])
+                .and_then(|v| ActionState::from_u8(v as u8)),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -774,40 +1164,49 @@ pub fn decode_state_changed_event(inp: &tlv::TlvItemValue) -> anyhow::Result<Sta
 /// Decode ActionFailed event (0x01, priority: info)
 pub fn decode_action_failed_event(inp: &tlv::TlvItemValue) -> anyhow::Result<ActionFailedEvent> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(ActionFailedEvent {
-                                action_id: item.get_int(&[0]).map(|v| v as u16),
-                                invoke_id: item.get_int(&[1]).map(|v| v as u32),
-                                new_state: item.get_int(&[2]).and_then(|v| ActionState::from_u8(v as u8)),
-                                error: item.get_int(&[3]).and_then(|v| ActionError::from_u8(v as u8)),
+            action_id: item.get_int(&[0]).map(|v| v as u16),
+            invoke_id: item.get_int(&[1]).map(|v| v as u32),
+            new_state: item
+                .get_int(&[2])
+                .and_then(|v| ActionState::from_u8(v as u8)),
+            error: item
+                .get_int(&[3])
+                .and_then(|v| ActionError::from_u8(v as u8)),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
     }
 }
 
-
 // Event JSON dispatcher
 
 /// Decode event value and return as JSON string
-pub fn decode_event_json(cluster_id: u32, event_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_event_json(
+    cluster_id: u32,
+    event_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     if ![0x0025].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x0025], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x0025], got {}\"}}",
+            cluster_id
+        );
     }
 
     match event_id {
-        0x00 => {
-            match decode_state_changed_event(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x01 => {
-            match decode_action_failed_event(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x00 => match decode_state_changed_event(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x01 => match decode_action_failed_event(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown event ID: {}\"}}", event_id),
     }
 }
@@ -817,9 +1216,5 @@ pub fn decode_event_json(cluster_id: u32, event_id: u32, tlv_value: &crate::tlv:
 /// # Returns
 /// Vector of tuples containing (event_id, event_name)
 pub fn get_event_list() -> Vec<(u32, &'static str)> {
-    vec![
-        (0x00, "StateChanged"),
-        (0x01, "ActionFailed"),
-    ]
+    vec![(0x00, "StateChanged"), (0x01, "ActionFailed")]
 }
-

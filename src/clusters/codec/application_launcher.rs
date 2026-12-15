@@ -9,9 +9,8 @@ use crate::tlv;
 use anyhow;
 use serde_json;
 
-
 // Import serialization helpers for octet strings
-use crate::clusters::helpers::{serialize_opt_bytes_as_hex};
+use crate::clusters::helpers::serialize_opt_bytes_as_hex;
 
 // Enum definitions
 
@@ -75,15 +74,23 @@ pub struct Application {
 // Command encoders
 
 /// Encode LaunchApp command (0x00)
-pub fn encode_launch_app(application: Application, data: Option<Vec<u8>>) -> anyhow::Result<Vec<u8>> {
-            // Encode struct ApplicationStruct
-            let mut application_fields = Vec::new();
-            if let Some(x) = application.catalog_vendor_id { application_fields.push((0, tlv::TlvItemValueEnc::UInt16(x)).into()); }
-            if let Some(x) = application.application_id { application_fields.push((1, tlv::TlvItemValueEnc::String(x.clone())).into()); }
-    let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
-        (0, tlv::TlvItemValueEnc::StructInvisible(application_fields)).into(),
-    ];
-    if let Some(x) = data { tlv_fields.push((1, tlv::TlvItemValueEnc::OctetString(x)).into()); }
+pub fn encode_launch_app(
+    application: Application,
+    data: Option<Vec<u8>>,
+) -> anyhow::Result<Vec<u8>> {
+    // Encode struct ApplicationStruct
+    let mut application_fields = Vec::new();
+    if let Some(x) = application.catalog_vendor_id {
+        application_fields.push((0, tlv::TlvItemValueEnc::UInt16(x)).into());
+    }
+    if let Some(x) = application.application_id {
+        application_fields.push((1, tlv::TlvItemValueEnc::String(x.clone())).into());
+    }
+    let mut tlv_fields: Vec<tlv::TlvItemEnc> =
+        vec![(0, tlv::TlvItemValueEnc::StructInvisible(application_fields)).into()];
+    if let Some(x) = data {
+        tlv_fields.push((1, tlv::TlvItemValueEnc::OctetString(x)).into());
+    }
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(tlv_fields),
@@ -93,30 +100,42 @@ pub fn encode_launch_app(application: Application, data: Option<Vec<u8>>) -> any
 
 /// Encode StopApp command (0x01)
 pub fn encode_stop_app(application: Application) -> anyhow::Result<Vec<u8>> {
-            // Encode struct ApplicationStruct
-            let mut application_fields = Vec::new();
-            if let Some(x) = application.catalog_vendor_id { application_fields.push((0, tlv::TlvItemValueEnc::UInt16(x)).into()); }
-            if let Some(x) = application.application_id { application_fields.push((1, tlv::TlvItemValueEnc::String(x.clone())).into()); }
+    // Encode struct ApplicationStruct
+    let mut application_fields = Vec::new();
+    if let Some(x) = application.catalog_vendor_id {
+        application_fields.push((0, tlv::TlvItemValueEnc::UInt16(x)).into());
+    }
+    if let Some(x) = application.application_id {
+        application_fields.push((1, tlv::TlvItemValueEnc::String(x.clone())).into());
+    }
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::StructInvisible(application_fields)).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::StructInvisible(application_fields),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
 
 /// Encode HideApp command (0x02)
 pub fn encode_hide_app(application: Application) -> anyhow::Result<Vec<u8>> {
-            // Encode struct ApplicationStruct
-            let mut application_fields = Vec::new();
-            if let Some(x) = application.catalog_vendor_id { application_fields.push((0, tlv::TlvItemValueEnc::UInt16(x)).into()); }
-            if let Some(x) = application.application_id { application_fields.push((1, tlv::TlvItemValueEnc::String(x.clone())).into()); }
+    // Encode struct ApplicationStruct
+    let mut application_fields = Vec::new();
+    if let Some(x) = application.catalog_vendor_id {
+        application_fields.push((0, tlv::TlvItemValueEnc::UInt16(x)).into());
+    }
+    if let Some(x) = application.application_id {
+        application_fields.push((1, tlv::TlvItemValueEnc::String(x.clone())).into());
+    }
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::StructInvisible(application_fields)).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::StructInvisible(application_fields),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
@@ -140,34 +159,39 @@ pub fn decode_catalog_list(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<u16>> 
 pub fn decode_current_app(inp: &tlv::TlvItemValue) -> anyhow::Result<Option<ApplicationEP>> {
     if let tlv::TlvItemValue::List(_fields) = inp {
         // Struct with fields
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(Some(ApplicationEP {
-                application: {
-                    if let Some(nested_tlv) = item.get(&[0]) {
-                        if let tlv::TlvItemValue::List(_) = nested_tlv {
-                            let nested_item = tlv::TlvItem { tag: 0, value: nested_tlv.clone() };
-                            Some(Application {
-                catalog_vendor_id: nested_item.get_int(&[0]).map(|v| v as u16),
-                application_id: nested_item.get_string_owned(&[1]),
-                            })
-                        } else {
-                            None
-                        }
+            application: {
+                if let Some(nested_tlv) = item.get(&[0]) {
+                    if let tlv::TlvItemValue::List(_) = nested_tlv {
+                        let nested_item = tlv::TlvItem {
+                            tag: 0,
+                            value: nested_tlv.clone(),
+                        };
+                        Some(Application {
+                            catalog_vendor_id: nested_item.get_int(&[0]).map(|v| v as u16),
+                            application_id: nested_item.get_string_owned(&[1]),
+                        })
                     } else {
                         None
                     }
-                },
-                endpoint: item.get_int(&[1]).map(|v| v as u16),
+                } else {
+                    None
+                }
+            },
+            endpoint: item.get_int(&[1]).map(|v| v as u16),
         }))
     //} else if let tlv::TlvItemValue::Null = inp {
     //    // Null value for nullable struct
     //    Ok(None)
     } else {
-    Ok(None)
-    //    Err(anyhow::anyhow!("Expected struct fields or null"))
+        Ok(None)
+        //    Err(anyhow::anyhow!("Expected struct fields or null"))
     }
 }
-
 
 // JSON dispatcher function
 
@@ -180,25 +204,28 @@ pub fn decode_current_app(inp: &tlv::TlvItemValue) -> anyhow::Result<Option<Appl
 ///
 /// # Returns
 /// JSON string representation of the decoded value or error
-pub fn decode_attribute_json(cluster_id: u32, attribute_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_attribute_json(
+    cluster_id: u32,
+    attribute_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     // Verify this is the correct cluster
     if ![0x050C].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x050C], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x050C], got {}\"}}",
+            cluster_id
+        );
     }
 
     match attribute_id {
-        0x0000 => {
-            match decode_catalog_list(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0001 => {
-            match decode_current_app(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x0000 => match decode_catalog_list(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0001 => match decode_current_app(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown attribute ID: {}\"}}", attribute_id),
     }
 }
@@ -208,20 +235,13 @@ pub fn decode_attribute_json(cluster_id: u32, attribute_id: u32, tlv_value: &cra
 /// # Returns
 /// Vector of tuples containing (attribute_id, attribute_name)
 pub fn get_attribute_list() -> Vec<(u32, &'static str)> {
-    vec![
-        (0x0000, "CatalogList"),
-        (0x0001, "CurrentApp"),
-    ]
+    vec![(0x0000, "CatalogList"), (0x0001, "CurrentApp")]
 }
 
 // Command listing
 
 pub fn get_command_list() -> Vec<(u32, &'static str)> {
-    vec![
-        (0x00, "LaunchApp"),
-        (0x01, "StopApp"),
-        (0x02, "HideApp"),
-    ]
+    vec![(0x00, "LaunchApp"), (0x01, "StopApp"), (0x02, "HideApp")]
 }
 
 pub fn get_command_name(cmd_id: u32) -> Option<&'static str> {
@@ -236,24 +256,56 @@ pub fn get_command_name(cmd_id: u32) -> Option<&'static str> {
 pub fn get_command_schema(cmd_id: u32) -> Option<Vec<crate::clusters::codec::CommandField>> {
     match cmd_id {
         0x00 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "application", kind: crate::clusters::codec::FieldKind::Struct { name: "ApplicationStruct" }, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "data", kind: crate::clusters::codec::FieldKind::OctetString, optional: true, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "application",
+                kind: crate::clusters::codec::FieldKind::Struct {
+                    name: "ApplicationStruct",
+                },
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "data",
+                kind: crate::clusters::codec::FieldKind::OctetString,
+                optional: true,
+                nullable: false,
+            },
         ]),
-        0x01 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "application", kind: crate::clusters::codec::FieldKind::Struct { name: "ApplicationStruct" }, optional: false, nullable: false },
-        ]),
-        0x02 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "application", kind: crate::clusters::codec::FieldKind::Struct { name: "ApplicationStruct" }, optional: false, nullable: false },
-        ]),
+        0x01 => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "application",
+            kind: crate::clusters::codec::FieldKind::Struct {
+                name: "ApplicationStruct",
+            },
+            optional: false,
+            nullable: false,
+        }]),
+        0x02 => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "application",
+            kind: crate::clusters::codec::FieldKind::Struct {
+                name: "ApplicationStruct",
+            },
+            optional: false,
+            nullable: false,
+        }]),
         _ => None,
     }
 }
 
 pub fn encode_command_json(cmd_id: u32, _args: &serde_json::Value) -> anyhow::Result<Vec<u8>> {
     match cmd_id {
-        0x00 => Err(anyhow::anyhow!("command \"LaunchApp\" has complex args: use raw mode")),
-        0x01 => Err(anyhow::anyhow!("command \"StopApp\" has complex args: use raw mode")),
-        0x02 => Err(anyhow::anyhow!("command \"HideApp\" has complex args: use raw mode")),
+        0x00 => Err(anyhow::anyhow!(
+            "command \"LaunchApp\" has complex args: use raw mode"
+        )),
+        0x01 => Err(anyhow::anyhow!(
+            "command \"StopApp\" has complex args: use raw mode"
+        )),
+        0x02 => Err(anyhow::anyhow!(
+            "command \"HideApp\" has complex args: use raw mode"
+        )),
         _ => Err(anyhow::anyhow!("unknown command ID: 0x{:02X}", cmd_id)),
     }
 }
@@ -270,10 +322,13 @@ pub struct LauncherResponse {
 /// Decode LauncherResponse command response (03)
 pub fn decode_launcher_response(inp: &tlv::TlvItemValue) -> anyhow::Result<LauncherResponse> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(LauncherResponse {
-                status: item.get_int(&[0]).and_then(|v| Status::from_u8(v as u8)),
-                data: item.get_octet_string_owned(&[1]),
+            status: item.get_int(&[0]).and_then(|v| Status::from_u8(v as u8)),
+            data: item.get_octet_string_owned(&[1]),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -283,32 +338,83 @@ pub fn decode_launcher_response(inp: &tlv::TlvItemValue) -> anyhow::Result<Launc
 // Typed facade (invokes + reads)
 
 /// Invoke `LaunchApp` command on cluster `Application Launcher`.
-pub async fn launch_app(conn: &crate::controller::Connection, endpoint: u16, application: Application, data: Option<Vec<u8>>) -> anyhow::Result<LauncherResponse> {
-    let tlv = conn.invoke_request2(endpoint, crate::clusters::defs::CLUSTER_ID_APPLICATION_LAUNCHER, crate::clusters::defs::CLUSTER_APPLICATION_LAUNCHER_CMD_ID_LAUNCHAPP, &encode_launch_app(application, data)?).await?;
+pub async fn launch_app(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    application: Application,
+    data: Option<Vec<u8>>,
+) -> anyhow::Result<LauncherResponse> {
+    let tlv = conn
+        .invoke_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_APPLICATION_LAUNCHER,
+            crate::clusters::defs::CLUSTER_APPLICATION_LAUNCHER_CMD_ID_LAUNCHAPP,
+            &encode_launch_app(application, data)?,
+        )
+        .await?;
     decode_launcher_response(&tlv)
 }
 
 /// Invoke `StopApp` command on cluster `Application Launcher`.
-pub async fn stop_app(conn: &crate::controller::Connection, endpoint: u16, application: Application) -> anyhow::Result<LauncherResponse> {
-    let tlv = conn.invoke_request2(endpoint, crate::clusters::defs::CLUSTER_ID_APPLICATION_LAUNCHER, crate::clusters::defs::CLUSTER_APPLICATION_LAUNCHER_CMD_ID_STOPAPP, &encode_stop_app(application)?).await?;
+pub async fn stop_app(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    application: Application,
+) -> anyhow::Result<LauncherResponse> {
+    let tlv = conn
+        .invoke_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_APPLICATION_LAUNCHER,
+            crate::clusters::defs::CLUSTER_APPLICATION_LAUNCHER_CMD_ID_STOPAPP,
+            &encode_stop_app(application)?,
+        )
+        .await?;
     decode_launcher_response(&tlv)
 }
 
 /// Invoke `HideApp` command on cluster `Application Launcher`.
-pub async fn hide_app(conn: &crate::controller::Connection, endpoint: u16, application: Application) -> anyhow::Result<LauncherResponse> {
-    let tlv = conn.invoke_request2(endpoint, crate::clusters::defs::CLUSTER_ID_APPLICATION_LAUNCHER, crate::clusters::defs::CLUSTER_APPLICATION_LAUNCHER_CMD_ID_HIDEAPP, &encode_hide_app(application)?).await?;
+pub async fn hide_app(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    application: Application,
+) -> anyhow::Result<LauncherResponse> {
+    let tlv = conn
+        .invoke_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_APPLICATION_LAUNCHER,
+            crate::clusters::defs::CLUSTER_APPLICATION_LAUNCHER_CMD_ID_HIDEAPP,
+            &encode_hide_app(application)?,
+        )
+        .await?;
     decode_launcher_response(&tlv)
 }
 
 /// Read `CatalogList` attribute from cluster `Application Launcher`.
-pub async fn read_catalog_list(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<u16>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_APPLICATION_LAUNCHER, crate::clusters::defs::CLUSTER_APPLICATION_LAUNCHER_ATTR_ID_CATALOGLIST).await?;
+pub async fn read_catalog_list(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<u16>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_APPLICATION_LAUNCHER,
+            crate::clusters::defs::CLUSTER_APPLICATION_LAUNCHER_ATTR_ID_CATALOGLIST,
+        )
+        .await?;
     decode_catalog_list(&tlv)
 }
 
 /// Read `CurrentApp` attribute from cluster `Application Launcher`.
-pub async fn read_current_app(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<ApplicationEP>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_APPLICATION_LAUNCHER, crate::clusters::defs::CLUSTER_APPLICATION_LAUNCHER_ATTR_ID_CURRENTAPP).await?;
+pub async fn read_current_app(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<ApplicationEP>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_APPLICATION_LAUNCHER,
+            crate::clusters::defs::CLUSTER_APPLICATION_LAUNCHER_ATTR_ID_CURRENTAPP,
+        )
+        .await?;
     decode_current_app(&tlv)
 }
-

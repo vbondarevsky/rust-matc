@@ -9,7 +9,6 @@ use crate::tlv;
 use anyhow;
 use serde_json;
 
-
 // Enum definitions
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -97,7 +96,6 @@ pub fn decode_supported_rinses(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<Nu
     Ok(res)
 }
 
-
 // JSON dispatcher function
 
 /// Decode attribute value and return as JSON string
@@ -109,37 +107,36 @@ pub fn decode_supported_rinses(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<Nu
 ///
 /// # Returns
 /// JSON string representation of the decoded value or error
-pub fn decode_attribute_json(cluster_id: u32, attribute_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_attribute_json(
+    cluster_id: u32,
+    attribute_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     // Verify this is the correct cluster
     if ![0x0053].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x0053], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x0053], got {}\"}}",
+            cluster_id
+        );
     }
 
     match attribute_id {
-        0x0000 => {
-            match decode_spin_speeds(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0001 => {
-            match decode_spin_speed_current(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0002 => {
-            match decode_number_of_rinses(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0003 => {
-            match decode_supported_rinses(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x0000 => match decode_spin_speeds(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0001 => match decode_spin_speed_current(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0002 => match decode_number_of_rinses(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0003 => match decode_supported_rinses(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown attribute ID: {}\"}}", attribute_id),
     }
 }
@@ -160,26 +157,61 @@ pub fn get_attribute_list() -> Vec<(u32, &'static str)> {
 // Typed facade (invokes + reads)
 
 /// Read `SpinSpeeds` attribute from cluster `Laundry Washer Controls`.
-pub async fn read_spin_speeds(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<String>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_LAUNDRY_WASHER_CONTROLS, crate::clusters::defs::CLUSTER_LAUNDRY_WASHER_CONTROLS_ATTR_ID_SPINSPEEDS).await?;
+pub async fn read_spin_speeds(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<String>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_LAUNDRY_WASHER_CONTROLS,
+            crate::clusters::defs::CLUSTER_LAUNDRY_WASHER_CONTROLS_ATTR_ID_SPINSPEEDS,
+        )
+        .await?;
     decode_spin_speeds(&tlv)
 }
 
 /// Read `SpinSpeedCurrent` attribute from cluster `Laundry Washer Controls`.
-pub async fn read_spin_speed_current(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u8>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_LAUNDRY_WASHER_CONTROLS, crate::clusters::defs::CLUSTER_LAUNDRY_WASHER_CONTROLS_ATTR_ID_SPINSPEEDCURRENT).await?;
+pub async fn read_spin_speed_current(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u8>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_LAUNDRY_WASHER_CONTROLS,
+            crate::clusters::defs::CLUSTER_LAUNDRY_WASHER_CONTROLS_ATTR_ID_SPINSPEEDCURRENT,
+        )
+        .await?;
     decode_spin_speed_current(&tlv)
 }
 
 /// Read `NumberOfRinses` attribute from cluster `Laundry Washer Controls`.
-pub async fn read_number_of_rinses(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<NumberOfRinses> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_LAUNDRY_WASHER_CONTROLS, crate::clusters::defs::CLUSTER_LAUNDRY_WASHER_CONTROLS_ATTR_ID_NUMBEROFRINSES).await?;
+pub async fn read_number_of_rinses(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<NumberOfRinses> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_LAUNDRY_WASHER_CONTROLS,
+            crate::clusters::defs::CLUSTER_LAUNDRY_WASHER_CONTROLS_ATTR_ID_NUMBEROFRINSES,
+        )
+        .await?;
     decode_number_of_rinses(&tlv)
 }
 
 /// Read `SupportedRinses` attribute from cluster `Laundry Washer Controls`.
-pub async fn read_supported_rinses(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<NumberOfRinses>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_LAUNDRY_WASHER_CONTROLS, crate::clusters::defs::CLUSTER_LAUNDRY_WASHER_CONTROLS_ATTR_ID_SUPPORTEDRINSES).await?;
+pub async fn read_supported_rinses(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<NumberOfRinses>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_LAUNDRY_WASHER_CONTROLS,
+            crate::clusters::defs::CLUSTER_LAUNDRY_WASHER_CONTROLS_ATTR_ID_SUPPORTEDRINSES,
+        )
+        .await?;
     decode_supported_rinses(&tlv)
 }
-

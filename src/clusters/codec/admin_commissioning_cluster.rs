@@ -9,7 +9,6 @@ use crate::tlv;
 use anyhow;
 use serde_json;
 
-
 // Enum definitions
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -83,27 +82,37 @@ impl From<StatusCode> for u8 {
 // Command encoders
 
 /// Encode OpenCommissioningWindow command (0x00)
-pub fn encode_open_commissioning_window(commissioning_timeout: u16, pake_passcode_verifier: Vec<u8>, discriminator: u16, iterations: u32, salt: Vec<u8>) -> anyhow::Result<Vec<u8>> {
+pub fn encode_open_commissioning_window(
+    commissioning_timeout: u16,
+    pake_passcode_verifier: Vec<u8>,
+    discriminator: u16,
+    iterations: u32,
+    salt: Vec<u8>,
+) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt16(commissioning_timeout)).into(),
-        (1, tlv::TlvItemValueEnc::OctetString(pake_passcode_verifier)).into(),
-        (2, tlv::TlvItemValueEnc::UInt16(discriminator)).into(),
-        (3, tlv::TlvItemValueEnc::UInt32(iterations)).into(),
-        (4, tlv::TlvItemValueEnc::OctetString(salt)).into(),
+            (0, tlv::TlvItemValueEnc::UInt16(commissioning_timeout)).into(),
+            (1, tlv::TlvItemValueEnc::OctetString(pake_passcode_verifier)).into(),
+            (2, tlv::TlvItemValueEnc::UInt16(discriminator)).into(),
+            (3, tlv::TlvItemValueEnc::UInt32(iterations)).into(),
+            (4, tlv::TlvItemValueEnc::OctetString(salt)).into(),
         ]),
     };
     Ok(tlv.encode()?)
 }
 
 /// Encode OpenBasicCommissioningWindow command (0x01)
-pub fn encode_open_basic_commissioning_window(commissioning_timeout: u16) -> anyhow::Result<Vec<u8>> {
+pub fn encode_open_basic_commissioning_window(
+    commissioning_timeout: u16,
+) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt16(commissioning_timeout)).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::UInt16(commissioning_timeout),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
@@ -113,7 +122,8 @@ pub fn encode_open_basic_commissioning_window(commissioning_timeout: u16) -> any
 /// Decode WindowStatus attribute (0x0000)
 pub fn decode_window_status(inp: &tlv::TlvItemValue) -> anyhow::Result<CommissioningWindowStatus> {
     if let tlv::TlvItemValue::Int(v) = inp {
-        CommissioningWindowStatus::from_u8(*v as u8).ok_or_else(|| anyhow::anyhow!("Invalid enum value"))
+        CommissioningWindowStatus::from_u8(*v as u8)
+            .ok_or_else(|| anyhow::anyhow!("Invalid enum value"))
     } else {
         Err(anyhow::anyhow!("Expected Integer"))
     }
@@ -137,7 +147,6 @@ pub fn decode_admin_vendor_id(inp: &tlv::TlvItemValue) -> anyhow::Result<Option<
     }
 }
 
-
 // JSON dispatcher function
 
 /// Decode attribute value and return as JSON string
@@ -149,31 +158,32 @@ pub fn decode_admin_vendor_id(inp: &tlv::TlvItemValue) -> anyhow::Result<Option<
 ///
 /// # Returns
 /// JSON string representation of the decoded value or error
-pub fn decode_attribute_json(cluster_id: u32, attribute_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_attribute_json(
+    cluster_id: u32,
+    attribute_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     // Verify this is the correct cluster
     if ![0x003C].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x003C], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x003C], got {}\"}}",
+            cluster_id
+        );
     }
 
     match attribute_id {
-        0x0000 => {
-            match decode_window_status(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0001 => {
-            match decode_admin_fabric_index(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0002 => {
-            match decode_admin_vendor_id(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x0000 => match decode_window_status(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0001 => match decode_admin_fabric_index(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0002 => match decode_admin_vendor_id(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown attribute ID: {}\"}}", attribute_id),
     }
 }
@@ -212,15 +222,49 @@ pub fn get_command_name(cmd_id: u32) -> Option<&'static str> {
 pub fn get_command_schema(cmd_id: u32) -> Option<Vec<crate::clusters::codec::CommandField>> {
     match cmd_id {
         0x00 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "commissioning_timeout", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "pake_passcode_verifier", kind: crate::clusters::codec::FieldKind::OctetString, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 2, name: "discriminator", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 3, name: "iterations", kind: crate::clusters::codec::FieldKind::U32, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 4, name: "salt", kind: crate::clusters::codec::FieldKind::OctetString, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "commissioning_timeout",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "pake_passcode_verifier",
+                kind: crate::clusters::codec::FieldKind::OctetString,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 2,
+                name: "discriminator",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 3,
+                name: "iterations",
+                kind: crate::clusters::codec::FieldKind::U32,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 4,
+                name: "salt",
+                kind: crate::clusters::codec::FieldKind::OctetString,
+                optional: false,
+                nullable: false,
+            },
         ]),
-        0x01 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "commissioning_timeout", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-        ]),
+        0x01 => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "commissioning_timeout",
+            kind: crate::clusters::codec::FieldKind::U16,
+            optional: false,
+            nullable: false,
+        }]),
         0x02 => Some(vec![]),
         _ => None,
     }
@@ -229,16 +273,25 @@ pub fn get_command_schema(cmd_id: u32) -> Option<Vec<crate::clusters::codec::Com
 pub fn encode_command_json(cmd_id: u32, args: &serde_json::Value) -> anyhow::Result<Vec<u8>> {
     match cmd_id {
         0x00 => {
-        let commissioning_timeout = crate::clusters::codec::json_util::get_u16(args, "commissioning_timeout")?;
-        let pake_passcode_verifier = crate::clusters::codec::json_util::get_octstr(args, "pake_passcode_verifier")?;
-        let discriminator = crate::clusters::codec::json_util::get_u16(args, "discriminator")?;
-        let iterations = crate::clusters::codec::json_util::get_u32(args, "iterations")?;
-        let salt = crate::clusters::codec::json_util::get_octstr(args, "salt")?;
-        encode_open_commissioning_window(commissioning_timeout, pake_passcode_verifier, discriminator, iterations, salt)
+            let commissioning_timeout =
+                crate::clusters::codec::json_util::get_u16(args, "commissioning_timeout")?;
+            let pake_passcode_verifier =
+                crate::clusters::codec::json_util::get_octstr(args, "pake_passcode_verifier")?;
+            let discriminator = crate::clusters::codec::json_util::get_u16(args, "discriminator")?;
+            let iterations = crate::clusters::codec::json_util::get_u32(args, "iterations")?;
+            let salt = crate::clusters::codec::json_util::get_octstr(args, "salt")?;
+            encode_open_commissioning_window(
+                commissioning_timeout,
+                pake_passcode_verifier,
+                discriminator,
+                iterations,
+                salt,
+            )
         }
         0x01 => {
-        let commissioning_timeout = crate::clusters::codec::json_util::get_u16(args, "commissioning_timeout")?;
-        encode_open_basic_commissioning_window(commissioning_timeout)
+            let commissioning_timeout =
+                crate::clusters::codec::json_util::get_u16(args, "commissioning_timeout")?;
+            encode_open_basic_commissioning_window(commissioning_timeout)
         }
         0x02 => Ok(vec![]),
         _ => Err(anyhow::anyhow!("unknown command ID: 0x{:02X}", cmd_id)),
@@ -248,38 +301,97 @@ pub fn encode_command_json(cmd_id: u32, args: &serde_json::Value) -> anyhow::Res
 // Typed facade (invokes + reads)
 
 /// Invoke `OpenCommissioningWindow` command on cluster `Administrator Commissioning`.
-pub async fn open_commissioning_window(conn: &crate::controller::Connection, endpoint: u16, commissioning_timeout: u16, pake_passcode_verifier: Vec<u8>, discriminator: u16, iterations: u32, salt: Vec<u8>) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_ADMINISTRATOR_COMMISSIONING, crate::clusters::defs::CLUSTER_ADMINISTRATOR_COMMISSIONING_CMD_ID_OPENCOMMISSIONINGWINDOW, &encode_open_commissioning_window(commissioning_timeout, pake_passcode_verifier, discriminator, iterations, salt)?).await?;
+pub async fn open_commissioning_window(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    commissioning_timeout: u16,
+    pake_passcode_verifier: Vec<u8>,
+    discriminator: u16,
+    iterations: u32,
+    salt: Vec<u8>,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_ADMINISTRATOR_COMMISSIONING,
+        crate::clusters::defs::CLUSTER_ADMINISTRATOR_COMMISSIONING_CMD_ID_OPENCOMMISSIONINGWINDOW,
+        &encode_open_commissioning_window(
+            commissioning_timeout,
+            pake_passcode_verifier,
+            discriminator,
+            iterations,
+            salt,
+        )?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `OpenBasicCommissioningWindow` command on cluster `Administrator Commissioning`.
-pub async fn open_basic_commissioning_window(conn: &crate::controller::Connection, endpoint: u16, commissioning_timeout: u16) -> anyhow::Result<()> {
+pub async fn open_basic_commissioning_window(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    commissioning_timeout: u16,
+) -> anyhow::Result<()> {
     conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_ADMINISTRATOR_COMMISSIONING, crate::clusters::defs::CLUSTER_ADMINISTRATOR_COMMISSIONING_CMD_ID_OPENBASICCOMMISSIONINGWINDOW, &encode_open_basic_commissioning_window(commissioning_timeout)?).await?;
     Ok(())
 }
 
 /// Invoke `RevokeCommissioning` command on cluster `Administrator Commissioning`.
-pub async fn revoke_commissioning(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_ADMINISTRATOR_COMMISSIONING, crate::clusters::defs::CLUSTER_ADMINISTRATOR_COMMISSIONING_CMD_ID_REVOKECOMMISSIONING, &[]).await?;
+pub async fn revoke_commissioning(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_ADMINISTRATOR_COMMISSIONING,
+        crate::clusters::defs::CLUSTER_ADMINISTRATOR_COMMISSIONING_CMD_ID_REVOKECOMMISSIONING,
+        &[],
+    )
+    .await?;
     Ok(())
 }
 
 /// Read `WindowStatus` attribute from cluster `Administrator Commissioning`.
-pub async fn read_window_status(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<CommissioningWindowStatus> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ADMINISTRATOR_COMMISSIONING, crate::clusters::defs::CLUSTER_ADMINISTRATOR_COMMISSIONING_ATTR_ID_WINDOWSTATUS).await?;
+pub async fn read_window_status(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<CommissioningWindowStatus> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_ADMINISTRATOR_COMMISSIONING,
+            crate::clusters::defs::CLUSTER_ADMINISTRATOR_COMMISSIONING_ATTR_ID_WINDOWSTATUS,
+        )
+        .await?;
     decode_window_status(&tlv)
 }
 
 /// Read `AdminFabricIndex` attribute from cluster `Administrator Commissioning`.
-pub async fn read_admin_fabric_index(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u8>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ADMINISTRATOR_COMMISSIONING, crate::clusters::defs::CLUSTER_ADMINISTRATOR_COMMISSIONING_ATTR_ID_ADMINFABRICINDEX).await?;
+pub async fn read_admin_fabric_index(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u8>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_ADMINISTRATOR_COMMISSIONING,
+            crate::clusters::defs::CLUSTER_ADMINISTRATOR_COMMISSIONING_ATTR_ID_ADMINFABRICINDEX,
+        )
+        .await?;
     decode_admin_fabric_index(&tlv)
 }
 
 /// Read `AdminVendorId` attribute from cluster `Administrator Commissioning`.
-pub async fn read_admin_vendor_id(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u16>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ADMINISTRATOR_COMMISSIONING, crate::clusters::defs::CLUSTER_ADMINISTRATOR_COMMISSIONING_ATTR_ID_ADMINVENDORID).await?;
+pub async fn read_admin_vendor_id(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u16>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_ADMINISTRATOR_COMMISSIONING,
+            crate::clusters::defs::CLUSTER_ADMINISTRATOR_COMMISSIONING_ATTR_ID_ADMINVENDORID,
+        )
+        .await?;
     decode_admin_vendor_id(&tlv)
 }
-

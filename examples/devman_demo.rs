@@ -35,15 +35,18 @@
 ///   cargo run --example devman_demo -- -d ./matter-data list-attributes "kitchen light"
 use anyhow::Result;
 use clap::{Parser, Subcommand};
+#[cfg(feature = "ble")]
+use matc::{ble, NetworkCreds};
 use matc::{
-    clusters::{self, codec::{descriptor_cluster, on_off}},
+    clusters::{
+        self,
+        codec::{descriptor_cluster, on_off},
+    },
     controller,
     devman::{DeviceManager, ManagerConfig},
     tlv,
 };
 use std::time::Duration;
-#[cfg(feature = "ble")]
-use matc::{ble, NetworkCreds};
 
 const DEFAULT_DATA_DIR: &str = "./matter-data";
 const DEFAULT_LOCAL_ADDRESS: &str = "0.0.0.0:5555";
@@ -199,7 +202,10 @@ enum Commands {
     },
 }
 
-async fn connect_by_name_or_id(dm: &DeviceManager, device: &str) -> Result<matc::controller::Connection> {
+async fn connect_by_name_or_id(
+    dm: &DeviceManager,
+    device: &str,
+) -> Result<matc::controller::Connection> {
     // Try parsing as node_id first, fall back to name lookup
     if let Ok(node_id) = device.parse::<u64>() {
         if dm.get_device(node_id)?.is_some() {
@@ -215,7 +221,8 @@ fn resolve_node_id(dm: &DeviceManager, device: &str) -> Result<u64> {
             return Ok(node_id);
         }
     }
-    let dev = dm.get_device_by_name(device)?
+    let dev = dm
+        .get_device_by_name(device)?
         .ok_or_else(|| anyhow::anyhow!("device '{}' not found", device))?;
     Ok(dev.node_id)
 }
@@ -302,7 +309,11 @@ async fn main() -> Result<()> {
     let data_dir = &cli.data_dir;
 
     match cli.command {
-        Commands::Init { fabric_id, controller_id, local_address } => {
+        Commands::Init {
+            fabric_id,
+            controller_id,
+            local_address,
+        } => {
             let config = ManagerConfig {
                 fabric_id,
                 controller_id,
@@ -311,7 +322,12 @@ async fn main() -> Result<()> {
             DeviceManager::create(data_dir, config).await?;
             println!("Device manager initialized in {}", data_dir);
         }
-        Commands::Commission { address, node_id, pin, name } => {
+        Commands::Commission {
+            address,
+            node_id,
+            pin,
+            name,
+        } => {
             let dm = DeviceManager::load(data_dir).await?;
             let conn = dm.commission(&address, pin, node_id, &name).await?;
             println!("Commissioned '{}' (node {}) at {}", name, node_id, address);
@@ -327,9 +343,15 @@ async fn main() -> Result<()> {
                 }
             }
         }
-        Commands::CommissionWithDiscovery { pairing_code, node_id, name } => {
+        Commands::CommissionWithDiscovery {
+            pairing_code,
+            node_id,
+            name,
+        } => {
             let dm = DeviceManager::load(data_dir).await?;
-            let connection = dm.commission_with_code(&pairing_code, node_id, &name).await?;
+            let connection = dm
+                .commission_with_code(&pairing_code, node_id, &name)
+                .await?;
             println!("Commissioned '{}' (node {})", name, node_id);
 
             let mut endpoints = descriptor_cluster::read_parts_list(&connection, 0).await?;
@@ -337,28 +359,40 @@ async fn main() -> Result<()> {
             endpoints.push(0);
             for ep in endpoints {
                 let server_list = descriptor_cluster::read_server_list(&connection, ep).await?;
-                let names = server_list.iter().map(|c| {
-                    match clusters::names::get_cluster_name(*c) {
+                let names = server_list
+                    .iter()
+                    .map(|c| match clusters::names::get_cluster_name(*c) {
                         Some(name) => name.to_string(),
                         None => format!("unknown (0x{:x})", c),
-                    }
-                }).collect::<Vec<_>>();
+                    })
+                    .collect::<Vec<_>>();
                 println!("Supported clusters on endpoint {:?}: {:?}", ep, names);
             }
         }
         #[cfg(feature = "ble")]
-        Commands::CommissionBle { pairing_code, node_id, name, ssid, password } => {
+        Commands::CommissionBle {
+            pairing_code,
+            node_id,
+            name,
+            ssid,
+            password,
+        } => {
             let dm = DeviceManager::load(data_dir).await?;
-            println!("Scanning for BLE commissionable device (pairing code: {})", pairing_code);
-            let conn = dm.commission_ble_with_code(
-                &pairing_code,
-                node_id,
-                &name,
-                NetworkCreds::WiFi {
-                    ssid: ssid.into_bytes(),
-                    creds: password.into_bytes(),
-                },
-            ).await?;
+            println!(
+                "Scanning for BLE commissionable device (pairing code: {})",
+                pairing_code
+            );
+            let conn = dm
+                .commission_ble_with_code(
+                    &pairing_code,
+                    node_id,
+                    &name,
+                    NetworkCreds::WiFi {
+                        ssid: ssid.into_bytes(),
+                        creds: password.into_bytes(),
+                    },
+                )
+                .await?;
             println!("Commissioned '{}' (node {})", name, node_id);
 
             if let Ok(server_list) = descriptor_cluster::read_server_list(&conn, 0).await {
@@ -372,17 +406,27 @@ async fn main() -> Result<()> {
             }
         }
         #[cfg(feature = "ble")]
-        Commands::CommissionBleThread { pairing_code, node_id, name, dataset } => {
+        Commands::CommissionBleThread {
+            pairing_code,
+            node_id,
+            name,
+            dataset,
+        } => {
             let dm = DeviceManager::load(data_dir).await?;
-            let dataset = hex::decode(&dataset)
-                .map_err(|e| anyhow::anyhow!("dataset hex decode: {}", e))?;
-            println!("Scanning for BLE commissionable device (pairing code: {})", pairing_code);
-            let conn = dm.commission_ble_with_code(
-                &pairing_code,
-                node_id,
-                &name,
-                NetworkCreds::Thread { dataset },
-            ).await?;
+            let dataset =
+                hex::decode(&dataset).map_err(|e| anyhow::anyhow!("dataset hex decode: {}", e))?;
+            println!(
+                "Scanning for BLE commissionable device (pairing code: {})",
+                pairing_code
+            );
+            let conn = dm
+                .commission_ble_with_code(
+                    &pairing_code,
+                    node_id,
+                    &name,
+                    NetworkCreds::Thread { dataset },
+                )
+                .await?;
             println!("Commissioned '{}' (node {})", name, node_id);
 
             if let Ok(server_list) = descriptor_cluster::read_server_list(&conn, 0).await {
@@ -397,35 +441,57 @@ async fn main() -> Result<()> {
         }
         #[cfg(feature = "ble")]
         Commands::ScanBle { timeout_secs } => {
-            println!("Scanning BLE for commissionable Matter devices ({}s)", timeout_secs);
+            println!(
+                "Scanning BLE for commissionable Matter devices ({}s)",
+                timeout_secs
+            );
             let devices = ble::scan_commissionable(Duration::from_secs(timeout_secs)).await?;
             if devices.is_empty() {
                 println!("No BLE commissionable devices found.");
             } else {
-                println!("{:<6} {:<6} {:<6} {:<3} {:<5} {:<20} Address",
-                         "Disc", "VID", "PID", "CM", "RSSI", "Name");
+                println!(
+                    "{:<6} {:<6} {:<6} {:<3} {:<5} {:<20} Address",
+                    "Disc", "VID", "PID", "CM", "RSSI", "Name"
+                );
                 println!("{}", "-".repeat(80));
                 for d in devices {
                     let rssi = d.rssi.map(|v| v.to_string()).unwrap_or_else(|| "-".into());
                     let name = d.name.as_deref().unwrap_or("");
-                    println!("{:<6} 0x{:04x} 0x{:04x} {:<3} {:<5} {:<20} {}",
-                             d.discriminator, d.vendor_id, d.product_id,
-                             if d.cm_flag { "y" } else { "n" },
-                             rssi, name, d.address);
+                    println!(
+                        "{:<6} 0x{:04x} 0x{:04x} {:<3} {:<5} {:<20} {}",
+                        d.discriminator,
+                        d.vendor_id,
+                        d.product_id,
+                        if d.cm_flag { "y" } else { "n" },
+                        rssi,
+                        name,
+                        d.address
+                    );
                 }
             }
         }
         Commands::DiscoverCommissionable { timeout_secs } => {
             let dm = DeviceManager::load(data_dir).await?;
-            println!("Discovering commissionable devices for {}s...", timeout_secs);
-            let devices = dm.discover_commissionable_devices(Duration::from_secs(timeout_secs)).await?;
+            println!(
+                "Discovering commissionable devices for {}s...",
+                timeout_secs
+            );
+            let devices = dm
+                .discover_commissionable_devices(Duration::from_secs(timeout_secs))
+                .await?;
             if devices.is_empty() {
                 println!("No commissionable devices found.");
             } else {
                 println!("{:<20} {:<6} {:<15} IPs", "Name", "Disc", "Device");
                 println!("{}", "-".repeat(70));
                 for (instance, info) in devices {
-                    println!("{:<20} {:<6} {:<15} {:?}", info.name.unwrap_or_default(), info.discriminator.unwrap_or_default(), instance, info.ips);
+                    println!(
+                        "{:<20} {:<6} {:<15} {:?}",
+                        info.name.unwrap_or_default(),
+                        info.discriminator.unwrap_or_default(),
+                        instance,
+                        info.ips
+                    );
                 }
             }
         }
@@ -477,16 +543,34 @@ async fn main() -> Result<()> {
             dm.rename_device(node_id, &new_name)?;
             println!("Renamed device (node {}) to '{}'", node_id, new_name);
         }
-        Commands::ReadAttribute { device, endpoint, cluster, attribute } => {
+        Commands::ReadAttribute {
+            device,
+            endpoint,
+            cluster,
+            attribute,
+        } => {
             let dm = DeviceManager::load(data_dir).await?;
             let conn = connect_by_name_or_id(&dm, &device).await?;
             let out = conn.read_request2(endpoint, cluster, attribute).await?;
-            println!("{}", clusters::codec::decode_attribute_json(cluster, attribute, &out));
+            println!(
+                "{}",
+                clusters::codec::decode_attribute_json(cluster, attribute, &out)
+            );
         }
-        Commands::WriteAttribute { device, endpoint, cluster, attribute, value, value_type } => {
+        Commands::WriteAttribute {
+            device,
+            endpoint,
+            cluster,
+            attribute,
+            value,
+            value_type,
+        } => {
             let dm = DeviceManager::load(data_dir).await?;
             let conn = connect_by_name_or_id(&dm, &device).await?;
-            println!("Writing attribute 0x{:x} on cluster 0x{:x} at endpoint {} of device '{}'", attribute, cluster, endpoint, device);
+            println!(
+                "Writing attribute 0x{:x} on cluster 0x{:x} at endpoint {} of device '{}'",
+                attribute, cluster, endpoint, device
+            );
             let mut tlv_value = tlv::TlvBuffer::new();
             match value_type.as_str() {
                 "string" => tlv_value.write_string(2, &value)?,
@@ -497,9 +581,10 @@ async fn main() -> Result<()> {
                 "u64" => tlv_value.write_uint64(2, value.parse()?)?,
                 other => anyhow::bail!("unsupported value type '{}'", other),
             }
-            conn.write_request(endpoint, cluster, attribute, &tlv_value.data).await?;
+            conn.write_request(endpoint, cluster, attribute, &tlv_value.data)
+                .await?;
             println!("Write successful");
-        },
+        }
     }
 
     Ok(())

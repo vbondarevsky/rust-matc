@@ -36,14 +36,20 @@ impl DeviceConfig {
         match &self.advertise_addresses {
             None => (None, None),
             Some(addrs) => {
-                let v4: Vec<Ipv4Addr> = addrs.iter().filter_map(|a| match a {
-                    std::net::IpAddr::V4(ip) => Some(*ip),
-                    _ => None,
-                }).collect();
-                let v6: Vec<Ipv6Addr> = addrs.iter().filter_map(|a| match a {
-                    std::net::IpAddr::V6(ip) => Some(*ip),
-                    _ => None,
-                }).collect();
+                let v4: Vec<Ipv4Addr> = addrs
+                    .iter()
+                    .filter_map(|a| match a {
+                        std::net::IpAddr::V4(ip) => Some(*ip),
+                        _ => None,
+                    })
+                    .collect();
+                let v6: Vec<Ipv6Addr> = addrs
+                    .iter()
+                    .filter_map(|a| match a {
+                        std::net::IpAddr::V6(ip) => Some(*ip),
+                        _ => None,
+                    })
+                    .collect();
                 (Some(v4), Some(v6))
             }
         }

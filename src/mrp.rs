@@ -181,7 +181,12 @@ mod tests {
             let sampled: Duration = (0..MRP_MAX_TRANSMISSIONS)
                 .map(|n| backoff_interval(base, n))
                 .sum();
-            assert!(sampled <= max, "sampled {:?} exceeds max {:?}", sampled, max);
+            assert!(
+                sampled <= max,
+                "sampled {:?} exceeds max {:?}",
+                sampled,
+                max
+            );
         }
 
         assert_eq!(max_transmission_time(Duration::ZERO), Duration::ZERO);

@@ -72,7 +72,8 @@ pub fn get_string(args: &serde_json::Value, name: &str) -> anyhow::Result<String
 
 // Accepts a hex string and decodes it to bytes.
 pub fn get_octstr(args: &serde_json::Value, name: &str) -> anyhow::Result<Vec<u8>> {
-    let s = args.get(name)
+    let s = args
+        .get(name)
         .and_then(|v| v.as_str())
         .ok_or_else(|| anyhow::anyhow!("missing or invalid field: {}", name))?;
     let s = s.replace(' ', "");
@@ -83,7 +84,8 @@ pub fn get_octstr(args: &serde_json::Value, name: &str) -> anyhow::Result<Vec<u8
 pub fn get_opt_u8(args: &serde_json::Value, name: &str) -> anyhow::Result<Option<u8>> {
     match args.get(name) {
         None | Some(serde_json::Value::Null) => Ok(None),
-        Some(v) => v.as_u64()
+        Some(v) => v
+            .as_u64()
             .map(|n| Some(n as u8))
             .ok_or_else(|| anyhow::anyhow!("invalid field: {}", name)),
     }
@@ -92,7 +94,8 @@ pub fn get_opt_u8(args: &serde_json::Value, name: &str) -> anyhow::Result<Option
 pub fn get_opt_u16(args: &serde_json::Value, name: &str) -> anyhow::Result<Option<u16>> {
     match args.get(name) {
         None | Some(serde_json::Value::Null) => Ok(None),
-        Some(v) => v.as_u64()
+        Some(v) => v
+            .as_u64()
             .map(|n| Some(n as u16))
             .ok_or_else(|| anyhow::anyhow!("invalid field: {}", name)),
     }
@@ -101,7 +104,8 @@ pub fn get_opt_u16(args: &serde_json::Value, name: &str) -> anyhow::Result<Optio
 pub fn get_opt_u32(args: &serde_json::Value, name: &str) -> anyhow::Result<Option<u32>> {
     match args.get(name) {
         None | Some(serde_json::Value::Null) => Ok(None),
-        Some(v) => v.as_u64()
+        Some(v) => v
+            .as_u64()
             .map(|n| Some(n as u32))
             .ok_or_else(|| anyhow::anyhow!("invalid field: {}", name)),
     }
@@ -110,7 +114,8 @@ pub fn get_opt_u32(args: &serde_json::Value, name: &str) -> anyhow::Result<Optio
 pub fn get_opt_u64(args: &serde_json::Value, name: &str) -> anyhow::Result<Option<u64>> {
     match args.get(name) {
         None | Some(serde_json::Value::Null) => Ok(None),
-        Some(v) => v.as_u64()
+        Some(v) => v
+            .as_u64()
             .map(Some)
             .ok_or_else(|| anyhow::anyhow!("invalid field: {}", name)),
     }
@@ -119,7 +124,8 @@ pub fn get_opt_u64(args: &serde_json::Value, name: &str) -> anyhow::Result<Optio
 pub fn get_opt_i8(args: &serde_json::Value, name: &str) -> anyhow::Result<Option<i8>> {
     match args.get(name) {
         None | Some(serde_json::Value::Null) => Ok(None),
-        Some(v) => v.as_i64()
+        Some(v) => v
+            .as_i64()
             .map(|n| Some(n as i8))
             .ok_or_else(|| anyhow::anyhow!("invalid field: {}", name)),
     }
@@ -128,7 +134,8 @@ pub fn get_opt_i8(args: &serde_json::Value, name: &str) -> anyhow::Result<Option
 pub fn get_opt_i16(args: &serde_json::Value, name: &str) -> anyhow::Result<Option<i16>> {
     match args.get(name) {
         None | Some(serde_json::Value::Null) => Ok(None),
-        Some(v) => v.as_i64()
+        Some(v) => v
+            .as_i64()
             .map(|n| Some(n as i16))
             .ok_or_else(|| anyhow::anyhow!("invalid field: {}", name)),
     }
@@ -137,7 +144,8 @@ pub fn get_opt_i16(args: &serde_json::Value, name: &str) -> anyhow::Result<Optio
 pub fn get_opt_i32(args: &serde_json::Value, name: &str) -> anyhow::Result<Option<i32>> {
     match args.get(name) {
         None | Some(serde_json::Value::Null) => Ok(None),
-        Some(v) => v.as_i64()
+        Some(v) => v
+            .as_i64()
             .map(|n| Some(n as i32))
             .ok_or_else(|| anyhow::anyhow!("invalid field: {}", name)),
     }
@@ -146,7 +154,8 @@ pub fn get_opt_i32(args: &serde_json::Value, name: &str) -> anyhow::Result<Optio
 pub fn get_opt_i64(args: &serde_json::Value, name: &str) -> anyhow::Result<Option<i64>> {
     match args.get(name) {
         None | Some(serde_json::Value::Null) => Ok(None),
-        Some(v) => v.as_i64()
+        Some(v) => v
+            .as_i64()
             .map(Some)
             .ok_or_else(|| anyhow::anyhow!("invalid field: {}", name)),
     }
@@ -155,7 +164,8 @@ pub fn get_opt_i64(args: &serde_json::Value, name: &str) -> anyhow::Result<Optio
 pub fn get_opt_bool(args: &serde_json::Value, name: &str) -> anyhow::Result<Option<bool>> {
     match args.get(name) {
         None | Some(serde_json::Value::Null) => Ok(None),
-        Some(v) => v.as_bool()
+        Some(v) => v
+            .as_bool()
             .map(Some)
             .ok_or_else(|| anyhow::anyhow!("invalid field: {}", name)),
     }
@@ -164,7 +174,8 @@ pub fn get_opt_bool(args: &serde_json::Value, name: &str) -> anyhow::Result<Opti
 pub fn get_opt_string(args: &serde_json::Value, name: &str) -> anyhow::Result<Option<String>> {
     match args.get(name) {
         None | Some(serde_json::Value::Null) => Ok(None),
-        Some(v) => v.as_str()
+        Some(v) => v
+            .as_str()
             .map(|s| Some(s.to_string()))
             .ok_or_else(|| anyhow::anyhow!("invalid field: {}", name)),
     }
@@ -174,7 +185,9 @@ pub fn get_opt_octstr(args: &serde_json::Value, name: &str) -> anyhow::Result<Op
     match args.get(name) {
         None | Some(serde_json::Value::Null) => Ok(None),
         Some(v) => {
-            let s = v.as_str().ok_or_else(|| anyhow::anyhow!("invalid field: {}", name))?;
+            let s = v
+                .as_str()
+                .ok_or_else(|| anyhow::anyhow!("invalid field: {}", name))?;
             let s = s.replace(' ', "");
             hex::decode(&s)
                 .map(Some)

@@ -9,7 +9,6 @@ use crate::tlv;
 use anyhow;
 use serde_json;
 
-
 // Struct definitions
 
 #[derive(Debug, serde::Serialize)]
@@ -60,8 +59,8 @@ pub fn decode_device_directory(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<Ec
                         let mut items = Vec::new();
                         for list_item in l {
                             items.push(DeviceType {
-                device_type: list_item.get_int(&[0]).map(|v| v as u32),
-                revision: list_item.get_int(&[1]).map(|v| v as u16),
+                                device_type: list_item.get_int(&[0]).map(|v| v as u32),
+                                revision: list_item.get_int(&[1]).map(|v| v as u16),
                             });
                         }
                         Some(items)
@@ -71,7 +70,16 @@ pub fn decode_device_directory(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<Ec
                 },
                 unique_location_i_ds: {
                     if let Some(tlv::TlvItemValue::List(l)) = item.get(&[5]) {
-                        let items: Vec<String> = l.iter().filter_map(|e| { if let tlv::TlvItemValue::String(v) = &e.value { Some(v.clone()) } else { None } }).collect();
+                        let items: Vec<String> = l
+                            .iter()
+                            .filter_map(|e| {
+                                if let tlv::TlvItemValue::String(v) = &e.value {
+                                    Some(v.clone())
+                                } else {
+                                    None
+                                }
+                            })
+                            .collect();
                         Some(items)
                     } else {
                         None
@@ -85,7 +93,9 @@ pub fn decode_device_directory(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<Ec
 }
 
 /// Decode LocationDirectory attribute (0x0001)
-pub fn decode_location_directory(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<EcosystemLocation>> {
+pub fn decode_location_directory(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<Vec<EcosystemLocation>> {
     let mut res = Vec::new();
     if let tlv::TlvItemValue::List(v) = inp {
         for item in v {
@@ -94,11 +104,14 @@ pub fn decode_location_directory(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<
                 location_descriptor: {
                     if let Some(nested_tlv) = item.get(&[1]) {
                         if let tlv::TlvItemValue::List(_) = nested_tlv {
-                            let nested_item = tlv::TlvItem { tag: 1, value: nested_tlv.clone() };
+                            let nested_item = tlv::TlvItem {
+                                tag: 1,
+                                value: nested_tlv.clone(),
+                            };
                             Some(LocationDescriptor {
-                location_name: nested_item.get_string_owned(&[0]),
-                floor_number: nested_item.get_int(&[1]).map(|v| v as u16),
-                area_type: nested_item.get_int(&[2]).map(|v| v as u8),
+                                location_name: nested_item.get_string_owned(&[0]),
+                                floor_number: nested_item.get_int(&[1]).map(|v| v as u16),
+                                area_type: nested_item.get_int(&[2]).map(|v| v as u8),
                             })
                         } else {
                             None
@@ -114,7 +127,6 @@ pub fn decode_location_directory(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<
     Ok(res)
 }
 
-
 // JSON dispatcher function
 
 /// Decode attribute value and return as JSON string
@@ -126,25 +138,28 @@ pub fn decode_location_directory(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<
 ///
 /// # Returns
 /// JSON string representation of the decoded value or error
-pub fn decode_attribute_json(cluster_id: u32, attribute_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_attribute_json(
+    cluster_id: u32,
+    attribute_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     // Verify this is the correct cluster
     if ![0x0750].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x0750], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x0750], got {}\"}}",
+            cluster_id
+        );
     }
 
     match attribute_id {
-        0x0000 => {
-            match decode_device_directory(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0001 => {
-            match decode_location_directory(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x0000 => match decode_device_directory(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0001 => match decode_location_directory(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown attribute ID: {}\"}}", attribute_id),
     }
 }
@@ -154,23 +169,37 @@ pub fn decode_attribute_json(cluster_id: u32, attribute_id: u32, tlv_value: &cra
 /// # Returns
 /// Vector of tuples containing (attribute_id, attribute_name)
 pub fn get_attribute_list() -> Vec<(u32, &'static str)> {
-    vec![
-        (0x0000, "DeviceDirectory"),
-        (0x0001, "LocationDirectory"),
-    ]
+    vec![(0x0000, "DeviceDirectory"), (0x0001, "LocationDirectory")]
 }
 
 // Typed facade (invokes + reads)
 
 /// Read `DeviceDirectory` attribute from cluster `Ecosystem Information`.
-pub async fn read_device_directory(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<EcosystemDevice>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ECOSYSTEM_INFORMATION, crate::clusters::defs::CLUSTER_ECOSYSTEM_INFORMATION_ATTR_ID_DEVICEDIRECTORY).await?;
+pub async fn read_device_directory(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<EcosystemDevice>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_ECOSYSTEM_INFORMATION,
+            crate::clusters::defs::CLUSTER_ECOSYSTEM_INFORMATION_ATTR_ID_DEVICEDIRECTORY,
+        )
+        .await?;
     decode_device_directory(&tlv)
 }
 
 /// Read `LocationDirectory` attribute from cluster `Ecosystem Information`.
-pub async fn read_location_directory(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<EcosystemLocation>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ECOSYSTEM_INFORMATION, crate::clusters::defs::CLUSTER_ECOSYSTEM_INFORMATION_ATTR_ID_LOCATIONDIRECTORY).await?;
+pub async fn read_location_directory(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<EcosystemLocation>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_ECOSYSTEM_INFORMATION,
+            crate::clusters::defs::CLUSTER_ECOSYSTEM_INFORMATION_ATTR_ID_LOCATIONDIRECTORY,
+        )
+        .await?;
     decode_location_directory(&tlv)
 }
-

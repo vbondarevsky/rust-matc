@@ -9,7 +9,6 @@ use crate::tlv;
 use anyhow;
 use serde_json;
 
-
 // Enum definitions
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -137,12 +136,16 @@ pub fn decode_countdown_time(inp: &tlv::TlvItemValue) -> anyhow::Result<Option<u
 }
 
 /// Decode OperationalStateList attribute (0x0003)
-pub fn decode_operational_state_list(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<OperationalState>> {
+pub fn decode_operational_state_list(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<Vec<OperationalState>> {
     let mut res = Vec::new();
     if let tlv::TlvItemValue::List(v) = inp {
         for item in v {
             res.push(OperationalState {
-                operational_state_id: item.get_int(&[0]).and_then(|v| OperationalStateEnum::from_u8(v as u8)),
+                operational_state_id: item
+                    .get_int(&[0])
+                    .and_then(|v| OperationalStateEnum::from_u8(v as u8)),
                 operational_state_label: item.get_string_owned(&[1]),
             });
         }
@@ -163,17 +166,21 @@ pub fn decode_operational_state(inp: &tlv::TlvItemValue) -> anyhow::Result<Opera
 pub fn decode_operational_error(inp: &tlv::TlvItemValue) -> anyhow::Result<ErrorState> {
     if let tlv::TlvItemValue::List(_fields) = inp {
         // Struct with fields
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(ErrorState {
-                error_state_id: item.get_int(&[0]).and_then(|v| ErrorStateEnum::from_u8(v as u8)),
-                error_state_label: item.get_string_owned(&[1]),
-                error_state_details: item.get_string_owned(&[2]),
+            error_state_id: item
+                .get_int(&[0])
+                .and_then(|v| ErrorStateEnum::from_u8(v as u8)),
+            error_state_label: item.get_string_owned(&[1]),
+            error_state_details: item.get_string_owned(&[2]),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
     }
 }
-
 
 // JSON dispatcher function
 
@@ -186,49 +193,44 @@ pub fn decode_operational_error(inp: &tlv::TlvItemValue) -> anyhow::Result<Error
 ///
 /// # Returns
 /// JSON string representation of the decoded value or error
-pub fn decode_attribute_json(cluster_id: u32, attribute_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_attribute_json(
+    cluster_id: u32,
+    attribute_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     // Verify this is the correct cluster
     if ![0x0060].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x0060], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x0060], got {}\"}}",
+            cluster_id
+        );
     }
 
     match attribute_id {
-        0x0000 => {
-            match decode_phase_list(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0001 => {
-            match decode_current_phase(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0002 => {
-            match decode_countdown_time(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0003 => {
-            match decode_operational_state_list(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0004 => {
-            match decode_operational_state(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0005 => {
-            match decode_operational_error(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x0000 => match decode_phase_list(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0001 => match decode_current_phase(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0002 => match decode_countdown_time(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0003 => match decode_operational_state_list(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0004 => match decode_operational_state(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0005 => match decode_operational_error(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown attribute ID: {}\"}}", attribute_id),
     }
 }
@@ -297,26 +299,36 @@ pub struct OperationalCommandResponse {
 // Command response decoders
 
 /// Decode OperationalCommandResponse command response (04)
-pub fn decode_operational_command_response(inp: &tlv::TlvItemValue) -> anyhow::Result<OperationalCommandResponse> {
+pub fn decode_operational_command_response(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<OperationalCommandResponse> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(OperationalCommandResponse {
-                command_response_state: {
-                    if let Some(nested_tlv) = item.get(&[0]) {
-                        if let tlv::TlvItemValue::List(_) = nested_tlv {
-                            let nested_item = tlv::TlvItem { tag: 0, value: nested_tlv.clone() };
-                            Some(ErrorState {
-                error_state_id: nested_item.get_int(&[0]).and_then(|v| ErrorStateEnum::from_u8(v as u8)),
-                error_state_label: nested_item.get_string_owned(&[1]),
-                error_state_details: nested_item.get_string_owned(&[2]),
-                            })
-                        } else {
-                            None
-                        }
+            command_response_state: {
+                if let Some(nested_tlv) = item.get(&[0]) {
+                    if let tlv::TlvItemValue::List(_) = nested_tlv {
+                        let nested_item = tlv::TlvItem {
+                            tag: 0,
+                            value: nested_tlv.clone(),
+                        };
+                        Some(ErrorState {
+                            error_state_id: nested_item
+                                .get_int(&[0])
+                                .and_then(|v| ErrorStateEnum::from_u8(v as u8)),
+                            error_state_label: nested_item.get_string_owned(&[1]),
+                            error_state_details: nested_item.get_string_owned(&[2]),
+                        })
                     } else {
                         None
                     }
-                },
+                } else {
+                    None
+                }
+            },
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -326,62 +338,156 @@ pub fn decode_operational_command_response(inp: &tlv::TlvItemValue) -> anyhow::R
 // Typed facade (invokes + reads)
 
 /// Invoke `Pause` command on cluster `Operational State`.
-pub async fn pause(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<OperationalCommandResponse> {
-    let tlv = conn.invoke_request2(endpoint, crate::clusters::defs::CLUSTER_ID_OPERATIONAL_STATE, crate::clusters::defs::CLUSTER_OPERATIONAL_STATE_CMD_ID_PAUSE, &[]).await?;
+pub async fn pause(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<OperationalCommandResponse> {
+    let tlv = conn
+        .invoke_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_OPERATIONAL_STATE,
+            crate::clusters::defs::CLUSTER_OPERATIONAL_STATE_CMD_ID_PAUSE,
+            &[],
+        )
+        .await?;
     decode_operational_command_response(&tlv)
 }
 
 /// Invoke `Stop` command on cluster `Operational State`.
-pub async fn stop(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<OperationalCommandResponse> {
-    let tlv = conn.invoke_request2(endpoint, crate::clusters::defs::CLUSTER_ID_OPERATIONAL_STATE, crate::clusters::defs::CLUSTER_OPERATIONAL_STATE_CMD_ID_STOP, &[]).await?;
+pub async fn stop(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<OperationalCommandResponse> {
+    let tlv = conn
+        .invoke_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_OPERATIONAL_STATE,
+            crate::clusters::defs::CLUSTER_OPERATIONAL_STATE_CMD_ID_STOP,
+            &[],
+        )
+        .await?;
     decode_operational_command_response(&tlv)
 }
 
 /// Invoke `Start` command on cluster `Operational State`.
-pub async fn start(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<OperationalCommandResponse> {
-    let tlv = conn.invoke_request2(endpoint, crate::clusters::defs::CLUSTER_ID_OPERATIONAL_STATE, crate::clusters::defs::CLUSTER_OPERATIONAL_STATE_CMD_ID_START, &[]).await?;
+pub async fn start(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<OperationalCommandResponse> {
+    let tlv = conn
+        .invoke_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_OPERATIONAL_STATE,
+            crate::clusters::defs::CLUSTER_OPERATIONAL_STATE_CMD_ID_START,
+            &[],
+        )
+        .await?;
     decode_operational_command_response(&tlv)
 }
 
 /// Invoke `Resume` command on cluster `Operational State`.
-pub async fn resume(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<OperationalCommandResponse> {
-    let tlv = conn.invoke_request2(endpoint, crate::clusters::defs::CLUSTER_ID_OPERATIONAL_STATE, crate::clusters::defs::CLUSTER_OPERATIONAL_STATE_CMD_ID_RESUME, &[]).await?;
+pub async fn resume(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<OperationalCommandResponse> {
+    let tlv = conn
+        .invoke_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_OPERATIONAL_STATE,
+            crate::clusters::defs::CLUSTER_OPERATIONAL_STATE_CMD_ID_RESUME,
+            &[],
+        )
+        .await?;
     decode_operational_command_response(&tlv)
 }
 
 /// Read `PhaseList` attribute from cluster `Operational State`.
-pub async fn read_phase_list(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<String>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_OPERATIONAL_STATE, crate::clusters::defs::CLUSTER_OPERATIONAL_STATE_ATTR_ID_PHASELIST).await?;
+pub async fn read_phase_list(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<String>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_OPERATIONAL_STATE,
+            crate::clusters::defs::CLUSTER_OPERATIONAL_STATE_ATTR_ID_PHASELIST,
+        )
+        .await?;
     decode_phase_list(&tlv)
 }
 
 /// Read `CurrentPhase` attribute from cluster `Operational State`.
-pub async fn read_current_phase(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u8>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_OPERATIONAL_STATE, crate::clusters::defs::CLUSTER_OPERATIONAL_STATE_ATTR_ID_CURRENTPHASE).await?;
+pub async fn read_current_phase(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u8>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_OPERATIONAL_STATE,
+            crate::clusters::defs::CLUSTER_OPERATIONAL_STATE_ATTR_ID_CURRENTPHASE,
+        )
+        .await?;
     decode_current_phase(&tlv)
 }
 
 /// Read `CountdownTime` attribute from cluster `Operational State`.
-pub async fn read_countdown_time(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u32>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_OPERATIONAL_STATE, crate::clusters::defs::CLUSTER_OPERATIONAL_STATE_ATTR_ID_COUNTDOWNTIME).await?;
+pub async fn read_countdown_time(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u32>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_OPERATIONAL_STATE,
+            crate::clusters::defs::CLUSTER_OPERATIONAL_STATE_ATTR_ID_COUNTDOWNTIME,
+        )
+        .await?;
     decode_countdown_time(&tlv)
 }
 
 /// Read `OperationalStateList` attribute from cluster `Operational State`.
-pub async fn read_operational_state_list(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<OperationalState>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_OPERATIONAL_STATE, crate::clusters::defs::CLUSTER_OPERATIONAL_STATE_ATTR_ID_OPERATIONALSTATELIST).await?;
+pub async fn read_operational_state_list(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<OperationalState>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_OPERATIONAL_STATE,
+            crate::clusters::defs::CLUSTER_OPERATIONAL_STATE_ATTR_ID_OPERATIONALSTATELIST,
+        )
+        .await?;
     decode_operational_state_list(&tlv)
 }
 
 /// Read `OperationalState` attribute from cluster `Operational State`.
-pub async fn read_operational_state(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<OperationalStateEnum> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_OPERATIONAL_STATE, crate::clusters::defs::CLUSTER_OPERATIONAL_STATE_ATTR_ID_OPERATIONALSTATE).await?;
+pub async fn read_operational_state(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<OperationalStateEnum> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_OPERATIONAL_STATE,
+            crate::clusters::defs::CLUSTER_OPERATIONAL_STATE_ATTR_ID_OPERATIONALSTATE,
+        )
+        .await?;
     decode_operational_state(&tlv)
 }
 
 /// Read `OperationalError` attribute from cluster `Operational State`.
-pub async fn read_operational_error(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<ErrorState> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_OPERATIONAL_STATE, crate::clusters::defs::CLUSTER_OPERATIONAL_STATE_ATTR_ID_OPERATIONALERROR).await?;
+pub async fn read_operational_error(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<ErrorState> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_OPERATIONAL_STATE,
+            crate::clusters::defs::CLUSTER_OPERATIONAL_STATE_ATTR_ID_OPERATIONALERROR,
+        )
+        .await?;
     decode_operational_error(&tlv)
 }
 
@@ -400,26 +506,36 @@ pub struct OperationCompletionEvent {
 // Event decoders
 
 /// Decode OperationalError event (0x00, priority: critical)
-pub fn decode_operational_error_event(inp: &tlv::TlvItemValue) -> anyhow::Result<OperationalErrorEvent> {
+pub fn decode_operational_error_event(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<OperationalErrorEvent> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(OperationalErrorEvent {
-                                error_state: {
-                    if let Some(nested_tlv) = item.get(&[0]) {
-                        if let tlv::TlvItemValue::List(_) = nested_tlv {
-                            let nested_item = tlv::TlvItem { tag: 0, value: nested_tlv.clone() };
-                            Some(ErrorState {
-                error_state_id: nested_item.get_int(&[0]).and_then(|v| ErrorStateEnum::from_u8(v as u8)),
-                error_state_label: nested_item.get_string_owned(&[1]),
-                error_state_details: nested_item.get_string_owned(&[2]),
-                            })
-                        } else {
-                            None
-                        }
+            error_state: {
+                if let Some(nested_tlv) = item.get(&[0]) {
+                    if let tlv::TlvItemValue::List(_) = nested_tlv {
+                        let nested_item = tlv::TlvItem {
+                            tag: 0,
+                            value: nested_tlv.clone(),
+                        };
+                        Some(ErrorState {
+                            error_state_id: nested_item
+                                .get_int(&[0])
+                                .and_then(|v| ErrorStateEnum::from_u8(v as u8)),
+                            error_state_label: nested_item.get_string_owned(&[1]),
+                            error_state_details: nested_item.get_string_owned(&[2]),
+                        })
                     } else {
                         None
                     }
-                },
+                } else {
+                    None
+                }
+            },
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -427,41 +543,48 @@ pub fn decode_operational_error_event(inp: &tlv::TlvItemValue) -> anyhow::Result
 }
 
 /// Decode OperationCompletion event (0x01, priority: info)
-pub fn decode_operation_completion_event(inp: &tlv::TlvItemValue) -> anyhow::Result<OperationCompletionEvent> {
+pub fn decode_operation_completion_event(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<OperationCompletionEvent> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(OperationCompletionEvent {
-                                completion_error_code: item.get_int(&[0]).map(|v| v as u8),
-                                total_operational_time: item.get_int(&[1]).map(|v| v as u32),
-                                paused_time: item.get_int(&[2]).map(|v| v as u32),
+            completion_error_code: item.get_int(&[0]).map(|v| v as u8),
+            total_operational_time: item.get_int(&[1]).map(|v| v as u32),
+            paused_time: item.get_int(&[2]).map(|v| v as u32),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
     }
 }
 
-
 // Event JSON dispatcher
 
 /// Decode event value and return as JSON string
-pub fn decode_event_json(cluster_id: u32, event_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_event_json(
+    cluster_id: u32,
+    event_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     if ![0x0060].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x0060], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x0060], got {}\"}}",
+            cluster_id
+        );
     }
 
     match event_id {
-        0x00 => {
-            match decode_operational_error_event(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x01 => {
-            match decode_operation_completion_event(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x00 => match decode_operational_error_event(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x01 => match decode_operation_completion_event(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown event ID: {}\"}}", event_id),
     }
 }
@@ -471,9 +594,5 @@ pub fn decode_event_json(cluster_id: u32, event_id: u32, tlv_value: &crate::tlv:
 /// # Returns
 /// Vector of tuples containing (event_id, event_name)
 pub fn get_event_list() -> Vec<(u32, &'static str)> {
-    vec![
-        (0x00, "OperationalError"),
-        (0x01, "OperationCompletion"),
-    ]
+    vec![(0x00, "OperationalError"), (0x01, "OperationCompletion")]
 }
-

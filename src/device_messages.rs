@@ -18,7 +18,14 @@ fn device_flags_initiator() -> u8 {
     ProtocolMessageHeader::FLAG_INITIATOR | ProtocolMessageHeader::FLAG_RELIABILITY
 }
 
-pub fn pbkdf_resp(exchange: u16, responder_session: u16, salt: &[u8], iterations: u32, ack: i64, initiator_random: &[u8]) -> Result<Vec<u8>> {
+pub fn pbkdf_resp(
+    exchange: u16,
+    responder_session: u16,
+    salt: &[u8],
+    iterations: u32,
+    ack: i64,
+    initiator_random: &[u8],
+) -> Result<Vec<u8>> {
     let mut b = ProtocolMessageHeader {
         exchange_flags: device_flags(ack),
         opcode: ProtocolMessageHeader::OPCODE_PBKDF_RESP,
@@ -61,7 +68,13 @@ pub fn pake2(exchange: u16, pb: &[u8], cb: &[u8], ack: i64) -> Result<Vec<u8>> {
     Ok(b)
 }
 
-pub fn status_report(exchange: u16, general_code: u16, protocol_id: u32, protocol_code: u16, ack: i64) -> Result<Vec<u8>> {
+pub fn status_report(
+    exchange: u16,
+    general_code: u16,
+    protocol_id: u32,
+    protocol_code: u16,
+    ack: i64,
+) -> Result<Vec<u8>> {
     let mut b = ProtocolMessageHeader {
         exchange_flags: device_flags(ack),
         opcode: ProtocolMessageHeader::OPCODE_STATUS,
@@ -127,7 +140,12 @@ pub fn device_ack_initiator(exchange: u16, ack: u32) -> Result<Vec<u8>> {
     Ok(tlv.data)
 }*/
 
-pub fn im_subscribe_response(subscription_id: u32, exchange: u16, ack: i64, max_interval: u16) -> Result<Vec<u8>> {
+pub fn im_subscribe_response(
+    subscription_id: u32,
+    exchange: u16,
+    ack: i64,
+    max_interval: u16,
+) -> Result<Vec<u8>> {
     let b = ProtocolMessageHeader {
         exchange_flags: device_flags(ack),
         opcode: ProtocolMessageHeader::INTERACTION_OPCODE_SUBSCRIBE_RESP,
@@ -199,7 +217,13 @@ pub(crate) enum AttrReport {
     },
 }
 
-pub fn im_report_data(exchange: u16, reports: &[AttrReport], ack: i64, subscription_id: Option<u32>, more_chunks: bool) -> Result<Vec<u8>> {
+pub fn im_report_data(
+    exchange: u16,
+    reports: &[AttrReport],
+    ack: i64,
+    subscription_id: Option<u32>,
+    more_chunks: bool,
+) -> Result<Vec<u8>> {
     let b = ProtocolMessageHeader {
         exchange_flags: device_flags(ack),
         opcode: ProtocolMessageHeader::INTERACTION_OPCODE_REPORT_DATA,
@@ -210,51 +234,65 @@ pub fn im_report_data(exchange: u16, reports: &[AttrReport], ack: i64, subscript
     .encode()?;
 
     let mut tlv = tlv::TlvBuffer::from_vec(b);
-    tlv.write_anon_struct()?;             // top-level
+    tlv.write_anon_struct()?; // top-level
     if let Some(sub_id) = subscription_id {
-        tlv.write_uint32(0, sub_id)?;     // tag 0: SubscriptionID
+        tlv.write_uint32(0, sub_id)?; // tag 0: SubscriptionID
     }
-    tlv.write_array(1)?;                  // tag 1: AttributeReportIBs
+    tlv.write_array(1)?; // tag 1: AttributeReportIBs
     for report in reports {
         match report {
-            AttrReport::Data { endpoint, cluster, attribute, value_tlv } => {
-                tlv.write_anon_struct()?;         // AttributeReportIB
-                tlv.write_struct(1)?;             // tag 1: AttributeDataIB
-                tlv.write_uint32(0, 0)?;          //   tag 0: DataVersion (0)
-                tlv.write_list(1)?;               //   tag 1: AttributePathIB
-                tlv.write_uint16(2, *endpoint)?;  //     tag 2: Endpoint
-                tlv.write_uint32(3, *cluster)?;   //     tag 3: ClusterID
+            AttrReport::Data {
+                endpoint,
+                cluster,
+                attribute,
+                value_tlv,
+            } => {
+                tlv.write_anon_struct()?; // AttributeReportIB
+                tlv.write_struct(1)?; // tag 1: AttributeDataIB
+                tlv.write_uint32(0, 0)?; //   tag 0: DataVersion (0)
+                tlv.write_list(1)?; //   tag 1: AttributePathIB
+                tlv.write_uint16(2, *endpoint)?; //     tag 2: Endpoint
+                tlv.write_uint32(3, *cluster)?; //     tag 3: ClusterID
                 tlv.write_uint32(4, *attribute)?; //     tag 4: AttributeID
-                tlv.write_struct_end()?;          //   end AttributePathIB
-                tlv.write_raw(value_tlv)?;        //   tag 2: Data (pre-encoded)
-                tlv.write_struct_end()?;          // end AttributeDataIB
-                tlv.write_struct_end()?;          // end AttributeReportIB
+                tlv.write_struct_end()?; //   end AttributePathIB
+                tlv.write_raw(value_tlv)?; //   tag 2: Data (pre-encoded)
+                tlv.write_struct_end()?; // end AttributeDataIB
+                tlv.write_struct_end()?; // end AttributeReportIB
             }
-            AttrReport::Status { endpoint, cluster, attribute, status } => {
-                tlv.write_anon_struct()?;         // AttributeReportIB
-                tlv.write_struct(0)?;             // tag 0: AttributeStatusIB
-                tlv.write_list(0)?;               //   tag 0: AttributePathIB
-                tlv.write_uint16(2, *endpoint)?;  //     tag 2: Endpoint
-                tlv.write_uint32(3, *cluster)?;   //     tag 3: ClusterID
+            AttrReport::Status {
+                endpoint,
+                cluster,
+                attribute,
+                status,
+            } => {
+                tlv.write_anon_struct()?; // AttributeReportIB
+                tlv.write_struct(0)?; // tag 0: AttributeStatusIB
+                tlv.write_list(0)?; //   tag 0: AttributePathIB
+                tlv.write_uint16(2, *endpoint)?; //     tag 2: Endpoint
+                tlv.write_uint32(3, *cluster)?; //     tag 3: ClusterID
                 tlv.write_uint32(4, *attribute)?; //     tag 4: AttributeID
-                tlv.write_struct_end()?;          //   end AttributePathIB
-                tlv.write_struct(1)?;             //   tag 1: StatusIB
-                tlv.write_uint8(0, *status)?;     //     tag 0: Status
-                tlv.write_struct_end()?;          //   end StatusIB
-                tlv.write_struct_end()?;          // end AttributeStatusIB
-                tlv.write_struct_end()?;          // end AttributeReportIB
+                tlv.write_struct_end()?; //   end AttributePathIB
+                tlv.write_struct(1)?; //   tag 1: StatusIB
+                tlv.write_uint8(0, *status)?; //     tag 0: Status
+                tlv.write_struct_end()?; //   end StatusIB
+                tlv.write_struct_end()?; // end AttributeStatusIB
+                tlv.write_struct_end()?; // end AttributeReportIB
             }
         }
     }
-    tlv.write_struct_end()?;              // end array
+    tlv.write_struct_end()?; // end array
     if more_chunks {
-        tlv.write_bool(3, true)?;         // tag 3: MoreChunkedMessages
+        tlv.write_bool(3, true)?; // tag 3: MoreChunkedMessages
     }
-    tlv.write_struct_end()?;              // end top-level
+    tlv.write_struct_end()?; // end top-level
     Ok(tlv.data)
 }
 
-pub fn im_report_data_unsolicited(exchange: u16, reports: &[AttrReport], subscription_id: u32) -> Result<Vec<u8>> {
+pub fn im_report_data_unsolicited(
+    exchange: u16,
+    reports: &[AttrReport],
+    subscription_id: u32,
+) -> Result<Vec<u8>> {
     let b = ProtocolMessageHeader {
         exchange_flags: device_flags_initiator(),
         opcode: ProtocolMessageHeader::INTERACTION_OPCODE_REPORT_DATA,
@@ -266,11 +304,16 @@ pub fn im_report_data_unsolicited(exchange: u16, reports: &[AttrReport], subscri
 
     let mut tlv = tlv::TlvBuffer::from_vec(b);
     tlv.write_anon_struct()?;
-    tlv.write_uint32(0, subscription_id)?;    // tag 0: SubscriptionID
-    tlv.write_array(1)?;                       // tag 1: AttributeReportIBs
+    tlv.write_uint32(0, subscription_id)?; // tag 0: SubscriptionID
+    tlv.write_array(1)?; // tag 1: AttributeReportIBs
     for report in reports {
         match report {
-            AttrReport::Data { endpoint, cluster, attribute, value_tlv } => {
+            AttrReport::Data {
+                endpoint,
+                cluster,
+                attribute,
+                value_tlv,
+            } => {
                 tlv.write_anon_struct()?;
                 tlv.write_struct(1)?;
                 tlv.write_uint32(0, 0)?;
@@ -283,7 +326,12 @@ pub fn im_report_data_unsolicited(exchange: u16, reports: &[AttrReport], subscri
                 tlv.write_struct_end()?;
                 tlv.write_struct_end()?;
             }
-            AttrReport::Status { endpoint, cluster, attribute, status } => {
+            AttrReport::Status {
+                endpoint,
+                cluster,
+                attribute,
+                status,
+            } => {
                 tlv.write_anon_struct()?;
                 tlv.write_struct(0)?;
                 tlv.write_list(0)?;
@@ -299,8 +347,8 @@ pub fn im_report_data_unsolicited(exchange: u16, reports: &[AttrReport], subscri
             }
         }
     }
-    tlv.write_struct_end()?;   // end array
-    tlv.write_struct_end()?;   // end top-level
+    tlv.write_struct_end()?; // end array
+    tlv.write_struct_end()?; // end top-level
     Ok(tlv.data)
 }
 
@@ -313,7 +361,18 @@ pub fn im_report_data_status(
     status: u8,
     ack: i64,
 ) -> Result<Vec<u8>> {
-    im_report_data(exchange, &[AttrReport::Status { endpoint, cluster, attribute, status }], ack, None, false)
+    im_report_data(
+        exchange,
+        &[AttrReport::Status {
+            endpoint,
+            cluster,
+            attribute,
+            status,
+        }],
+        ack,
+        None,
+        false,
+    )
 }
 
 #[allow(dead_code)]
@@ -324,9 +383,14 @@ pub fn im_report_data_multi_status(
 ) -> Result<Vec<u8>> {
     let reports: Vec<AttrReport> = attrs
         .iter()
-        .map(|&(endpoint, cluster, attribute, status)| {
-            AttrReport::Status { endpoint, cluster, attribute, status }
-        })
+        .map(
+            |&(endpoint, cluster, attribute, status)| AttrReport::Status {
+                endpoint,
+                cluster,
+                attribute,
+                status,
+            },
+        )
         .collect();
     im_report_data(exchange, &reports, ack, None, false)
 }
@@ -370,7 +434,11 @@ pub fn im_invoke_response_status(
 }
 
 /// WriteResponse with success status for each written attribute path.
-pub fn im_write_response_success(exchange: u16, ack: i64, paths: &[(u16, u32, u32)]) -> Result<Vec<u8>> {
+pub fn im_write_response_success(
+    exchange: u16,
+    ack: i64,
+    paths: &[(u16, u32, u32)],
+) -> Result<Vec<u8>> {
     let b = ProtocolMessageHeader {
         exchange_flags: device_flags(ack),
         opcode: ProtocolMessageHeader::INTERACTION_OPCODE_WRITE_RESP,
@@ -382,21 +450,21 @@ pub fn im_write_response_success(exchange: u16, ack: i64, paths: &[(u16, u32, u3
 
     let mut tlv = tlv::TlvBuffer::from_vec(b);
     tlv.write_anon_struct()?;
-    tlv.write_array(0)?;  // tag 0: WriteAttributeStatusIBs
+    tlv.write_array(0)?; // tag 0: WriteAttributeStatusIBs
     for &(endpoint, cluster, attribute) in paths {
         // WriteAttributeStatusIB: tag 0 = AttributePathIB (list), tag 1 = StatusIB (struct)
-        tlv.write_anon_struct()?;       // WriteAttributeStatusIB
-        tlv.write_list(0)?;             // tag 0: AttributePathIB
+        tlv.write_anon_struct()?; // WriteAttributeStatusIB
+        tlv.write_list(0)?; // tag 0: AttributePathIB
         tlv.write_uint16(2, endpoint)?; //   tag 2: Endpoint
-        tlv.write_uint32(3, cluster)?;  //   tag 3: Cluster
-        tlv.write_uint32(4, attribute)?;//   tag 4: Attribute
-        tlv.write_struct_end()?;        // end AttributePathIB
-        tlv.write_struct(1)?;           // tag 1: StatusIB
-        tlv.write_uint8(0, 0)?;         //   tag 0: Status = SUCCESS (0)
-        tlv.write_struct_end()?;        // end StatusIB
-        tlv.write_struct_end()?;        // end WriteAttributeStatusIB
+        tlv.write_uint32(3, cluster)?; //   tag 3: Cluster
+        tlv.write_uint32(4, attribute)?; //   tag 4: Attribute
+        tlv.write_struct_end()?; // end AttributePathIB
+        tlv.write_struct(1)?; // tag 1: StatusIB
+        tlv.write_uint8(0, 0)?; //   tag 0: Status = SUCCESS (0)
+        tlv.write_struct_end()?; // end StatusIB
+        tlv.write_struct_end()?; // end WriteAttributeStatusIB
     }
-    tlv.write_struct_end()?;  // end array
-    tlv.write_struct_end()?;  // end top-level struct
+    tlv.write_struct_end()?; // end array
+    tlv.write_struct_end()?; // end top-level struct
     Ok(tlv.data)
 }

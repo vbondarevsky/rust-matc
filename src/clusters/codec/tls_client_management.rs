@@ -9,9 +9,8 @@ use crate::tlv;
 use anyhow;
 use serde_json;
 
-
 // Import serialization helpers for octet strings
-use crate::clusters::helpers::{serialize_opt_bytes_as_hex};
+use crate::clusters::helpers::serialize_opt_bytes_as_hex;
 
 // Enum definitions
 
@@ -71,15 +70,21 @@ pub struct TLSEndpoint {
 // Command encoders
 
 /// Encode ProvisionEndpoint command (0x00)
-pub fn encode_provision_endpoint(hostname: Vec<u8>, port: u16, caid: u16, ccdid: Option<u16>, endpoint_id: Option<u16>) -> anyhow::Result<Vec<u8>> {
+pub fn encode_provision_endpoint(
+    hostname: Vec<u8>,
+    port: u16,
+    caid: u16,
+    ccdid: Option<u16>,
+    endpoint_id: Option<u16>,
+) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::OctetString(hostname)).into(),
-        (1, tlv::TlvItemValueEnc::UInt16(port)).into(),
-        (2, tlv::TlvItemValueEnc::UInt16(caid)).into(),
-        (3, tlv::TlvItemValueEnc::UInt16(ccdid.unwrap_or(0))).into(),
-        (4, tlv::TlvItemValueEnc::UInt16(endpoint_id.unwrap_or(0))).into(),
+            (0, tlv::TlvItemValueEnc::OctetString(hostname)).into(),
+            (1, tlv::TlvItemValueEnc::UInt16(port)).into(),
+            (2, tlv::TlvItemValueEnc::UInt16(caid)).into(),
+            (3, tlv::TlvItemValueEnc::UInt16(ccdid.unwrap_or(0))).into(),
+            (4, tlv::TlvItemValueEnc::UInt16(endpoint_id.unwrap_or(0))).into(),
         ]),
     };
     Ok(tlv.encode()?)
@@ -89,9 +94,11 @@ pub fn encode_provision_endpoint(hostname: Vec<u8>, port: u16, caid: u16, ccdid:
 pub fn encode_find_endpoint(endpoint_id: u16) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt16(endpoint_id)).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::UInt16(endpoint_id),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
@@ -100,9 +107,11 @@ pub fn encode_find_endpoint(endpoint_id: u16) -> anyhow::Result<Vec<u8>> {
 pub fn encode_remove_endpoint(endpoint_id: u16) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt16(endpoint_id)).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::UInt16(endpoint_id),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
@@ -136,7 +145,6 @@ pub fn decode_provisioned_endpoints(inp: &tlv::TlvItemValue) -> anyhow::Result<V
     Ok(res)
 }
 
-
 // JSON dispatcher function
 
 /// Decode attribute value and return as JSON string
@@ -148,25 +156,28 @@ pub fn decode_provisioned_endpoints(inp: &tlv::TlvItemValue) -> anyhow::Result<V
 ///
 /// # Returns
 /// JSON string representation of the decoded value or error
-pub fn decode_attribute_json(cluster_id: u32, attribute_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_attribute_json(
+    cluster_id: u32,
+    attribute_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     // Verify this is the correct cluster
     if ![0x0802].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x0802], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x0802], got {}\"}}",
+            cluster_id
+        );
     }
 
     match attribute_id {
-        0x0000 => {
-            match decode_max_provisioned(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0001 => {
-            match decode_provisioned_endpoints(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x0000 => match decode_max_provisioned(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0001 => match decode_provisioned_endpoints(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown attribute ID: {}\"}}", attribute_id),
     }
 }
@@ -176,10 +187,7 @@ pub fn decode_attribute_json(cluster_id: u32, attribute_id: u32, tlv_value: &cra
 /// # Returns
 /// Vector of tuples containing (attribute_id, attribute_name)
 pub fn get_attribute_list() -> Vec<(u32, &'static str)> {
-    vec![
-        (0x0000, "MaxProvisioned"),
-        (0x0001, "ProvisionedEndpoints"),
-    ]
+    vec![(0x0000, "MaxProvisioned"), (0x0001, "ProvisionedEndpoints")]
 }
 
 // Command listing
@@ -204,18 +212,56 @@ pub fn get_command_name(cmd_id: u32) -> Option<&'static str> {
 pub fn get_command_schema(cmd_id: u32) -> Option<Vec<crate::clusters::codec::CommandField>> {
     match cmd_id {
         0x00 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "hostname", kind: crate::clusters::codec::FieldKind::OctetString, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "port", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 2, name: "caid", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 3, name: "ccdid", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: true },
-            crate::clusters::codec::CommandField { tag: 4, name: "endpoint_id", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: true },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "hostname",
+                kind: crate::clusters::codec::FieldKind::OctetString,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "port",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 2,
+                name: "caid",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 3,
+                name: "ccdid",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: true,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 4,
+                name: "endpoint_id",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: true,
+            },
         ]),
-        0x02 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "endpoint_id", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-        ]),
-        0x04 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "endpoint_id", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-        ]),
+        0x02 => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "endpoint_id",
+            kind: crate::clusters::codec::FieldKind::U16,
+            optional: false,
+            nullable: false,
+        }]),
+        0x04 => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "endpoint_id",
+            kind: crate::clusters::codec::FieldKind::U16,
+            optional: false,
+            nullable: false,
+        }]),
         _ => None,
     }
 }
@@ -223,20 +269,20 @@ pub fn get_command_schema(cmd_id: u32) -> Option<Vec<crate::clusters::codec::Com
 pub fn encode_command_json(cmd_id: u32, args: &serde_json::Value) -> anyhow::Result<Vec<u8>> {
     match cmd_id {
         0x00 => {
-        let hostname = crate::clusters::codec::json_util::get_octstr(args, "hostname")?;
-        let port = crate::clusters::codec::json_util::get_u16(args, "port")?;
-        let caid = crate::clusters::codec::json_util::get_u16(args, "caid")?;
-        let ccdid = crate::clusters::codec::json_util::get_opt_u16(args, "ccdid")?;
-        let endpoint_id = crate::clusters::codec::json_util::get_opt_u16(args, "endpoint_id")?;
-        encode_provision_endpoint(hostname, port, caid, ccdid, endpoint_id)
+            let hostname = crate::clusters::codec::json_util::get_octstr(args, "hostname")?;
+            let port = crate::clusters::codec::json_util::get_u16(args, "port")?;
+            let caid = crate::clusters::codec::json_util::get_u16(args, "caid")?;
+            let ccdid = crate::clusters::codec::json_util::get_opt_u16(args, "ccdid")?;
+            let endpoint_id = crate::clusters::codec::json_util::get_opt_u16(args, "endpoint_id")?;
+            encode_provision_endpoint(hostname, port, caid, ccdid, endpoint_id)
         }
         0x02 => {
-        let endpoint_id = crate::clusters::codec::json_util::get_u16(args, "endpoint_id")?;
-        encode_find_endpoint(endpoint_id)
+            let endpoint_id = crate::clusters::codec::json_util::get_u16(args, "endpoint_id")?;
+            encode_find_endpoint(endpoint_id)
         }
         0x04 => {
-        let endpoint_id = crate::clusters::codec::json_util::get_u16(args, "endpoint_id")?;
-        encode_remove_endpoint(endpoint_id)
+            let endpoint_id = crate::clusters::codec::json_util::get_u16(args, "endpoint_id")?;
+            encode_remove_endpoint(endpoint_id)
         }
         _ => Err(anyhow::anyhow!("unknown command ID: 0x{:02X}", cmd_id)),
     }
@@ -255,11 +301,16 @@ pub struct FindEndpointResponse {
 // Command response decoders
 
 /// Decode ProvisionEndpointResponse command response (01)
-pub fn decode_provision_endpoint_response(inp: &tlv::TlvItemValue) -> anyhow::Result<ProvisionEndpointResponse> {
+pub fn decode_provision_endpoint_response(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<ProvisionEndpointResponse> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(ProvisionEndpointResponse {
-                endpoint_id: item.get_int(&[0]).map(|v| v as u16),
+            endpoint_id: item.get_int(&[0]).map(|v| v as u16),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -267,29 +318,37 @@ pub fn decode_provision_endpoint_response(inp: &tlv::TlvItemValue) -> anyhow::Re
 }
 
 /// Decode FindEndpointResponse command response (03)
-pub fn decode_find_endpoint_response(inp: &tlv::TlvItemValue) -> anyhow::Result<FindEndpointResponse> {
+pub fn decode_find_endpoint_response(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<FindEndpointResponse> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(FindEndpointResponse {
-                endpoint: {
-                    if let Some(nested_tlv) = item.get(&[0]) {
-                        if let tlv::TlvItemValue::List(_) = nested_tlv {
-                            let nested_item = tlv::TlvItem { tag: 0, value: nested_tlv.clone() };
-                            Some(TLSEndpoint {
-                endpoint_id: nested_item.get_int(&[0]).map(|v| v as u16),
-                hostname: nested_item.get_octet_string_owned(&[1]),
-                port: nested_item.get_int(&[2]).map(|v| v as u16),
-                caid: nested_item.get_int(&[3]).map(|v| v as u16),
-                ccdid: nested_item.get_int(&[4]).map(|v| v as u16),
-                reference_count: nested_item.get_int(&[5]).map(|v| v as u8),
-                            })
-                        } else {
-                            None
-                        }
+            endpoint: {
+                if let Some(nested_tlv) = item.get(&[0]) {
+                    if let tlv::TlvItemValue::List(_) = nested_tlv {
+                        let nested_item = tlv::TlvItem {
+                            tag: 0,
+                            value: nested_tlv.clone(),
+                        };
+                        Some(TLSEndpoint {
+                            endpoint_id: nested_item.get_int(&[0]).map(|v| v as u16),
+                            hostname: nested_item.get_octet_string_owned(&[1]),
+                            port: nested_item.get_int(&[2]).map(|v| v as u16),
+                            caid: nested_item.get_int(&[3]).map(|v| v as u16),
+                            ccdid: nested_item.get_int(&[4]).map(|v| v as u16),
+                            reference_count: nested_item.get_int(&[5]).map(|v| v as u8),
+                        })
                     } else {
                         None
                     }
-                },
+                } else {
+                    None
+                }
+            },
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -299,32 +358,85 @@ pub fn decode_find_endpoint_response(inp: &tlv::TlvItemValue) -> anyhow::Result<
 // Typed facade (invokes + reads)
 
 /// Invoke `ProvisionEndpoint` command on cluster `TLS Client Management`.
-pub async fn provision_endpoint(conn: &crate::controller::Connection, endpoint: u16, hostname: Vec<u8>, port: u16, caid: u16, ccdid: Option<u16>, endpoint_id: Option<u16>) -> anyhow::Result<ProvisionEndpointResponse> {
-    let tlv = conn.invoke_request2(endpoint, crate::clusters::defs::CLUSTER_ID_TLS_CLIENT_MANAGEMENT, crate::clusters::defs::CLUSTER_TLS_CLIENT_MANAGEMENT_CMD_ID_PROVISIONENDPOINT, &encode_provision_endpoint(hostname, port, caid, ccdid, endpoint_id)?).await?;
+pub async fn provision_endpoint(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    hostname: Vec<u8>,
+    port: u16,
+    caid: u16,
+    ccdid: Option<u16>,
+    endpoint_id: Option<u16>,
+) -> anyhow::Result<ProvisionEndpointResponse> {
+    let tlv = conn
+        .invoke_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_TLS_CLIENT_MANAGEMENT,
+            crate::clusters::defs::CLUSTER_TLS_CLIENT_MANAGEMENT_CMD_ID_PROVISIONENDPOINT,
+            &encode_provision_endpoint(hostname, port, caid, ccdid, endpoint_id)?,
+        )
+        .await?;
     decode_provision_endpoint_response(&tlv)
 }
 
 /// Invoke `FindEndpoint` command on cluster `TLS Client Management`.
-pub async fn find_endpoint(conn: &crate::controller::Connection, endpoint: u16, endpoint_id: u16) -> anyhow::Result<FindEndpointResponse> {
-    let tlv = conn.invoke_request2(endpoint, crate::clusters::defs::CLUSTER_ID_TLS_CLIENT_MANAGEMENT, crate::clusters::defs::CLUSTER_TLS_CLIENT_MANAGEMENT_CMD_ID_FINDENDPOINT, &encode_find_endpoint(endpoint_id)?).await?;
+pub async fn find_endpoint(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    endpoint_id: u16,
+) -> anyhow::Result<FindEndpointResponse> {
+    let tlv = conn
+        .invoke_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_TLS_CLIENT_MANAGEMENT,
+            crate::clusters::defs::CLUSTER_TLS_CLIENT_MANAGEMENT_CMD_ID_FINDENDPOINT,
+            &encode_find_endpoint(endpoint_id)?,
+        )
+        .await?;
     decode_find_endpoint_response(&tlv)
 }
 
 /// Invoke `RemoveEndpoint` command on cluster `TLS Client Management`.
-pub async fn remove_endpoint(conn: &crate::controller::Connection, endpoint: u16, endpoint_id: u16) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_TLS_CLIENT_MANAGEMENT, crate::clusters::defs::CLUSTER_TLS_CLIENT_MANAGEMENT_CMD_ID_REMOVEENDPOINT, &encode_remove_endpoint(endpoint_id)?).await?;
+pub async fn remove_endpoint(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    endpoint_id: u16,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_TLS_CLIENT_MANAGEMENT,
+        crate::clusters::defs::CLUSTER_TLS_CLIENT_MANAGEMENT_CMD_ID_REMOVEENDPOINT,
+        &encode_remove_endpoint(endpoint_id)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Read `MaxProvisioned` attribute from cluster `TLS Client Management`.
-pub async fn read_max_provisioned(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u8> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_TLS_CLIENT_MANAGEMENT, crate::clusters::defs::CLUSTER_TLS_CLIENT_MANAGEMENT_ATTR_ID_MAXPROVISIONED).await?;
+pub async fn read_max_provisioned(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u8> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_TLS_CLIENT_MANAGEMENT,
+            crate::clusters::defs::CLUSTER_TLS_CLIENT_MANAGEMENT_ATTR_ID_MAXPROVISIONED,
+        )
+        .await?;
     decode_max_provisioned(&tlv)
 }
 
 /// Read `ProvisionedEndpoints` attribute from cluster `TLS Client Management`.
-pub async fn read_provisioned_endpoints(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<TLSEndpoint>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_TLS_CLIENT_MANAGEMENT, crate::clusters::defs::CLUSTER_TLS_CLIENT_MANAGEMENT_ATTR_ID_PROVISIONEDENDPOINTS).await?;
+pub async fn read_provisioned_endpoints(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<TLSEndpoint>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_TLS_CLIENT_MANAGEMENT,
+            crate::clusters::defs::CLUSTER_TLS_CLIENT_MANAGEMENT_ATTR_ID_PROVISIONEDENDPOINTS,
+        )
+        .await?;
     decode_provisioned_endpoints(&tlv)
 }
-

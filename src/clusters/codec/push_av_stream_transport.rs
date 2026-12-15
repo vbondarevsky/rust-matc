@@ -9,7 +9,6 @@ use crate::tlv;
 use anyhow;
 use serde_json;
 
-
 // Enum definitions
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -349,78 +348,176 @@ pub struct VideoStream {
 // Command encoders
 
 /// Encode AllocatePushTransport command (0x00)
-pub fn encode_allocate_push_transport(transport_options: TransportOptions) -> anyhow::Result<Vec<u8>> {
-            // Encode struct TransportOptionsStruct
-            let mut transport_options_fields = Vec::new();
-            if let Some(x) = transport_options.stream_usage { transport_options_fields.push((0, tlv::TlvItemValueEnc::UInt8(x)).into()); }
-            if let Some(x) = transport_options.video_stream_id { transport_options_fields.push((1, tlv::TlvItemValueEnc::UInt16(x)).into()); }
-            if let Some(x) = transport_options.audio_stream_id { transport_options_fields.push((2, tlv::TlvItemValueEnc::UInt16(x)).into()); }
-            if let Some(x) = transport_options.tls_endpoint_id { transport_options_fields.push((3, tlv::TlvItemValueEnc::UInt16(x)).into()); }
-            if let Some(x) = transport_options.url { transport_options_fields.push((4, tlv::TlvItemValueEnc::String(x.clone())).into()); }
-            if let Some(inner) = transport_options.trigger_options {
-                let mut trigger_options_nested_fields = Vec::new();
-                if let Some(x) = inner.trigger_type { trigger_options_nested_fields.push((0, tlv::TlvItemValueEnc::UInt8(x.to_u8())).into()); }
-                if let Some(listv) = inner.motion_zones {
-                    let inner_vec: Vec<_> = listv.into_iter().map(|inner| {
-                        let mut nested_fields = Vec::new();
-                            if let Some(x) = inner.zone { nested_fields.push((0, tlv::TlvItemValueEnc::UInt16(x)).into()); }
-                            if let Some(x) = inner.sensitivity { nested_fields.push((1, tlv::TlvItemValueEnc::UInt8(x)).into()); }
-                        (0, tlv::TlvItemValueEnc::StructAnon(nested_fields)).into()
-                    }).collect();
-                    trigger_options_nested_fields.push((1, tlv::TlvItemValueEnc::Array(inner_vec)).into());
-                }
-                if let Some(x) = inner.motion_sensitivity { trigger_options_nested_fields.push((2, tlv::TlvItemValueEnc::UInt8(x)).into()); }
-                if let Some(inner) = inner.motion_time_control {
-                    let mut motion_time_control_nested_fields = Vec::new();
-                    if let Some(x) = inner.initial_duration { motion_time_control_nested_fields.push((0, tlv::TlvItemValueEnc::UInt16(x)).into()); }
-                    if let Some(x) = inner.augmentation_duration { motion_time_control_nested_fields.push((1, tlv::TlvItemValueEnc::UInt16(x)).into()); }
-                    if let Some(x) = inner.max_duration { motion_time_control_nested_fields.push((2, tlv::TlvItemValueEnc::UInt32(x)).into()); }
-                    if let Some(x) = inner.blind_duration { motion_time_control_nested_fields.push((3, tlv::TlvItemValueEnc::UInt16(x)).into()); }
-                    trigger_options_nested_fields.push((3, tlv::TlvItemValueEnc::StructInvisible(motion_time_control_nested_fields)).into());
-                }
-                if let Some(x) = inner.max_pre_roll_len { trigger_options_nested_fields.push((4, tlv::TlvItemValueEnc::UInt16(x)).into()); }
-                transport_options_fields.push((5, tlv::TlvItemValueEnc::StructInvisible(trigger_options_nested_fields)).into());
-            }
-            if let Some(x) = transport_options.ingest_method { transport_options_fields.push((6, tlv::TlvItemValueEnc::UInt8(x.to_u8())).into()); }
-            if let Some(inner) = transport_options.container_options {
-                let mut container_options_nested_fields = Vec::new();
-                if let Some(x) = inner.container_type { container_options_nested_fields.push((0, tlv::TlvItemValueEnc::UInt8(x.to_u8())).into()); }
-                if let Some(inner) = inner.cmaf_container_options {
-                    let mut cmaf_container_options_nested_fields = Vec::new();
-                    if let Some(x) = inner.cmaf_interface { cmaf_container_options_nested_fields.push((0, tlv::TlvItemValueEnc::UInt8(x.to_u8())).into()); }
-                    if let Some(x) = inner.segment_duration { cmaf_container_options_nested_fields.push((1, tlv::TlvItemValueEnc::UInt16(x)).into()); }
-                    if let Some(x) = inner.chunk_duration { cmaf_container_options_nested_fields.push((2, tlv::TlvItemValueEnc::UInt16(x)).into()); }
-                    if let Some(x) = inner.session_group { cmaf_container_options_nested_fields.push((3, tlv::TlvItemValueEnc::UInt8(x)).into()); }
-                    if let Some(x) = inner.track_name { cmaf_container_options_nested_fields.push((4, tlv::TlvItemValueEnc::String(x.clone())).into()); }
-                    if let Some(x) = inner.metadata_enabled { cmaf_container_options_nested_fields.push((7, tlv::TlvItemValueEnc::Bool(x)).into()); }
-                    container_options_nested_fields.push((1, tlv::TlvItemValueEnc::StructInvisible(cmaf_container_options_nested_fields)).into());
-                }
-                transport_options_fields.push((7, tlv::TlvItemValueEnc::StructInvisible(container_options_nested_fields)).into());
-            }
-            if let Some(x) = transport_options.expiry_time { transport_options_fields.push((8, tlv::TlvItemValueEnc::UInt64(x)).into()); }
-            if let Some(listv) = transport_options.video_streams {
-                let inner_vec: Vec<_> = listv.into_iter().map(|inner| {
+pub fn encode_allocate_push_transport(
+    transport_options: TransportOptions,
+) -> anyhow::Result<Vec<u8>> {
+    // Encode struct TransportOptionsStruct
+    let mut transport_options_fields = Vec::new();
+    if let Some(x) = transport_options.stream_usage {
+        transport_options_fields.push((0, tlv::TlvItemValueEnc::UInt8(x)).into());
+    }
+    if let Some(x) = transport_options.video_stream_id {
+        transport_options_fields.push((1, tlv::TlvItemValueEnc::UInt16(x)).into());
+    }
+    if let Some(x) = transport_options.audio_stream_id {
+        transport_options_fields.push((2, tlv::TlvItemValueEnc::UInt16(x)).into());
+    }
+    if let Some(x) = transport_options.tls_endpoint_id {
+        transport_options_fields.push((3, tlv::TlvItemValueEnc::UInt16(x)).into());
+    }
+    if let Some(x) = transport_options.url {
+        transport_options_fields.push((4, tlv::TlvItemValueEnc::String(x.clone())).into());
+    }
+    if let Some(inner) = transport_options.trigger_options {
+        let mut trigger_options_nested_fields = Vec::new();
+        if let Some(x) = inner.trigger_type {
+            trigger_options_nested_fields.push((0, tlv::TlvItemValueEnc::UInt8(x.to_u8())).into());
+        }
+        if let Some(listv) = inner.motion_zones {
+            let inner_vec: Vec<_> = listv
+                .into_iter()
+                .map(|inner| {
                     let mut nested_fields = Vec::new();
-                        if let Some(x) = inner.video_stream_name { nested_fields.push((0, tlv::TlvItemValueEnc::String(x.clone())).into()); }
-                        if let Some(x) = inner.video_stream_id { nested_fields.push((1, tlv::TlvItemValueEnc::UInt16(x)).into()); }
+                    if let Some(x) = inner.zone {
+                        nested_fields.push((0, tlv::TlvItemValueEnc::UInt16(x)).into());
+                    }
+                    if let Some(x) = inner.sensitivity {
+                        nested_fields.push((1, tlv::TlvItemValueEnc::UInt8(x)).into());
+                    }
                     (0, tlv::TlvItemValueEnc::StructAnon(nested_fields)).into()
-                }).collect();
-                transport_options_fields.push((9, tlv::TlvItemValueEnc::Array(inner_vec)).into());
+                })
+                .collect();
+            trigger_options_nested_fields.push((1, tlv::TlvItemValueEnc::Array(inner_vec)).into());
+        }
+        if let Some(x) = inner.motion_sensitivity {
+            trigger_options_nested_fields.push((2, tlv::TlvItemValueEnc::UInt8(x)).into());
+        }
+        if let Some(inner) = inner.motion_time_control {
+            let mut motion_time_control_nested_fields = Vec::new();
+            if let Some(x) = inner.initial_duration {
+                motion_time_control_nested_fields.push((0, tlv::TlvItemValueEnc::UInt16(x)).into());
             }
-            if let Some(listv) = transport_options.audio_streams {
-                let inner_vec: Vec<_> = listv.into_iter().map(|inner| {
-                    let mut nested_fields = Vec::new();
-                        if let Some(x) = inner.audio_stream_name { nested_fields.push((0, tlv::TlvItemValueEnc::String(x.clone())).into()); }
-                        if let Some(x) = inner.audio_stream_id { nested_fields.push((1, tlv::TlvItemValueEnc::UInt16(x)).into()); }
-                    (0, tlv::TlvItemValueEnc::StructAnon(nested_fields)).into()
-                }).collect();
-                transport_options_fields.push((10, tlv::TlvItemValueEnc::Array(inner_vec)).into());
+            if let Some(x) = inner.augmentation_duration {
+                motion_time_control_nested_fields.push((1, tlv::TlvItemValueEnc::UInt16(x)).into());
             }
+            if let Some(x) = inner.max_duration {
+                motion_time_control_nested_fields.push((2, tlv::TlvItemValueEnc::UInt32(x)).into());
+            }
+            if let Some(x) = inner.blind_duration {
+                motion_time_control_nested_fields.push((3, tlv::TlvItemValueEnc::UInt16(x)).into());
+            }
+            trigger_options_nested_fields.push(
+                (
+                    3,
+                    tlv::TlvItemValueEnc::StructInvisible(motion_time_control_nested_fields),
+                )
+                    .into(),
+            );
+        }
+        if let Some(x) = inner.max_pre_roll_len {
+            trigger_options_nested_fields.push((4, tlv::TlvItemValueEnc::UInt16(x)).into());
+        }
+        transport_options_fields.push(
+            (
+                5,
+                tlv::TlvItemValueEnc::StructInvisible(trigger_options_nested_fields),
+            )
+                .into(),
+        );
+    }
+    if let Some(x) = transport_options.ingest_method {
+        transport_options_fields.push((6, tlv::TlvItemValueEnc::UInt8(x.to_u8())).into());
+    }
+    if let Some(inner) = transport_options.container_options {
+        let mut container_options_nested_fields = Vec::new();
+        if let Some(x) = inner.container_type {
+            container_options_nested_fields
+                .push((0, tlv::TlvItemValueEnc::UInt8(x.to_u8())).into());
+        }
+        if let Some(inner) = inner.cmaf_container_options {
+            let mut cmaf_container_options_nested_fields = Vec::new();
+            if let Some(x) = inner.cmaf_interface {
+                cmaf_container_options_nested_fields
+                    .push((0, tlv::TlvItemValueEnc::UInt8(x.to_u8())).into());
+            }
+            if let Some(x) = inner.segment_duration {
+                cmaf_container_options_nested_fields
+                    .push((1, tlv::TlvItemValueEnc::UInt16(x)).into());
+            }
+            if let Some(x) = inner.chunk_duration {
+                cmaf_container_options_nested_fields
+                    .push((2, tlv::TlvItemValueEnc::UInt16(x)).into());
+            }
+            if let Some(x) = inner.session_group {
+                cmaf_container_options_nested_fields
+                    .push((3, tlv::TlvItemValueEnc::UInt8(x)).into());
+            }
+            if let Some(x) = inner.track_name {
+                cmaf_container_options_nested_fields
+                    .push((4, tlv::TlvItemValueEnc::String(x.clone())).into());
+            }
+            if let Some(x) = inner.metadata_enabled {
+                cmaf_container_options_nested_fields
+                    .push((7, tlv::TlvItemValueEnc::Bool(x)).into());
+            }
+            container_options_nested_fields.push(
+                (
+                    1,
+                    tlv::TlvItemValueEnc::StructInvisible(cmaf_container_options_nested_fields),
+                )
+                    .into(),
+            );
+        }
+        transport_options_fields.push(
+            (
+                7,
+                tlv::TlvItemValueEnc::StructInvisible(container_options_nested_fields),
+            )
+                .into(),
+        );
+    }
+    if let Some(x) = transport_options.expiry_time {
+        transport_options_fields.push((8, tlv::TlvItemValueEnc::UInt64(x)).into());
+    }
+    if let Some(listv) = transport_options.video_streams {
+        let inner_vec: Vec<_> = listv
+            .into_iter()
+            .map(|inner| {
+                let mut nested_fields = Vec::new();
+                if let Some(x) = inner.video_stream_name {
+                    nested_fields.push((0, tlv::TlvItemValueEnc::String(x.clone())).into());
+                }
+                if let Some(x) = inner.video_stream_id {
+                    nested_fields.push((1, tlv::TlvItemValueEnc::UInt16(x)).into());
+                }
+                (0, tlv::TlvItemValueEnc::StructAnon(nested_fields)).into()
+            })
+            .collect();
+        transport_options_fields.push((9, tlv::TlvItemValueEnc::Array(inner_vec)).into());
+    }
+    if let Some(listv) = transport_options.audio_streams {
+        let inner_vec: Vec<_> = listv
+            .into_iter()
+            .map(|inner| {
+                let mut nested_fields = Vec::new();
+                if let Some(x) = inner.audio_stream_name {
+                    nested_fields.push((0, tlv::TlvItemValueEnc::String(x.clone())).into());
+                }
+                if let Some(x) = inner.audio_stream_id {
+                    nested_fields.push((1, tlv::TlvItemValueEnc::UInt16(x)).into());
+                }
+                (0, tlv::TlvItemValueEnc::StructAnon(nested_fields)).into()
+            })
+            .collect();
+        transport_options_fields.push((10, tlv::TlvItemValueEnc::Array(inner_vec)).into());
+    }
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::StructInvisible(transport_options_fields)).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::StructInvisible(transport_options_fields),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
@@ -429,105 +526,216 @@ pub fn encode_allocate_push_transport(transport_options: TransportOptions) -> an
 pub fn encode_deallocate_push_transport(connection_id: u16) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt16(connection_id)).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::UInt16(connection_id),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
 
 /// Encode ModifyPushTransport command (0x03)
-pub fn encode_modify_push_transport(connection_id: u16, transport_options: TransportOptions) -> anyhow::Result<Vec<u8>> {
-            // Encode struct TransportOptionsStruct
-            let mut transport_options_fields = Vec::new();
-            if let Some(x) = transport_options.stream_usage { transport_options_fields.push((0, tlv::TlvItemValueEnc::UInt8(x)).into()); }
-            if let Some(x) = transport_options.video_stream_id { transport_options_fields.push((1, tlv::TlvItemValueEnc::UInt16(x)).into()); }
-            if let Some(x) = transport_options.audio_stream_id { transport_options_fields.push((2, tlv::TlvItemValueEnc::UInt16(x)).into()); }
-            if let Some(x) = transport_options.tls_endpoint_id { transport_options_fields.push((3, tlv::TlvItemValueEnc::UInt16(x)).into()); }
-            if let Some(x) = transport_options.url { transport_options_fields.push((4, tlv::TlvItemValueEnc::String(x.clone())).into()); }
-            if let Some(inner) = transport_options.trigger_options {
-                let mut trigger_options_nested_fields = Vec::new();
-                if let Some(x) = inner.trigger_type { trigger_options_nested_fields.push((0, tlv::TlvItemValueEnc::UInt8(x.to_u8())).into()); }
-                if let Some(listv) = inner.motion_zones {
-                    let inner_vec: Vec<_> = listv.into_iter().map(|inner| {
-                        let mut nested_fields = Vec::new();
-                            if let Some(x) = inner.zone { nested_fields.push((0, tlv::TlvItemValueEnc::UInt16(x)).into()); }
-                            if let Some(x) = inner.sensitivity { nested_fields.push((1, tlv::TlvItemValueEnc::UInt8(x)).into()); }
-                        (0, tlv::TlvItemValueEnc::StructAnon(nested_fields)).into()
-                    }).collect();
-                    trigger_options_nested_fields.push((1, tlv::TlvItemValueEnc::Array(inner_vec)).into());
-                }
-                if let Some(x) = inner.motion_sensitivity { trigger_options_nested_fields.push((2, tlv::TlvItemValueEnc::UInt8(x)).into()); }
-                if let Some(inner) = inner.motion_time_control {
-                    let mut motion_time_control_nested_fields = Vec::new();
-                    if let Some(x) = inner.initial_duration { motion_time_control_nested_fields.push((0, tlv::TlvItemValueEnc::UInt16(x)).into()); }
-                    if let Some(x) = inner.augmentation_duration { motion_time_control_nested_fields.push((1, tlv::TlvItemValueEnc::UInt16(x)).into()); }
-                    if let Some(x) = inner.max_duration { motion_time_control_nested_fields.push((2, tlv::TlvItemValueEnc::UInt32(x)).into()); }
-                    if let Some(x) = inner.blind_duration { motion_time_control_nested_fields.push((3, tlv::TlvItemValueEnc::UInt16(x)).into()); }
-                    trigger_options_nested_fields.push((3, tlv::TlvItemValueEnc::StructInvisible(motion_time_control_nested_fields)).into());
-                }
-                if let Some(x) = inner.max_pre_roll_len { trigger_options_nested_fields.push((4, tlv::TlvItemValueEnc::UInt16(x)).into()); }
-                transport_options_fields.push((5, tlv::TlvItemValueEnc::StructInvisible(trigger_options_nested_fields)).into());
-            }
-            if let Some(x) = transport_options.ingest_method { transport_options_fields.push((6, tlv::TlvItemValueEnc::UInt8(x.to_u8())).into()); }
-            if let Some(inner) = transport_options.container_options {
-                let mut container_options_nested_fields = Vec::new();
-                if let Some(x) = inner.container_type { container_options_nested_fields.push((0, tlv::TlvItemValueEnc::UInt8(x.to_u8())).into()); }
-                if let Some(inner) = inner.cmaf_container_options {
-                    let mut cmaf_container_options_nested_fields = Vec::new();
-                    if let Some(x) = inner.cmaf_interface { cmaf_container_options_nested_fields.push((0, tlv::TlvItemValueEnc::UInt8(x.to_u8())).into()); }
-                    if let Some(x) = inner.segment_duration { cmaf_container_options_nested_fields.push((1, tlv::TlvItemValueEnc::UInt16(x)).into()); }
-                    if let Some(x) = inner.chunk_duration { cmaf_container_options_nested_fields.push((2, tlv::TlvItemValueEnc::UInt16(x)).into()); }
-                    if let Some(x) = inner.session_group { cmaf_container_options_nested_fields.push((3, tlv::TlvItemValueEnc::UInt8(x)).into()); }
-                    if let Some(x) = inner.track_name { cmaf_container_options_nested_fields.push((4, tlv::TlvItemValueEnc::String(x.clone())).into()); }
-                    if let Some(x) = inner.metadata_enabled { cmaf_container_options_nested_fields.push((7, tlv::TlvItemValueEnc::Bool(x)).into()); }
-                    container_options_nested_fields.push((1, tlv::TlvItemValueEnc::StructInvisible(cmaf_container_options_nested_fields)).into());
-                }
-                transport_options_fields.push((7, tlv::TlvItemValueEnc::StructInvisible(container_options_nested_fields)).into());
-            }
-            if let Some(x) = transport_options.expiry_time { transport_options_fields.push((8, tlv::TlvItemValueEnc::UInt64(x)).into()); }
-            if let Some(listv) = transport_options.video_streams {
-                let inner_vec: Vec<_> = listv.into_iter().map(|inner| {
+pub fn encode_modify_push_transport(
+    connection_id: u16,
+    transport_options: TransportOptions,
+) -> anyhow::Result<Vec<u8>> {
+    // Encode struct TransportOptionsStruct
+    let mut transport_options_fields = Vec::new();
+    if let Some(x) = transport_options.stream_usage {
+        transport_options_fields.push((0, tlv::TlvItemValueEnc::UInt8(x)).into());
+    }
+    if let Some(x) = transport_options.video_stream_id {
+        transport_options_fields.push((1, tlv::TlvItemValueEnc::UInt16(x)).into());
+    }
+    if let Some(x) = transport_options.audio_stream_id {
+        transport_options_fields.push((2, tlv::TlvItemValueEnc::UInt16(x)).into());
+    }
+    if let Some(x) = transport_options.tls_endpoint_id {
+        transport_options_fields.push((3, tlv::TlvItemValueEnc::UInt16(x)).into());
+    }
+    if let Some(x) = transport_options.url {
+        transport_options_fields.push((4, tlv::TlvItemValueEnc::String(x.clone())).into());
+    }
+    if let Some(inner) = transport_options.trigger_options {
+        let mut trigger_options_nested_fields = Vec::new();
+        if let Some(x) = inner.trigger_type {
+            trigger_options_nested_fields.push((0, tlv::TlvItemValueEnc::UInt8(x.to_u8())).into());
+        }
+        if let Some(listv) = inner.motion_zones {
+            let inner_vec: Vec<_> = listv
+                .into_iter()
+                .map(|inner| {
                     let mut nested_fields = Vec::new();
-                        if let Some(x) = inner.video_stream_name { nested_fields.push((0, tlv::TlvItemValueEnc::String(x.clone())).into()); }
-                        if let Some(x) = inner.video_stream_id { nested_fields.push((1, tlv::TlvItemValueEnc::UInt16(x)).into()); }
+                    if let Some(x) = inner.zone {
+                        nested_fields.push((0, tlv::TlvItemValueEnc::UInt16(x)).into());
+                    }
+                    if let Some(x) = inner.sensitivity {
+                        nested_fields.push((1, tlv::TlvItemValueEnc::UInt8(x)).into());
+                    }
                     (0, tlv::TlvItemValueEnc::StructAnon(nested_fields)).into()
-                }).collect();
-                transport_options_fields.push((9, tlv::TlvItemValueEnc::Array(inner_vec)).into());
+                })
+                .collect();
+            trigger_options_nested_fields.push((1, tlv::TlvItemValueEnc::Array(inner_vec)).into());
+        }
+        if let Some(x) = inner.motion_sensitivity {
+            trigger_options_nested_fields.push((2, tlv::TlvItemValueEnc::UInt8(x)).into());
+        }
+        if let Some(inner) = inner.motion_time_control {
+            let mut motion_time_control_nested_fields = Vec::new();
+            if let Some(x) = inner.initial_duration {
+                motion_time_control_nested_fields.push((0, tlv::TlvItemValueEnc::UInt16(x)).into());
             }
-            if let Some(listv) = transport_options.audio_streams {
-                let inner_vec: Vec<_> = listv.into_iter().map(|inner| {
-                    let mut nested_fields = Vec::new();
-                        if let Some(x) = inner.audio_stream_name { nested_fields.push((0, tlv::TlvItemValueEnc::String(x.clone())).into()); }
-                        if let Some(x) = inner.audio_stream_id { nested_fields.push((1, tlv::TlvItemValueEnc::UInt16(x)).into()); }
-                    (0, tlv::TlvItemValueEnc::StructAnon(nested_fields)).into()
-                }).collect();
-                transport_options_fields.push((10, tlv::TlvItemValueEnc::Array(inner_vec)).into());
+            if let Some(x) = inner.augmentation_duration {
+                motion_time_control_nested_fields.push((1, tlv::TlvItemValueEnc::UInt16(x)).into());
             }
+            if let Some(x) = inner.max_duration {
+                motion_time_control_nested_fields.push((2, tlv::TlvItemValueEnc::UInt32(x)).into());
+            }
+            if let Some(x) = inner.blind_duration {
+                motion_time_control_nested_fields.push((3, tlv::TlvItemValueEnc::UInt16(x)).into());
+            }
+            trigger_options_nested_fields.push(
+                (
+                    3,
+                    tlv::TlvItemValueEnc::StructInvisible(motion_time_control_nested_fields),
+                )
+                    .into(),
+            );
+        }
+        if let Some(x) = inner.max_pre_roll_len {
+            trigger_options_nested_fields.push((4, tlv::TlvItemValueEnc::UInt16(x)).into());
+        }
+        transport_options_fields.push(
+            (
+                5,
+                tlv::TlvItemValueEnc::StructInvisible(trigger_options_nested_fields),
+            )
+                .into(),
+        );
+    }
+    if let Some(x) = transport_options.ingest_method {
+        transport_options_fields.push((6, tlv::TlvItemValueEnc::UInt8(x.to_u8())).into());
+    }
+    if let Some(inner) = transport_options.container_options {
+        let mut container_options_nested_fields = Vec::new();
+        if let Some(x) = inner.container_type {
+            container_options_nested_fields
+                .push((0, tlv::TlvItemValueEnc::UInt8(x.to_u8())).into());
+        }
+        if let Some(inner) = inner.cmaf_container_options {
+            let mut cmaf_container_options_nested_fields = Vec::new();
+            if let Some(x) = inner.cmaf_interface {
+                cmaf_container_options_nested_fields
+                    .push((0, tlv::TlvItemValueEnc::UInt8(x.to_u8())).into());
+            }
+            if let Some(x) = inner.segment_duration {
+                cmaf_container_options_nested_fields
+                    .push((1, tlv::TlvItemValueEnc::UInt16(x)).into());
+            }
+            if let Some(x) = inner.chunk_duration {
+                cmaf_container_options_nested_fields
+                    .push((2, tlv::TlvItemValueEnc::UInt16(x)).into());
+            }
+            if let Some(x) = inner.session_group {
+                cmaf_container_options_nested_fields
+                    .push((3, tlv::TlvItemValueEnc::UInt8(x)).into());
+            }
+            if let Some(x) = inner.track_name {
+                cmaf_container_options_nested_fields
+                    .push((4, tlv::TlvItemValueEnc::String(x.clone())).into());
+            }
+            if let Some(x) = inner.metadata_enabled {
+                cmaf_container_options_nested_fields
+                    .push((7, tlv::TlvItemValueEnc::Bool(x)).into());
+            }
+            container_options_nested_fields.push(
+                (
+                    1,
+                    tlv::TlvItemValueEnc::StructInvisible(cmaf_container_options_nested_fields),
+                )
+                    .into(),
+            );
+        }
+        transport_options_fields.push(
+            (
+                7,
+                tlv::TlvItemValueEnc::StructInvisible(container_options_nested_fields),
+            )
+                .into(),
+        );
+    }
+    if let Some(x) = transport_options.expiry_time {
+        transport_options_fields.push((8, tlv::TlvItemValueEnc::UInt64(x)).into());
+    }
+    if let Some(listv) = transport_options.video_streams {
+        let inner_vec: Vec<_> = listv
+            .into_iter()
+            .map(|inner| {
+                let mut nested_fields = Vec::new();
+                if let Some(x) = inner.video_stream_name {
+                    nested_fields.push((0, tlv::TlvItemValueEnc::String(x.clone())).into());
+                }
+                if let Some(x) = inner.video_stream_id {
+                    nested_fields.push((1, tlv::TlvItemValueEnc::UInt16(x)).into());
+                }
+                (0, tlv::TlvItemValueEnc::StructAnon(nested_fields)).into()
+            })
+            .collect();
+        transport_options_fields.push((9, tlv::TlvItemValueEnc::Array(inner_vec)).into());
+    }
+    if let Some(listv) = transport_options.audio_streams {
+        let inner_vec: Vec<_> = listv
+            .into_iter()
+            .map(|inner| {
+                let mut nested_fields = Vec::new();
+                if let Some(x) = inner.audio_stream_name {
+                    nested_fields.push((0, tlv::TlvItemValueEnc::String(x.clone())).into());
+                }
+                if let Some(x) = inner.audio_stream_id {
+                    nested_fields.push((1, tlv::TlvItemValueEnc::UInt16(x)).into());
+                }
+                (0, tlv::TlvItemValueEnc::StructAnon(nested_fields)).into()
+            })
+            .collect();
+        transport_options_fields.push((10, tlv::TlvItemValueEnc::Array(inner_vec)).into());
+    }
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt16(connection_id)).into(),
-        (1, tlv::TlvItemValueEnc::StructInvisible(transport_options_fields)).into(),
+            (0, tlv::TlvItemValueEnc::UInt16(connection_id)).into(),
+            (
+                1,
+                tlv::TlvItemValueEnc::StructInvisible(transport_options_fields),
+            )
+                .into(),
         ]),
     };
     Ok(tlv.encode()?)
 }
 
 /// Encode SetTransportStatus command (0x04)
-pub fn encode_set_transport_status(connection_id: Option<u16>, transport_status: TransportStatus) -> anyhow::Result<Vec<u8>> {
+pub fn encode_set_transport_status(
+    connection_id: Option<u16>,
+    transport_status: TransportStatus,
+) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt16(connection_id.unwrap_or(0))).into(),
-        (1, tlv::TlvItemValueEnc::UInt8(transport_status.to_u8())).into(),
+            (0, tlv::TlvItemValueEnc::UInt16(connection_id.unwrap_or(0))).into(),
+            (1, tlv::TlvItemValueEnc::UInt8(transport_status.to_u8())).into(),
         ]),
     };
     Ok(tlv.encode()?)
 }
 
 /// Encode ManuallyTriggerTransport command (0x05)
-pub fn encode_manually_trigger_transport(connection_id: u16, activation_reason: TriggerActivationReason, time_control: Option<TransportMotionTriggerTimeControl>, user_defined: Option<Vec<u8>>) -> anyhow::Result<Vec<u8>> {
+pub fn encode_manually_trigger_transport(
+    connection_id: u16,
+    activation_reason: TriggerActivationReason,
+    time_control: Option<TransportMotionTriggerTimeControl>,
+    user_defined: Option<Vec<u8>>,
+) -> anyhow::Result<Vec<u8>> {
     let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
         (0, tlv::TlvItemValueEnc::UInt16(connection_id)).into(),
         (1, tlv::TlvItemValueEnc::UInt8(activation_reason.to_u8())).into(),
@@ -535,13 +743,29 @@ pub fn encode_manually_trigger_transport(connection_id: u16, activation_reason: 
     if let Some(time_control) = time_control {
         // Encode struct TransportMotionTriggerTimeControlStruct
         let mut time_control_fields = Vec::new();
-        if let Some(x) = time_control.initial_duration { time_control_fields.push((0, tlv::TlvItemValueEnc::UInt16(x)).into()); }
-        if let Some(x) = time_control.augmentation_duration { time_control_fields.push((1, tlv::TlvItemValueEnc::UInt16(x)).into()); }
-        if let Some(x) = time_control.max_duration { time_control_fields.push((2, tlv::TlvItemValueEnc::UInt32(x)).into()); }
-        if let Some(x) = time_control.blind_duration { time_control_fields.push((3, tlv::TlvItemValueEnc::UInt16(x)).into()); }
-        tlv_fields.push((2, tlv::TlvItemValueEnc::StructInvisible(time_control_fields)).into());
+        if let Some(x) = time_control.initial_duration {
+            time_control_fields.push((0, tlv::TlvItemValueEnc::UInt16(x)).into());
+        }
+        if let Some(x) = time_control.augmentation_duration {
+            time_control_fields.push((1, tlv::TlvItemValueEnc::UInt16(x)).into());
+        }
+        if let Some(x) = time_control.max_duration {
+            time_control_fields.push((2, tlv::TlvItemValueEnc::UInt32(x)).into());
+        }
+        if let Some(x) = time_control.blind_duration {
+            time_control_fields.push((3, tlv::TlvItemValueEnc::UInt16(x)).into());
+        }
+        tlv_fields.push(
+            (
+                2,
+                tlv::TlvItemValueEnc::StructInvisible(time_control_fields),
+            )
+                .into(),
+        );
     }
-    if let Some(x) = user_defined { tlv_fields.push((3, tlv::TlvItemValueEnc::OctetString(x)).into()); }
+    if let Some(x) = user_defined {
+        tlv_fields.push((3, tlv::TlvItemValueEnc::OctetString(x)).into());
+    }
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(tlv_fields),
@@ -553,9 +777,11 @@ pub fn encode_manually_trigger_transport(connection_id: u16, activation_reason: 
 pub fn encode_find_transport(connection_id: Option<u16>) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt16(connection_id.unwrap_or(0))).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::UInt16(connection_id.unwrap_or(0)),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
@@ -568,8 +794,12 @@ pub fn decode_supported_formats(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<S
     if let tlv::TlvItemValue::List(v) = inp {
         for item in v {
             res.push(SupportedFormat {
-                container_format: item.get_int(&[0]).and_then(|v| ContainerFormat::from_u8(v as u8)),
-                ingest_method: item.get_int(&[1]).and_then(|v| IngestMethods::from_u8(v as u8)),
+                container_format: item
+                    .get_int(&[0])
+                    .and_then(|v| ContainerFormat::from_u8(v as u8)),
+                ingest_method: item
+                    .get_int(&[1])
+                    .and_then(|v| IngestMethods::from_u8(v as u8)),
             });
         }
     }
@@ -577,133 +807,205 @@ pub fn decode_supported_formats(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<S
 }
 
 /// Decode CurrentConnections attribute (0x0001)
-pub fn decode_current_connections(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<TransportConfiguration>> {
+pub fn decode_current_connections(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<Vec<TransportConfiguration>> {
     let mut res = Vec::new();
     if let tlv::TlvItemValue::List(v) = inp {
         for item in v {
             res.push(TransportConfiguration {
                 connection_id: item.get_int(&[0]).map(|v| v as u16),
-                transport_status: item.get_int(&[1]).and_then(|v| TransportStatus::from_u8(v as u8)),
+                transport_status: item
+                    .get_int(&[1])
+                    .and_then(|v| TransportStatus::from_u8(v as u8)),
                 transport_options: {
                     if let Some(nested_tlv) = item.get(&[2]) {
                         if let tlv::TlvItemValue::List(_) = nested_tlv {
-                            let nested_item = tlv::TlvItem { tag: 2, value: nested_tlv.clone() };
+                            let nested_item = tlv::TlvItem {
+                                tag: 2,
+                                value: nested_tlv.clone(),
+                            };
                             Some(TransportOptions {
-                stream_usage: nested_item.get_int(&[0]).map(|v| v as u8),
-                video_stream_id: nested_item.get_int(&[1]).map(|v| v as u16),
-                audio_stream_id: nested_item.get_int(&[2]).map(|v| v as u16),
-                tls_endpoint_id: nested_item.get_int(&[3]).map(|v| v as u16),
-                url: nested_item.get_string_owned(&[4]),
-                trigger_options: {
-                    if let Some(nested_tlv) = nested_item.get(&[5]) {
-                        if let tlv::TlvItemValue::List(_) = nested_tlv {
-                            let nested_item = tlv::TlvItem { tag: 5, value: nested_tlv.clone() };
-                            Some(TransportTriggerOptions {
-                trigger_type: nested_item.get_int(&[0]).and_then(|v| TransportTriggerType::from_u8(v as u8)),
-                motion_zones: {
-                    if let Some(tlv::TlvItemValue::List(l)) = nested_item.get(&[1]) {
-                        let mut items = Vec::new();
-                        for list_item in l {
-                            items.push(TransportZoneOptions {
-                zone: list_item.get_int(&[0]).map(|v| v as u16),
-                sensitivity: list_item.get_int(&[1]).map(|v| v as u8),
-                            });
-                        }
-                        Some(items)
-                    } else {
-                        None
-                    }
-                },
-                motion_sensitivity: nested_item.get_int(&[2]).map(|v| v as u8),
-                motion_time_control: {
-                    if let Some(nested_tlv) = nested_item.get(&[3]) {
-                        if let tlv::TlvItemValue::List(_) = nested_tlv {
-                            let nested_item = tlv::TlvItem { tag: 3, value: nested_tlv.clone() };
-                            Some(TransportMotionTriggerTimeControl {
-                initial_duration: nested_item.get_int(&[0]).map(|v| v as u16),
-                augmentation_duration: nested_item.get_int(&[1]).map(|v| v as u16),
-                max_duration: nested_item.get_int(&[2]).map(|v| v as u32),
-                blind_duration: nested_item.get_int(&[3]).map(|v| v as u16),
-                            })
-                        } else {
-                            None
-                        }
-                    } else {
-                        None
-                    }
-                },
-                max_pre_roll_len: nested_item.get_int(&[4]).map(|v| v as u16),
-                            })
-                        } else {
-                            None
-                        }
-                    } else {
-                        None
-                    }
-                },
-                ingest_method: nested_item.get_int(&[6]).and_then(|v| IngestMethods::from_u8(v as u8)),
-                container_options: {
-                    if let Some(nested_tlv) = nested_item.get(&[7]) {
-                        if let tlv::TlvItemValue::List(_) = nested_tlv {
-                            let nested_item = tlv::TlvItem { tag: 7, value: nested_tlv.clone() };
-                            Some(ContainerOptions {
-                container_type: nested_item.get_int(&[0]).and_then(|v| ContainerFormat::from_u8(v as u8)),
-                cmaf_container_options: {
-                    if let Some(nested_tlv) = nested_item.get(&[1]) {
-                        if let tlv::TlvItemValue::List(_) = nested_tlv {
-                            let nested_item = tlv::TlvItem { tag: 1, value: nested_tlv.clone() };
-                            Some(CMAFContainerOptions {
-                cmaf_interface: nested_item.get_int(&[0]).and_then(|v| CMAFInterface::from_u8(v as u8)),
-                segment_duration: nested_item.get_int(&[1]).map(|v| v as u16),
-                chunk_duration: nested_item.get_int(&[2]).map(|v| v as u16),
-                session_group: nested_item.get_int(&[3]).map(|v| v as u8),
-                track_name: nested_item.get_string_owned(&[4]),
-                metadata_enabled: nested_item.get_bool(&[7]),
-                            })
-                        } else {
-                            None
-                        }
-                    } else {
-                        None
-                    }
-                },
-                            })
-                        } else {
-                            None
-                        }
-                    } else {
-                        None
-                    }
-                },
-                expiry_time: nested_item.get_int(&[8]),
-                video_streams: {
-                    if let Some(tlv::TlvItemValue::List(l)) = nested_item.get(&[9]) {
-                        let mut items = Vec::new();
-                        for list_item in l {
-                            items.push(VideoStream {
-                video_stream_name: list_item.get_string_owned(&[0]),
-                video_stream_id: list_item.get_int(&[1]).map(|v| v as u16),
-                            });
-                        }
-                        Some(items)
-                    } else {
-                        None
-                    }
-                },
-                audio_streams: {
-                    if let Some(tlv::TlvItemValue::List(l)) = nested_item.get(&[10]) {
-                        let mut items = Vec::new();
-                        for list_item in l {
-                            items.push(AudioStream {
-                audio_stream_name: list_item.get_string_owned(&[0]),
-                audio_stream_id: list_item.get_int(&[1]).map(|v| v as u16),
-                            });
-                        }
-                        Some(items)
-                    } else {
-                        None
-                    }
-                },
+                                stream_usage: nested_item.get_int(&[0]).map(|v| v as u8),
+                                video_stream_id: nested_item.get_int(&[1]).map(|v| v as u16),
+                                audio_stream_id: nested_item.get_int(&[2]).map(|v| v as u16),
+                                tls_endpoint_id: nested_item.get_int(&[3]).map(|v| v as u16),
+                                url: nested_item.get_string_owned(&[4]),
+                                trigger_options: {
+                                    if let Some(nested_tlv) = nested_item.get(&[5]) {
+                                        if let tlv::TlvItemValue::List(_) = nested_tlv {
+                                            let nested_item = tlv::TlvItem {
+                                                tag: 5,
+                                                value: nested_tlv.clone(),
+                                            };
+                                            Some(TransportTriggerOptions {
+                                                trigger_type: nested_item.get_int(&[0]).and_then(
+                                                    |v| TransportTriggerType::from_u8(v as u8),
+                                                ),
+                                                motion_zones: {
+                                                    if let Some(tlv::TlvItemValue::List(l)) =
+                                                        nested_item.get(&[1])
+                                                    {
+                                                        let mut items = Vec::new();
+                                                        for list_item in l {
+                                                            items.push(TransportZoneOptions {
+                                                                zone: list_item
+                                                                    .get_int(&[0])
+                                                                    .map(|v| v as u16),
+                                                                sensitivity: list_item
+                                                                    .get_int(&[1])
+                                                                    .map(|v| v as u8),
+                                                            });
+                                                        }
+                                                        Some(items)
+                                                    } else {
+                                                        None
+                                                    }
+                                                },
+                                                motion_sensitivity: nested_item
+                                                    .get_int(&[2])
+                                                    .map(|v| v as u8),
+                                                motion_time_control: {
+                                                    if let Some(nested_tlv) = nested_item.get(&[3])
+                                                    {
+                                                        if let tlv::TlvItemValue::List(_) =
+                                                            nested_tlv
+                                                        {
+                                                            let nested_item = tlv::TlvItem {
+                                                                tag: 3,
+                                                                value: nested_tlv.clone(),
+                                                            };
+                                                            Some(
+                                                                TransportMotionTriggerTimeControl {
+                                                                    initial_duration: nested_item
+                                                                        .get_int(&[0])
+                                                                        .map(|v| v as u16),
+                                                                    augmentation_duration:
+                                                                        nested_item
+                                                                            .get_int(&[1])
+                                                                            .map(|v| v as u16),
+                                                                    max_duration: nested_item
+                                                                        .get_int(&[2])
+                                                                        .map(|v| v as u32),
+                                                                    blind_duration: nested_item
+                                                                        .get_int(&[3])
+                                                                        .map(|v| v as u16),
+                                                                },
+                                                            )
+                                                        } else {
+                                                            None
+                                                        }
+                                                    } else {
+                                                        None
+                                                    }
+                                                },
+                                                max_pre_roll_len: nested_item
+                                                    .get_int(&[4])
+                                                    .map(|v| v as u16),
+                                            })
+                                        } else {
+                                            None
+                                        }
+                                    } else {
+                                        None
+                                    }
+                                },
+                                ingest_method: nested_item
+                                    .get_int(&[6])
+                                    .and_then(|v| IngestMethods::from_u8(v as u8)),
+                                container_options: {
+                                    if let Some(nested_tlv) = nested_item.get(&[7]) {
+                                        if let tlv::TlvItemValue::List(_) = nested_tlv {
+                                            let nested_item = tlv::TlvItem {
+                                                tag: 7,
+                                                value: nested_tlv.clone(),
+                                            };
+                                            Some(ContainerOptions {
+                                                container_type: nested_item.get_int(&[0]).and_then(
+                                                    |v| ContainerFormat::from_u8(v as u8),
+                                                ),
+                                                cmaf_container_options: {
+                                                    if let Some(nested_tlv) = nested_item.get(&[1])
+                                                    {
+                                                        if let tlv::TlvItemValue::List(_) =
+                                                            nested_tlv
+                                                        {
+                                                            let nested_item = tlv::TlvItem {
+                                                                tag: 1,
+                                                                value: nested_tlv.clone(),
+                                                            };
+                                                            Some(CMAFContainerOptions {
+                                                                cmaf_interface: nested_item
+                                                                    .get_int(&[0])
+                                                                    .and_then(|v| {
+                                                                        CMAFInterface::from_u8(
+                                                                            v as u8,
+                                                                        )
+                                                                    }),
+                                                                segment_duration: nested_item
+                                                                    .get_int(&[1])
+                                                                    .map(|v| v as u16),
+                                                                chunk_duration: nested_item
+                                                                    .get_int(&[2])
+                                                                    .map(|v| v as u16),
+                                                                session_group: nested_item
+                                                                    .get_int(&[3])
+                                                                    .map(|v| v as u8),
+                                                                track_name: nested_item
+                                                                    .get_string_owned(&[4]),
+                                                                metadata_enabled: nested_item
+                                                                    .get_bool(&[7]),
+                                                            })
+                                                        } else {
+                                                            None
+                                                        }
+                                                    } else {
+                                                        None
+                                                    }
+                                                },
+                                            })
+                                        } else {
+                                            None
+                                        }
+                                    } else {
+                                        None
+                                    }
+                                },
+                                expiry_time: nested_item.get_int(&[8]),
+                                video_streams: {
+                                    if let Some(tlv::TlvItemValue::List(l)) = nested_item.get(&[9])
+                                    {
+                                        let mut items = Vec::new();
+                                        for list_item in l {
+                                            items.push(VideoStream {
+                                                video_stream_name: list_item.get_string_owned(&[0]),
+                                                video_stream_id: list_item
+                                                    .get_int(&[1])
+                                                    .map(|v| v as u16),
+                                            });
+                                        }
+                                        Some(items)
+                                    } else {
+                                        None
+                                    }
+                                },
+                                audio_streams: {
+                                    if let Some(tlv::TlvItemValue::List(l)) = nested_item.get(&[10])
+                                    {
+                                        let mut items = Vec::new();
+                                        for list_item in l {
+                                            items.push(AudioStream {
+                                                audio_stream_name: list_item.get_string_owned(&[0]),
+                                                audio_stream_id: list_item
+                                                    .get_int(&[1])
+                                                    .map(|v| v as u16),
+                                            });
+                                        }
+                                        Some(items)
+                                    } else {
+                                        None
+                                    }
+                                },
                             })
                         } else {
                             None
@@ -717,7 +1019,6 @@ pub fn decode_current_connections(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec
     }
     Ok(res)
 }
-
 
 // JSON dispatcher function
 
@@ -730,25 +1031,28 @@ pub fn decode_current_connections(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec
 ///
 /// # Returns
 /// JSON string representation of the decoded value or error
-pub fn decode_attribute_json(cluster_id: u32, attribute_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_attribute_json(
+    cluster_id: u32,
+    attribute_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     // Verify this is the correct cluster
     if ![0x0555].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x0555], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x0555], got {}\"}}",
+            cluster_id
+        );
     }
 
     match attribute_id {
-        0x0000 => {
-            match decode_supported_formats(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0001 => {
-            match decode_current_connections(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x0000 => match decode_supported_formats(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0001 => match decode_current_connections(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown attribute ID: {}\"}}", attribute_id),
     }
 }
@@ -758,10 +1062,7 @@ pub fn decode_attribute_json(cluster_id: u32, attribute_id: u32, tlv_value: &cra
 /// # Returns
 /// Vector of tuples containing (attribute_id, attribute_name)
 pub fn get_attribute_list() -> Vec<(u32, &'static str)> {
-    vec![
-        (0x0000, "SupportedFormats"),
-        (0x0001, "CurrentConnections"),
-    ]
+    vec![(0x0000, "SupportedFormats"), (0x0001, "CurrentConnections")]
 }
 
 // Command listing
@@ -791,53 +1092,139 @@ pub fn get_command_name(cmd_id: u32) -> Option<&'static str> {
 
 pub fn get_command_schema(cmd_id: u32) -> Option<Vec<crate::clusters::codec::CommandField>> {
     match cmd_id {
-        0x00 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "transport_options", kind: crate::clusters::codec::FieldKind::Struct { name: "TransportOptionsStruct" }, optional: false, nullable: false },
-        ]),
-        0x02 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "connection_id", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-        ]),
+        0x00 => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "transport_options",
+            kind: crate::clusters::codec::FieldKind::Struct {
+                name: "TransportOptionsStruct",
+            },
+            optional: false,
+            nullable: false,
+        }]),
+        0x02 => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "connection_id",
+            kind: crate::clusters::codec::FieldKind::U16,
+            optional: false,
+            nullable: false,
+        }]),
         0x03 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "connection_id", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "transport_options", kind: crate::clusters::codec::FieldKind::Struct { name: "TransportOptionsStruct" }, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "connection_id",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "transport_options",
+                kind: crate::clusters::codec::FieldKind::Struct {
+                    name: "TransportOptionsStruct",
+                },
+                optional: false,
+                nullable: false,
+            },
         ]),
         0x04 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "connection_id", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: true },
-            crate::clusters::codec::CommandField { tag: 1, name: "transport_status", kind: crate::clusters::codec::FieldKind::Enum { name: "TransportStatus", variants: &[(0, "Active"), (1, "Inactive")] }, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "connection_id",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: true,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "transport_status",
+                kind: crate::clusters::codec::FieldKind::Enum {
+                    name: "TransportStatus",
+                    variants: &[(0, "Active"), (1, "Inactive")],
+                },
+                optional: false,
+                nullable: false,
+            },
         ]),
         0x05 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "connection_id", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "activation_reason", kind: crate::clusters::codec::FieldKind::Enum { name: "TriggerActivationReason", variants: &[(0, "Userinitiated"), (1, "Automation"), (2, "Emergency"), (3, "Doorbellpressed")] }, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 2, name: "time_control", kind: crate::clusters::codec::FieldKind::Struct { name: "TransportMotionTriggerTimeControlStruct" }, optional: true, nullable: false },
-            crate::clusters::codec::CommandField { tag: 3, name: "user_defined", kind: crate::clusters::codec::FieldKind::OctetString, optional: true, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "connection_id",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "activation_reason",
+                kind: crate::clusters::codec::FieldKind::Enum {
+                    name: "TriggerActivationReason",
+                    variants: &[
+                        (0, "Userinitiated"),
+                        (1, "Automation"),
+                        (2, "Emergency"),
+                        (3, "Doorbellpressed"),
+                    ],
+                },
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 2,
+                name: "time_control",
+                kind: crate::clusters::codec::FieldKind::Struct {
+                    name: "TransportMotionTriggerTimeControlStruct",
+                },
+                optional: true,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 3,
+                name: "user_defined",
+                kind: crate::clusters::codec::FieldKind::OctetString,
+                optional: true,
+                nullable: false,
+            },
         ]),
-        0x06 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "connection_id", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: true },
-        ]),
+        0x06 => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "connection_id",
+            kind: crate::clusters::codec::FieldKind::U16,
+            optional: false,
+            nullable: true,
+        }]),
         _ => None,
     }
 }
 
 pub fn encode_command_json(cmd_id: u32, args: &serde_json::Value) -> anyhow::Result<Vec<u8>> {
     match cmd_id {
-        0x00 => Err(anyhow::anyhow!("command \"AllocatePushTransport\" has complex args: use raw mode")),
+        0x00 => Err(anyhow::anyhow!(
+            "command \"AllocatePushTransport\" has complex args: use raw mode"
+        )),
         0x02 => {
-        let connection_id = crate::clusters::codec::json_util::get_u16(args, "connection_id")?;
-        encode_deallocate_push_transport(connection_id)
+            let connection_id = crate::clusters::codec::json_util::get_u16(args, "connection_id")?;
+            encode_deallocate_push_transport(connection_id)
         }
-        0x03 => Err(anyhow::anyhow!("command \"ModifyPushTransport\" has complex args: use raw mode")),
+        0x03 => Err(anyhow::anyhow!(
+            "command \"ModifyPushTransport\" has complex args: use raw mode"
+        )),
         0x04 => {
-        let connection_id = crate::clusters::codec::json_util::get_opt_u16(args, "connection_id")?;
-        let transport_status = {
-            let n = crate::clusters::codec::json_util::get_u64(args, "transport_status")?;
-            TransportStatus::from_u8(n as u8).ok_or_else(|| anyhow::anyhow!("invalid TransportStatus: {}", n))?
-        };
-        encode_set_transport_status(connection_id, transport_status)
+            let connection_id =
+                crate::clusters::codec::json_util::get_opt_u16(args, "connection_id")?;
+            let transport_status = {
+                let n = crate::clusters::codec::json_util::get_u64(args, "transport_status")?;
+                TransportStatus::from_u8(n as u8)
+                    .ok_or_else(|| anyhow::anyhow!("invalid TransportStatus: {}", n))?
+            };
+            encode_set_transport_status(connection_id, transport_status)
         }
-        0x05 => Err(anyhow::anyhow!("command \"ManuallyTriggerTransport\" has complex args: use raw mode")),
+        0x05 => Err(anyhow::anyhow!(
+            "command \"ManuallyTriggerTransport\" has complex args: use raw mode"
+        )),
         0x06 => {
-        let connection_id = crate::clusters::codec::json_util::get_opt_u16(args, "connection_id")?;
-        encode_find_transport(connection_id)
+            let connection_id =
+                crate::clusters::codec::json_util::get_opt_u16(args, "connection_id")?;
+            encode_find_transport(connection_id)
         }
         _ => Err(anyhow::anyhow!("unknown command ID: 0x{:02X}", cmd_id)),
     }
@@ -856,86 +1243,167 @@ pub struct FindTransportResponse {
 // Command response decoders
 
 /// Decode AllocatePushTransportResponse command response (01)
-pub fn decode_allocate_push_transport_response(inp: &tlv::TlvItemValue) -> anyhow::Result<AllocatePushTransportResponse> {
+pub fn decode_allocate_push_transport_response(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<AllocatePushTransportResponse> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(AllocatePushTransportResponse {
-                transport_configuration: {
-                    if let Some(nested_tlv) = item.get(&[0]) {
-                        if let tlv::TlvItemValue::List(_) = nested_tlv {
-                            let nested_item = tlv::TlvItem { tag: 0, value: nested_tlv.clone() };
-                            Some(TransportConfiguration {
-                connection_id: nested_item.get_int(&[0]).map(|v| v as u16),
-                transport_status: nested_item.get_int(&[1]).and_then(|v| TransportStatus::from_u8(v as u8)),
-                transport_options: {
-                    if let Some(nested_tlv) = nested_item.get(&[2]) {
-                        if let tlv::TlvItemValue::List(_) = nested_tlv {
-                            let nested_item = tlv::TlvItem { tag: 2, value: nested_tlv.clone() };
-                            Some(TransportOptions {
-                stream_usage: nested_item.get_int(&[0]).map(|v| v as u8),
-                video_stream_id: nested_item.get_int(&[1]).map(|v| v as u16),
-                audio_stream_id: nested_item.get_int(&[2]).map(|v| v as u16),
-                tls_endpoint_id: nested_item.get_int(&[3]).map(|v| v as u16),
-                url: nested_item.get_string_owned(&[4]),
-                trigger_options: {
-                    if let Some(nested_tlv) = nested_item.get(&[5]) {
-                        if let tlv::TlvItemValue::List(_) = nested_tlv {
-                            let nested_item = tlv::TlvItem { tag: 5, value: nested_tlv.clone() };
-                            Some(TransportTriggerOptions {
-                trigger_type: nested_item.get_int(&[0]).and_then(|v| TransportTriggerType::from_u8(v as u8)),
-                motion_zones: {
-                    if let Some(tlv::TlvItemValue::List(l)) = nested_item.get(&[1]) {
-                        let mut items = Vec::new();
-                        for list_item in l {
-                            items.push(TransportZoneOptions {
-                zone: list_item.get_int(&[0]).map(|v| v as u16),
-                sensitivity: list_item.get_int(&[1]).map(|v| v as u8),
-                            });
-                        }
-                        Some(items)
-                    } else {
-                        None
-                    }
-                },
-                motion_sensitivity: nested_item.get_int(&[2]).map(|v| v as u8),
-                motion_time_control: {
-                    if let Some(nested_tlv) = nested_item.get(&[3]) {
-                        if let tlv::TlvItemValue::List(_) = nested_tlv {
-                            let nested_item = tlv::TlvItem { tag: 3, value: nested_tlv.clone() };
-                            Some(TransportMotionTriggerTimeControl {
+            transport_configuration: {
+                if let Some(nested_tlv) = item.get(&[0]) {
+                    if let tlv::TlvItemValue::List(_) = nested_tlv {
+                        let nested_item = tlv::TlvItem {
+                            tag: 0,
+                            value: nested_tlv.clone(),
+                        };
+                        Some(TransportConfiguration {
+                            connection_id: nested_item.get_int(&[0]).map(|v| v as u16),
+                            transport_status: nested_item
+                                .get_int(&[1])
+                                .and_then(|v| TransportStatus::from_u8(v as u8)),
+                            transport_options: {
+                                if let Some(nested_tlv) = nested_item.get(&[2]) {
+                                    if let tlv::TlvItemValue::List(_) = nested_tlv {
+                                        let nested_item = tlv::TlvItem {
+                                            tag: 2,
+                                            value: nested_tlv.clone(),
+                                        };
+                                        Some(TransportOptions {
+                                            stream_usage: nested_item
+                                                .get_int(&[0])
+                                                .map(|v| v as u8),
+                                            video_stream_id: nested_item
+                                                .get_int(&[1])
+                                                .map(|v| v as u16),
+                                            audio_stream_id: nested_item
+                                                .get_int(&[2])
+                                                .map(|v| v as u16),
+                                            tls_endpoint_id: nested_item
+                                                .get_int(&[3])
+                                                .map(|v| v as u16),
+                                            url: nested_item.get_string_owned(&[4]),
+                                            trigger_options: {
+                                                if let Some(nested_tlv) = nested_item.get(&[5]) {
+                                                    if let tlv::TlvItemValue::List(_) = nested_tlv {
+                                                        let nested_item = tlv::TlvItem {
+                                                            tag: 5,
+                                                            value: nested_tlv.clone(),
+                                                        };
+                                                        Some(TransportTriggerOptions {
+                                                            trigger_type: nested_item
+                                                                .get_int(&[0])
+                                                                .and_then(|v| {
+                                                                    TransportTriggerType::from_u8(
+                                                                        v as u8,
+                                                                    )
+                                                                }),
+                                                            motion_zones: {
+                                                                if let Some(
+                                                                    tlv::TlvItemValue::List(l),
+                                                                ) = nested_item.get(&[1])
+                                                                {
+                                                                    let mut items = Vec::new();
+                                                                    for list_item in l {
+                                                                        items.push(
+                                                                            TransportZoneOptions {
+                                                                                zone: list_item
+                                                                                    .get_int(&[0])
+                                                                                    .map(|v| {
+                                                                                        v as u16
+                                                                                    }),
+                                                                                sensitivity:
+                                                                                    list_item
+                                                                                        .get_int(&[
+                                                                                            1,
+                                                                                        ])
+                                                                                        .map(|v| {
+                                                                                            v as u8
+                                                                                        }),
+                                                                            },
+                                                                        );
+                                                                    }
+                                                                    Some(items)
+                                                                } else {
+                                                                    None
+                                                                }
+                                                            },
+                                                            motion_sensitivity: nested_item
+                                                                .get_int(&[2])
+                                                                .map(|v| v as u8),
+                                                            motion_time_control: {
+                                                                if let Some(nested_tlv) =
+                                                                    nested_item.get(&[3])
+                                                                {
+                                                                    if let tlv::TlvItemValue::List(
+                                                                        _,
+                                                                    ) = nested_tlv
+                                                                    {
+                                                                        let nested_item =
+                                                                            tlv::TlvItem {
+                                                                                tag: 3,
+                                                                                value: nested_tlv
+                                                                                    .clone(),
+                                                                            };
+                                                                        Some(TransportMotionTriggerTimeControl {
                 initial_duration: nested_item.get_int(&[0]).map(|v| v as u16),
                 augmentation_duration: nested_item.get_int(&[1]).map(|v| v as u16),
                 max_duration: nested_item.get_int(&[2]).map(|v| v as u32),
                 blind_duration: nested_item.get_int(&[3]).map(|v| v as u16),
                             })
-                        } else {
-                            None
-                        }
-                    } else {
-                        None
-                    }
-                },
-                max_pre_roll_len: nested_item.get_int(&[4]).map(|v| v as u16),
-                            })
-                        } else {
-                            None
-                        }
-                    } else {
-                        None
-                    }
-                },
-                ingest_method: nested_item.get_int(&[6]).and_then(|v| IngestMethods::from_u8(v as u8)),
-                container_options: {
-                    if let Some(nested_tlv) = nested_item.get(&[7]) {
-                        if let tlv::TlvItemValue::List(_) = nested_tlv {
-                            let nested_item = tlv::TlvItem { tag: 7, value: nested_tlv.clone() };
-                            Some(ContainerOptions {
-                container_type: nested_item.get_int(&[0]).and_then(|v| ContainerFormat::from_u8(v as u8)),
-                cmaf_container_options: {
-                    if let Some(nested_tlv) = nested_item.get(&[1]) {
-                        if let tlv::TlvItemValue::List(_) = nested_tlv {
-                            let nested_item = tlv::TlvItem { tag: 1, value: nested_tlv.clone() };
-                            Some(CMAFContainerOptions {
+                                                                    } else {
+                                                                        None
+                                                                    }
+                                                                } else {
+                                                                    None
+                                                                }
+                                                            },
+                                                            max_pre_roll_len: nested_item
+                                                                .get_int(&[4])
+                                                                .map(|v| v as u16),
+                                                        })
+                                                    } else {
+                                                        None
+                                                    }
+                                                } else {
+                                                    None
+                                                }
+                                            },
+                                            ingest_method: nested_item
+                                                .get_int(&[6])
+                                                .and_then(|v| IngestMethods::from_u8(v as u8)),
+                                            container_options: {
+                                                if let Some(nested_tlv) = nested_item.get(&[7]) {
+                                                    if let tlv::TlvItemValue::List(_) = nested_tlv {
+                                                        let nested_item = tlv::TlvItem {
+                                                            tag: 7,
+                                                            value: nested_tlv.clone(),
+                                                        };
+                                                        Some(ContainerOptions {
+                                                            container_type: nested_item
+                                                                .get_int(&[0])
+                                                                .and_then(|v| {
+                                                                    ContainerFormat::from_u8(
+                                                                        v as u8,
+                                                                    )
+                                                                }),
+                                                            cmaf_container_options: {
+                                                                if let Some(nested_tlv) =
+                                                                    nested_item.get(&[1])
+                                                                {
+                                                                    if let tlv::TlvItemValue::List(
+                                                                        _,
+                                                                    ) = nested_tlv
+                                                                    {
+                                                                        let nested_item =
+                                                                            tlv::TlvItem {
+                                                                                tag: 1,
+                                                                                value: nested_tlv
+                                                                                    .clone(),
+                                                                            };
+                                                                        Some(CMAFContainerOptions {
                 cmaf_interface: nested_item.get_int(&[0]).and_then(|v| CMAFInterface::from_u8(v as u8)),
                 segment_duration: nested_item.get_int(&[1]).map(|v| v as u16),
                 chunk_duration: nested_item.get_int(&[2]).map(|v| v as u16),
@@ -943,66 +1411,76 @@ pub fn decode_allocate_push_transport_response(inp: &tlv::TlvItemValue) -> anyho
                 track_name: nested_item.get_string_owned(&[4]),
                 metadata_enabled: nested_item.get_bool(&[7]),
                             })
-                        } else {
-                            None
-                        }
+                                                                    } else {
+                                                                        None
+                                                                    }
+                                                                } else {
+                                                                    None
+                                                                }
+                                                            },
+                                                        })
+                                                    } else {
+                                                        None
+                                                    }
+                                                } else {
+                                                    None
+                                                }
+                                            },
+                                            expiry_time: nested_item.get_int(&[8]),
+                                            video_streams: {
+                                                if let Some(tlv::TlvItemValue::List(l)) =
+                                                    nested_item.get(&[9])
+                                                {
+                                                    let mut items = Vec::new();
+                                                    for list_item in l {
+                                                        items.push(VideoStream {
+                                                            video_stream_name: list_item
+                                                                .get_string_owned(&[0]),
+                                                            video_stream_id: list_item
+                                                                .get_int(&[1])
+                                                                .map(|v| v as u16),
+                                                        });
+                                                    }
+                                                    Some(items)
+                                                } else {
+                                                    None
+                                                }
+                                            },
+                                            audio_streams: {
+                                                if let Some(tlv::TlvItemValue::List(l)) =
+                                                    nested_item.get(&[10])
+                                                {
+                                                    let mut items = Vec::new();
+                                                    for list_item in l {
+                                                        items.push(AudioStream {
+                                                            audio_stream_name: list_item
+                                                                .get_string_owned(&[0]),
+                                                            audio_stream_id: list_item
+                                                                .get_int(&[1])
+                                                                .map(|v| v as u16),
+                                                        });
+                                                    }
+                                                    Some(items)
+                                                } else {
+                                                    None
+                                                }
+                                            },
+                                        })
+                                    } else {
+                                        None
+                                    }
+                                } else {
+                                    None
+                                }
+                            },
+                        })
                     } else {
                         None
                     }
-                },
-                            })
-                        } else {
-                            None
-                        }
-                    } else {
-                        None
-                    }
-                },
-                expiry_time: nested_item.get_int(&[8]),
-                video_streams: {
-                    if let Some(tlv::TlvItemValue::List(l)) = nested_item.get(&[9]) {
-                        let mut items = Vec::new();
-                        for list_item in l {
-                            items.push(VideoStream {
-                video_stream_name: list_item.get_string_owned(&[0]),
-                video_stream_id: list_item.get_int(&[1]).map(|v| v as u16),
-                            });
-                        }
-                        Some(items)
-                    } else {
-                        None
-                    }
-                },
-                audio_streams: {
-                    if let Some(tlv::TlvItemValue::List(l)) = nested_item.get(&[10]) {
-                        let mut items = Vec::new();
-                        for list_item in l {
-                            items.push(AudioStream {
-                audio_stream_name: list_item.get_string_owned(&[0]),
-                audio_stream_id: list_item.get_int(&[1]).map(|v| v as u16),
-                            });
-                        }
-                        Some(items)
-                    } else {
-                        None
-                    }
-                },
-                            })
-                        } else {
-                            None
-                        }
-                    } else {
-                        None
-                    }
-                },
-                            })
-                        } else {
-                            None
-                        }
-                    } else {
-                        None
-                    }
-                },
+                } else {
+                    None
+                }
+            },
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -1010,15 +1488,20 @@ pub fn decode_allocate_push_transport_response(inp: &tlv::TlvItemValue) -> anyho
 }
 
 /// Decode FindTransportResponse command response (07)
-pub fn decode_find_transport_response(inp: &tlv::TlvItemValue) -> anyhow::Result<FindTransportResponse> {
+pub fn decode_find_transport_response(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<FindTransportResponse> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(FindTransportResponse {
-                transport_configurations: {
-                    if let Some(tlv::TlvItemValue::List(l)) = item.get(&[0]) {
-                        let mut items = Vec::new();
-                        for list_item in l {
-                            items.push(TransportConfiguration {
+            transport_configurations: {
+                if let Some(tlv::TlvItemValue::List(l)) = item.get(&[0]) {
+                    let mut items = Vec::new();
+                    for list_item in l {
+                        items.push(TransportConfiguration {
                 connection_id: list_item.get_int(&[0]).map(|v| v as u16),
                 transport_status: list_item.get_int(&[1]).and_then(|v| TransportStatus::from_u8(v as u8)),
                 transport_options: {
@@ -1150,12 +1633,12 @@ pub fn decode_find_transport_response(inp: &tlv::TlvItemValue) -> anyhow::Result
                     }
                 },
                             });
-                        }
-                        Some(items)
-                    } else {
-                        None
                     }
-                },
+                    Some(items)
+                } else {
+                    None
+                }
+            },
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -1165,50 +1648,140 @@ pub fn decode_find_transport_response(inp: &tlv::TlvItemValue) -> anyhow::Result
 // Typed facade (invokes + reads)
 
 /// Invoke `AllocatePushTransport` command on cluster `Push AV Stream Transport`.
-pub async fn allocate_push_transport(conn: &crate::controller::Connection, endpoint: u16, transport_options: TransportOptions) -> anyhow::Result<AllocatePushTransportResponse> {
-    let tlv = conn.invoke_request2(endpoint, crate::clusters::defs::CLUSTER_ID_PUSH_AV_STREAM_TRANSPORT, crate::clusters::defs::CLUSTER_PUSH_AV_STREAM_TRANSPORT_CMD_ID_ALLOCATEPUSHTRANSPORT, &encode_allocate_push_transport(transport_options)?).await?;
+pub async fn allocate_push_transport(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    transport_options: TransportOptions,
+) -> anyhow::Result<AllocatePushTransportResponse> {
+    let tlv = conn
+        .invoke_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_PUSH_AV_STREAM_TRANSPORT,
+            crate::clusters::defs::CLUSTER_PUSH_AV_STREAM_TRANSPORT_CMD_ID_ALLOCATEPUSHTRANSPORT,
+            &encode_allocate_push_transport(transport_options)?,
+        )
+        .await?;
     decode_allocate_push_transport_response(&tlv)
 }
 
 /// Invoke `DeallocatePushTransport` command on cluster `Push AV Stream Transport`.
-pub async fn deallocate_push_transport(conn: &crate::controller::Connection, endpoint: u16, connection_id: u16) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_PUSH_AV_STREAM_TRANSPORT, crate::clusters::defs::CLUSTER_PUSH_AV_STREAM_TRANSPORT_CMD_ID_DEALLOCATEPUSHTRANSPORT, &encode_deallocate_push_transport(connection_id)?).await?;
+pub async fn deallocate_push_transport(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    connection_id: u16,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_PUSH_AV_STREAM_TRANSPORT,
+        crate::clusters::defs::CLUSTER_PUSH_AV_STREAM_TRANSPORT_CMD_ID_DEALLOCATEPUSHTRANSPORT,
+        &encode_deallocate_push_transport(connection_id)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `ModifyPushTransport` command on cluster `Push AV Stream Transport`.
-pub async fn modify_push_transport(conn: &crate::controller::Connection, endpoint: u16, connection_id: u16, transport_options: TransportOptions) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_PUSH_AV_STREAM_TRANSPORT, crate::clusters::defs::CLUSTER_PUSH_AV_STREAM_TRANSPORT_CMD_ID_MODIFYPUSHTRANSPORT, &encode_modify_push_transport(connection_id, transport_options)?).await?;
+pub async fn modify_push_transport(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    connection_id: u16,
+    transport_options: TransportOptions,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_PUSH_AV_STREAM_TRANSPORT,
+        crate::clusters::defs::CLUSTER_PUSH_AV_STREAM_TRANSPORT_CMD_ID_MODIFYPUSHTRANSPORT,
+        &encode_modify_push_transport(connection_id, transport_options)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `SetTransportStatus` command on cluster `Push AV Stream Transport`.
-pub async fn set_transport_status(conn: &crate::controller::Connection, endpoint: u16, connection_id: Option<u16>, transport_status: TransportStatus) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_PUSH_AV_STREAM_TRANSPORT, crate::clusters::defs::CLUSTER_PUSH_AV_STREAM_TRANSPORT_CMD_ID_SETTRANSPORTSTATUS, &encode_set_transport_status(connection_id, transport_status)?).await?;
+pub async fn set_transport_status(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    connection_id: Option<u16>,
+    transport_status: TransportStatus,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_PUSH_AV_STREAM_TRANSPORT,
+        crate::clusters::defs::CLUSTER_PUSH_AV_STREAM_TRANSPORT_CMD_ID_SETTRANSPORTSTATUS,
+        &encode_set_transport_status(connection_id, transport_status)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `ManuallyTriggerTransport` command on cluster `Push AV Stream Transport`.
-pub async fn manually_trigger_transport(conn: &crate::controller::Connection, endpoint: u16, connection_id: u16, activation_reason: TriggerActivationReason, time_control: Option<TransportMotionTriggerTimeControl>, user_defined: Option<Vec<u8>>) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_PUSH_AV_STREAM_TRANSPORT, crate::clusters::defs::CLUSTER_PUSH_AV_STREAM_TRANSPORT_CMD_ID_MANUALLYTRIGGERTRANSPORT, &encode_manually_trigger_transport(connection_id, activation_reason, time_control, user_defined)?).await?;
+pub async fn manually_trigger_transport(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    connection_id: u16,
+    activation_reason: TriggerActivationReason,
+    time_control: Option<TransportMotionTriggerTimeControl>,
+    user_defined: Option<Vec<u8>>,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_PUSH_AV_STREAM_TRANSPORT,
+        crate::clusters::defs::CLUSTER_PUSH_AV_STREAM_TRANSPORT_CMD_ID_MANUALLYTRIGGERTRANSPORT,
+        &encode_manually_trigger_transport(
+            connection_id,
+            activation_reason,
+            time_control,
+            user_defined,
+        )?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `FindTransport` command on cluster `Push AV Stream Transport`.
-pub async fn find_transport(conn: &crate::controller::Connection, endpoint: u16, connection_id: Option<u16>) -> anyhow::Result<FindTransportResponse> {
-    let tlv = conn.invoke_request2(endpoint, crate::clusters::defs::CLUSTER_ID_PUSH_AV_STREAM_TRANSPORT, crate::clusters::defs::CLUSTER_PUSH_AV_STREAM_TRANSPORT_CMD_ID_FINDTRANSPORT, &encode_find_transport(connection_id)?).await?;
+pub async fn find_transport(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    connection_id: Option<u16>,
+) -> anyhow::Result<FindTransportResponse> {
+    let tlv = conn
+        .invoke_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_PUSH_AV_STREAM_TRANSPORT,
+            crate::clusters::defs::CLUSTER_PUSH_AV_STREAM_TRANSPORT_CMD_ID_FINDTRANSPORT,
+            &encode_find_transport(connection_id)?,
+        )
+        .await?;
     decode_find_transport_response(&tlv)
 }
 
 /// Read `SupportedFormats` attribute from cluster `Push AV Stream Transport`.
-pub async fn read_supported_formats(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<SupportedFormat>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_PUSH_AV_STREAM_TRANSPORT, crate::clusters::defs::CLUSTER_PUSH_AV_STREAM_TRANSPORT_ATTR_ID_SUPPORTEDFORMATS).await?;
+pub async fn read_supported_formats(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<SupportedFormat>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_PUSH_AV_STREAM_TRANSPORT,
+            crate::clusters::defs::CLUSTER_PUSH_AV_STREAM_TRANSPORT_ATTR_ID_SUPPORTEDFORMATS,
+        )
+        .await?;
     decode_supported_formats(&tlv)
 }
 
 /// Read `CurrentConnections` attribute from cluster `Push AV Stream Transport`.
-pub async fn read_current_connections(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<TransportConfiguration>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_PUSH_AV_STREAM_TRANSPORT, crate::clusters::defs::CLUSTER_PUSH_AV_STREAM_TRANSPORT_ATTR_ID_CURRENTCONNECTIONS).await?;
+pub async fn read_current_connections(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<TransportConfiguration>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_PUSH_AV_STREAM_TRANSPORT,
+            crate::clusters::defs::CLUSTER_PUSH_AV_STREAM_TRANSPORT_ATTR_ID_CURRENTCONNECTIONS,
+        )
+        .await?;
     decode_current_connections(&tlv)
 }
 
@@ -1231,15 +1804,26 @@ pub struct PushTransportEndEvent {
 // Event decoders
 
 /// Decode PushTransportBegin event (0x00, priority: info)
-pub fn decode_push_transport_begin_event(inp: &tlv::TlvItemValue) -> anyhow::Result<PushTransportBeginEvent> {
+pub fn decode_push_transport_begin_event(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<PushTransportBeginEvent> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(PushTransportBeginEvent {
-                                connection_id: item.get_int(&[0]).map(|v| v as u16),
-                                trigger_type: item.get_int(&[1]).and_then(|v| TransportTriggerType::from_u8(v as u8)),
-                                activation_reason: item.get_int(&[2]).and_then(|v| TriggerActivationReason::from_u8(v as u8)),
-                                container_type: item.get_int(&[3]).and_then(|v| ContainerFormat::from_u8(v as u8)),
-                                cmaf_session_number: item.get_int(&[4]),
+            connection_id: item.get_int(&[0]).map(|v| v as u16),
+            trigger_type: item
+                .get_int(&[1])
+                .and_then(|v| TransportTriggerType::from_u8(v as u8)),
+            activation_reason: item
+                .get_int(&[2])
+                .and_then(|v| TriggerActivationReason::from_u8(v as u8)),
+            container_type: item
+                .get_int(&[3])
+                .and_then(|v| ContainerFormat::from_u8(v as u8)),
+            cmaf_session_number: item.get_int(&[4]),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -1247,41 +1831,50 @@ pub fn decode_push_transport_begin_event(inp: &tlv::TlvItemValue) -> anyhow::Res
 }
 
 /// Decode PushTransportEnd event (0x01, priority: info)
-pub fn decode_push_transport_end_event(inp: &tlv::TlvItemValue) -> anyhow::Result<PushTransportEndEvent> {
+pub fn decode_push_transport_end_event(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<PushTransportEndEvent> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(PushTransportEndEvent {
-                                connection_id: item.get_int(&[0]).map(|v| v as u16),
-                                container_type: item.get_int(&[1]).and_then(|v| ContainerFormat::from_u8(v as u8)),
-                                cmaf_session_number: item.get_int(&[2]),
+            connection_id: item.get_int(&[0]).map(|v| v as u16),
+            container_type: item
+                .get_int(&[1])
+                .and_then(|v| ContainerFormat::from_u8(v as u8)),
+            cmaf_session_number: item.get_int(&[2]),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
     }
 }
 
-
 // Event JSON dispatcher
 
 /// Decode event value and return as JSON string
-pub fn decode_event_json(cluster_id: u32, event_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_event_json(
+    cluster_id: u32,
+    event_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     if ![0x0555].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x0555], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x0555], got {}\"}}",
+            cluster_id
+        );
     }
 
     match event_id {
-        0x00 => {
-            match decode_push_transport_begin_event(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x01 => {
-            match decode_push_transport_end_event(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x00 => match decode_push_transport_begin_event(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x01 => match decode_push_transport_end_event(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown event ID: {}\"}}", event_id),
     }
 }
@@ -1291,9 +1884,5 @@ pub fn decode_event_json(cluster_id: u32, event_id: u32, tlv_value: &crate::tlv:
 /// # Returns
 /// Vector of tuples containing (event_id, event_name)
 pub fn get_event_list() -> Vec<(u32, &'static str)> {
-    vec![
-        (0x00, "PushTransportBegin"),
-        (0x01, "PushTransportEnd"),
-    ]
+    vec![(0x00, "PushTransportBegin"), (0x01, "PushTransportEnd")]
 }
-

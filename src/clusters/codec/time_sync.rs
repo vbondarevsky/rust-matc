@@ -9,7 +9,6 @@ use crate::tlv;
 use anyhow;
 use serde_json;
 
-
 // Enum definitions
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -222,12 +221,18 @@ pub struct TrustedTimeSource {
 // Command encoders
 
 /// Encode SetUTCTime command (0x00)
-pub fn encode_set_utc_time(utc_time: u64, granularity: Granularity, time_source: Option<TimeSource>) -> anyhow::Result<Vec<u8>> {
+pub fn encode_set_utc_time(
+    utc_time: u64,
+    granularity: Granularity,
+    time_source: Option<TimeSource>,
+) -> anyhow::Result<Vec<u8>> {
     let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
         (0, tlv::TlvItemValueEnc::UInt64(utc_time)).into(),
         (1, tlv::TlvItemValueEnc::UInt8(granularity.to_u8())).into(),
     ];
-    if let Some(x) = time_source { tlv_fields.push((2, tlv::TlvItemValueEnc::UInt8(x.to_u8())).into()); }
+    if let Some(x) = time_source {
+        tlv_fields.push((2, tlv::TlvItemValueEnc::UInt8(x.to_u8())).into());
+    }
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(tlv_fields),
@@ -236,21 +241,25 @@ pub fn encode_set_utc_time(utc_time: u64, granularity: Granularity, time_source:
 }
 
 /// Encode SetTrustedTimeSource command (0x01)
-pub fn encode_set_trusted_time_source(trusted_time_source: Option<FabricScopedTrustedTimeSource>) -> anyhow::Result<Vec<u8>> {
-            // Encode optional struct FabricScopedTrustedTimeSourceStruct
-            let trusted_time_source_enc = if let Some(s) = trusted_time_source {
-                let mut fields = Vec::new();
-                if let Some(x) = s.node_id { fields.push((0, tlv::TlvItemValueEnc::UInt64(x)).into()); }
-                if let Some(x) = s.endpoint { fields.push((1, tlv::TlvItemValueEnc::UInt16(x)).into()); }
-                tlv::TlvItemValueEnc::StructInvisible(fields)
-            } else {
-                tlv::TlvItemValueEnc::StructInvisible(Vec::new())
-            };
+pub fn encode_set_trusted_time_source(
+    trusted_time_source: Option<FabricScopedTrustedTimeSource>,
+) -> anyhow::Result<Vec<u8>> {
+    // Encode optional struct FabricScopedTrustedTimeSourceStruct
+    let trusted_time_source_enc = if let Some(s) = trusted_time_source {
+        let mut fields = Vec::new();
+        if let Some(x) = s.node_id {
+            fields.push((0, tlv::TlvItemValueEnc::UInt64(x)).into());
+        }
+        if let Some(x) = s.endpoint {
+            fields.push((1, tlv::TlvItemValueEnc::UInt16(x)).into());
+        }
+        tlv::TlvItemValueEnc::StructInvisible(fields)
+    } else {
+        tlv::TlvItemValueEnc::StructInvisible(Vec::new())
+    };
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, trusted_time_source_enc).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(0, trusted_time_source_enc).into()]),
     };
     Ok(tlv.encode()?)
 }
@@ -259,15 +268,28 @@ pub fn encode_set_trusted_time_source(trusted_time_source: Option<FabricScopedTr
 pub fn encode_set_time_zone(time_zone: Vec<TimeZone>) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::Array(time_zone.into_iter().map(|v| {
-                    let mut fields = Vec::new();
-                    if let Some(x) = v.offset { fields.push((0, tlv::TlvItemValueEnc::Int32(x)).into()); }
-                    if let Some(x) = v.valid_at { fields.push((1, tlv::TlvItemValueEnc::UInt64(x)).into()); }
-                    if let Some(x) = v.name { fields.push((2, tlv::TlvItemValueEnc::String(x.clone())).into()); }
-                    (0, tlv::TlvItemValueEnc::StructAnon(fields)).into()
-                }).collect())).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::Array(
+                time_zone
+                    .into_iter()
+                    .map(|v| {
+                        let mut fields = Vec::new();
+                        if let Some(x) = v.offset {
+                            fields.push((0, tlv::TlvItemValueEnc::Int32(x)).into());
+                        }
+                        if let Some(x) = v.valid_at {
+                            fields.push((1, tlv::TlvItemValueEnc::UInt64(x)).into());
+                        }
+                        if let Some(x) = v.name {
+                            fields.push((2, tlv::TlvItemValueEnc::String(x.clone())).into());
+                        }
+                        (0, tlv::TlvItemValueEnc::StructAnon(fields)).into()
+                    })
+                    .collect(),
+            ),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
@@ -276,15 +298,28 @@ pub fn encode_set_time_zone(time_zone: Vec<TimeZone>) -> anyhow::Result<Vec<u8>>
 pub fn encode_set_dst_offset(dst_offset: Vec<DSTOffset>) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::Array(dst_offset.into_iter().map(|v| {
-                    let mut fields = Vec::new();
-                    if let Some(x) = v.offset { fields.push((0, tlv::TlvItemValueEnc::Int32(x)).into()); }
-                    if let Some(x) = v.valid_starting { fields.push((1, tlv::TlvItemValueEnc::UInt64(x)).into()); }
-                    if let Some(x) = v.valid_until { fields.push((2, tlv::TlvItemValueEnc::UInt64(x)).into()); }
-                    (0, tlv::TlvItemValueEnc::StructAnon(fields)).into()
-                }).collect())).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::Array(
+                dst_offset
+                    .into_iter()
+                    .map(|v| {
+                        let mut fields = Vec::new();
+                        if let Some(x) = v.offset {
+                            fields.push((0, tlv::TlvItemValueEnc::Int32(x)).into());
+                        }
+                        if let Some(x) = v.valid_starting {
+                            fields.push((1, tlv::TlvItemValueEnc::UInt64(x)).into());
+                        }
+                        if let Some(x) = v.valid_until {
+                            fields.push((2, tlv::TlvItemValueEnc::UInt64(x)).into());
+                        }
+                        (0, tlv::TlvItemValueEnc::StructAnon(fields)).into()
+                    })
+                    .collect(),
+            ),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
@@ -293,9 +328,11 @@ pub fn encode_set_dst_offset(dst_offset: Vec<DSTOffset>) -> anyhow::Result<Vec<u
 pub fn encode_set_default_ntp(default_ntp: Option<String>) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::String(default_ntp.unwrap_or("".to_string()))).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::String(default_ntp.unwrap_or("".to_string())),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
@@ -330,21 +367,26 @@ pub fn decode_time_source(inp: &tlv::TlvItemValue) -> anyhow::Result<TimeSource>
 }
 
 /// Decode TrustedTimeSource attribute (0x0003)
-pub fn decode_trusted_time_source(inp: &tlv::TlvItemValue) -> anyhow::Result<Option<TrustedTimeSource>> {
+pub fn decode_trusted_time_source(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<Option<TrustedTimeSource>> {
     if let tlv::TlvItemValue::List(_fields) = inp {
         // Struct with fields
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(Some(TrustedTimeSource {
-                fabric_index: item.get_int(&[0]).map(|v| v as u8),
-                node_id: item.get_int(&[1]),
-                endpoint: item.get_int(&[2]).map(|v| v as u16),
+            fabric_index: item.get_int(&[0]).map(|v| v as u8),
+            node_id: item.get_int(&[1]),
+            endpoint: item.get_int(&[2]).map(|v| v as u16),
         }))
     //} else if let tlv::TlvItemValue::Null = inp {
     //    // Null value for nullable struct
     //    Ok(None)
     } else {
-    Ok(None)
-    //    Err(anyhow::anyhow!("Expected struct fields or null"))
+        Ok(None)
+        //    Err(anyhow::anyhow!("Expected struct fields or null"))
     }
 }
 
@@ -441,7 +483,6 @@ pub fn decode_supports_dns_resolve(inp: &tlv::TlvItemValue) -> anyhow::Result<bo
     }
 }
 
-
 // JSON dispatcher function
 
 /// Decode attribute value and return as JSON string
@@ -453,91 +494,72 @@ pub fn decode_supports_dns_resolve(inp: &tlv::TlvItemValue) -> anyhow::Result<bo
 ///
 /// # Returns
 /// JSON string representation of the decoded value or error
-pub fn decode_attribute_json(cluster_id: u32, attribute_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_attribute_json(
+    cluster_id: u32,
+    attribute_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     // Verify this is the correct cluster
     if ![0x0038].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x0038], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x0038], got {}\"}}",
+            cluster_id
+        );
     }
 
     match attribute_id {
-        0x0000 => {
-            match decode_utc_time(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0001 => {
-            match decode_granularity(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0002 => {
-            match decode_time_source(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0003 => {
-            match decode_trusted_time_source(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0004 => {
-            match decode_default_ntp(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0005 => {
-            match decode_time_zone(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0006 => {
-            match decode_dst_offset(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0007 => {
-            match decode_local_time(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0008 => {
-            match decode_time_zone_database(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0009 => {
-            match decode_ntp_server_available(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x000A => {
-            match decode_time_zone_list_max_size(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x000B => {
-            match decode_dst_offset_list_max_size(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x000C => {
-            match decode_supports_dns_resolve(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x0000 => match decode_utc_time(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0001 => match decode_granularity(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0002 => match decode_time_source(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0003 => match decode_trusted_time_source(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0004 => match decode_default_ntp(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0005 => match decode_time_zone(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0006 => match decode_dst_offset(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0007 => match decode_local_time(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0008 => match decode_time_zone_database(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0009 => match decode_ntp_server_available(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x000A => match decode_time_zone_list_max_size(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x000B => match decode_dst_offset_list_max_size(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x000C => match decode_supports_dns_resolve(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown attribute ID: {}\"}}", attribute_id),
     }
 }
@@ -590,22 +612,92 @@ pub fn get_command_name(cmd_id: u32) -> Option<&'static str> {
 pub fn get_command_schema(cmd_id: u32) -> Option<Vec<crate::clusters::codec::CommandField>> {
     match cmd_id {
         0x00 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "utc_time", kind: crate::clusters::codec::FieldKind::U64, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "granularity", kind: crate::clusters::codec::FieldKind::Enum { name: "Granularity", variants: &[(0, "Notimegranularity"), (1, "Minutesgranularity"), (2, "Secondsgranularity"), (3, "Millisecondsgranularity"), (4, "Microsecondsgranularity")] }, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 2, name: "time_source", kind: crate::clusters::codec::FieldKind::Enum { name: "TimeSource", variants: &[(0, "None"), (1, "Unknown"), (2, "Admin"), (3, "Nodetimecluster"), (4, "Nonmattersntp"), (5, "Nonmatterntp"), (6, "Mattersntp"), (7, "Matterntp"), (8, "Mixedntp"), (9, "Nonmattersntpnts"), (10, "Nonmatterntpnts"), (11, "Mattersntpnts"), (12, "Matterntpnts"), (13, "Mixedntpnts"), (14, "Cloudsource"), (15, "Ptp"), (16, "Gnss")] }, optional: true, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "utc_time",
+                kind: crate::clusters::codec::FieldKind::U64,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "granularity",
+                kind: crate::clusters::codec::FieldKind::Enum {
+                    name: "Granularity",
+                    variants: &[
+                        (0, "Notimegranularity"),
+                        (1, "Minutesgranularity"),
+                        (2, "Secondsgranularity"),
+                        (3, "Millisecondsgranularity"),
+                        (4, "Microsecondsgranularity"),
+                    ],
+                },
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 2,
+                name: "time_source",
+                kind: crate::clusters::codec::FieldKind::Enum {
+                    name: "TimeSource",
+                    variants: &[
+                        (0, "None"),
+                        (1, "Unknown"),
+                        (2, "Admin"),
+                        (3, "Nodetimecluster"),
+                        (4, "Nonmattersntp"),
+                        (5, "Nonmatterntp"),
+                        (6, "Mattersntp"),
+                        (7, "Matterntp"),
+                        (8, "Mixedntp"),
+                        (9, "Nonmattersntpnts"),
+                        (10, "Nonmatterntpnts"),
+                        (11, "Mattersntpnts"),
+                        (12, "Matterntpnts"),
+                        (13, "Mixedntpnts"),
+                        (14, "Cloudsource"),
+                        (15, "Ptp"),
+                        (16, "Gnss"),
+                    ],
+                },
+                optional: true,
+                nullable: false,
+            },
         ]),
-        0x01 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "trusted_time_source", kind: crate::clusters::codec::FieldKind::Struct { name: "FabricScopedTrustedTimeSourceStruct" }, optional: false, nullable: true },
-        ]),
-        0x02 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "time_zone", kind: crate::clusters::codec::FieldKind::List { entry_type: "TimeZoneStruct" }, optional: false, nullable: false },
-        ]),
-        0x04 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "dst_offset", kind: crate::clusters::codec::FieldKind::List { entry_type: "DSTOffsetStruct" }, optional: false, nullable: false },
-        ]),
-        0x05 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "default_ntp", kind: crate::clusters::codec::FieldKind::String, optional: false, nullable: true },
-        ]),
+        0x01 => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "trusted_time_source",
+            kind: crate::clusters::codec::FieldKind::Struct {
+                name: "FabricScopedTrustedTimeSourceStruct",
+            },
+            optional: false,
+            nullable: true,
+        }]),
+        0x02 => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "time_zone",
+            kind: crate::clusters::codec::FieldKind::List {
+                entry_type: "TimeZoneStruct",
+            },
+            optional: false,
+            nullable: false,
+        }]),
+        0x04 => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "dst_offset",
+            kind: crate::clusters::codec::FieldKind::List {
+                entry_type: "DSTOffsetStruct",
+            },
+            optional: false,
+            nullable: false,
+        }]),
+        0x05 => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "default_ntp",
+            kind: crate::clusters::codec::FieldKind::String,
+            optional: false,
+            nullable: true,
+        }]),
         _ => None,
     }
 }
@@ -613,21 +705,29 @@ pub fn get_command_schema(cmd_id: u32) -> Option<Vec<crate::clusters::codec::Com
 pub fn encode_command_json(cmd_id: u32, args: &serde_json::Value) -> anyhow::Result<Vec<u8>> {
     match cmd_id {
         0x00 => {
-        let utc_time = crate::clusters::codec::json_util::get_u64(args, "utc_time")?;
-        let granularity = {
-            let n = crate::clusters::codec::json_util::get_u64(args, "granularity")?;
-            Granularity::from_u8(n as u8).ok_or_else(|| anyhow::anyhow!("invalid Granularity: {}", n))?
-        };
-        let time_source = crate::clusters::codec::json_util::get_opt_u64(args, "time_source")?
-            .and_then(|n| TimeSource::from_u8(n as u8));
-        encode_set_utc_time(utc_time, granularity, time_source)
+            let utc_time = crate::clusters::codec::json_util::get_u64(args, "utc_time")?;
+            let granularity = {
+                let n = crate::clusters::codec::json_util::get_u64(args, "granularity")?;
+                Granularity::from_u8(n as u8)
+                    .ok_or_else(|| anyhow::anyhow!("invalid Granularity: {}", n))?
+            };
+            let time_source = crate::clusters::codec::json_util::get_opt_u64(args, "time_source")?
+                .and_then(|n| TimeSource::from_u8(n as u8));
+            encode_set_utc_time(utc_time, granularity, time_source)
         }
-        0x01 => Err(anyhow::anyhow!("command \"SetTrustedTimeSource\" has complex args: use raw mode")),
-        0x02 => Err(anyhow::anyhow!("command \"SetTimeZone\" has complex args: use raw mode")),
-        0x04 => Err(anyhow::anyhow!("command \"SetDSTOffset\" has complex args: use raw mode")),
+        0x01 => Err(anyhow::anyhow!(
+            "command \"SetTrustedTimeSource\" has complex args: use raw mode"
+        )),
+        0x02 => Err(anyhow::anyhow!(
+            "command \"SetTimeZone\" has complex args: use raw mode"
+        )),
+        0x04 => Err(anyhow::anyhow!(
+            "command \"SetDSTOffset\" has complex args: use raw mode"
+        )),
         0x05 => {
-        let default_ntp = crate::clusters::codec::json_util::get_opt_string(args, "default_ntp")?;
-        encode_set_default_ntp(default_ntp)
+            let default_ntp =
+                crate::clusters::codec::json_util::get_opt_string(args, "default_ntp")?;
+            encode_set_default_ntp(default_ntp)
         }
         _ => Err(anyhow::anyhow!("unknown command ID: 0x{:02X}", cmd_id)),
     }
@@ -641,11 +741,16 @@ pub struct SetTimeZoneResponse {
 // Command response decoders
 
 /// Decode SetTimeZoneResponse command response (03)
-pub fn decode_set_time_zone_response(inp: &tlv::TlvItemValue) -> anyhow::Result<SetTimeZoneResponse> {
+pub fn decode_set_time_zone_response(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<SetTimeZoneResponse> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(SetTimeZoneResponse {
-                dst_offset_required: item.get_bool(&[0]),
+            dst_offset_required: item.get_bool(&[0]),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -655,110 +760,280 @@ pub fn decode_set_time_zone_response(inp: &tlv::TlvItemValue) -> anyhow::Result<
 // Typed facade (invokes + reads)
 
 /// Invoke `SetUTCTime` command on cluster `Time Synchronization`.
-pub async fn set_utc_time(conn: &crate::controller::Connection, endpoint: u16, utc_time: u64, granularity: Granularity, time_source: Option<TimeSource>) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_TIME_SYNCHRONIZATION, crate::clusters::defs::CLUSTER_TIME_SYNCHRONIZATION_CMD_ID_SETUTCTIME, &encode_set_utc_time(utc_time, granularity, time_source)?).await?;
+pub async fn set_utc_time(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    utc_time: u64,
+    granularity: Granularity,
+    time_source: Option<TimeSource>,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_TIME_SYNCHRONIZATION,
+        crate::clusters::defs::CLUSTER_TIME_SYNCHRONIZATION_CMD_ID_SETUTCTIME,
+        &encode_set_utc_time(utc_time, granularity, time_source)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `SetTrustedTimeSource` command on cluster `Time Synchronization`.
-pub async fn set_trusted_time_source(conn: &crate::controller::Connection, endpoint: u16, trusted_time_source: Option<FabricScopedTrustedTimeSource>) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_TIME_SYNCHRONIZATION, crate::clusters::defs::CLUSTER_TIME_SYNCHRONIZATION_CMD_ID_SETTRUSTEDTIMESOURCE, &encode_set_trusted_time_source(trusted_time_source)?).await?;
+pub async fn set_trusted_time_source(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    trusted_time_source: Option<FabricScopedTrustedTimeSource>,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_TIME_SYNCHRONIZATION,
+        crate::clusters::defs::CLUSTER_TIME_SYNCHRONIZATION_CMD_ID_SETTRUSTEDTIMESOURCE,
+        &encode_set_trusted_time_source(trusted_time_source)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `SetTimeZone` command on cluster `Time Synchronization`.
-pub async fn set_time_zone(conn: &crate::controller::Connection, endpoint: u16, time_zone: Vec<TimeZone>) -> anyhow::Result<SetTimeZoneResponse> {
-    let tlv = conn.invoke_request2(endpoint, crate::clusters::defs::CLUSTER_ID_TIME_SYNCHRONIZATION, crate::clusters::defs::CLUSTER_TIME_SYNCHRONIZATION_CMD_ID_SETTIMEZONE, &encode_set_time_zone(time_zone)?).await?;
+pub async fn set_time_zone(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    time_zone: Vec<TimeZone>,
+) -> anyhow::Result<SetTimeZoneResponse> {
+    let tlv = conn
+        .invoke_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_TIME_SYNCHRONIZATION,
+            crate::clusters::defs::CLUSTER_TIME_SYNCHRONIZATION_CMD_ID_SETTIMEZONE,
+            &encode_set_time_zone(time_zone)?,
+        )
+        .await?;
     decode_set_time_zone_response(&tlv)
 }
 
 /// Invoke `SetDSTOffset` command on cluster `Time Synchronization`.
-pub async fn set_dst_offset(conn: &crate::controller::Connection, endpoint: u16, dst_offset: Vec<DSTOffset>) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_TIME_SYNCHRONIZATION, crate::clusters::defs::CLUSTER_TIME_SYNCHRONIZATION_CMD_ID_SETDSTOFFSET, &encode_set_dst_offset(dst_offset)?).await?;
+pub async fn set_dst_offset(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    dst_offset: Vec<DSTOffset>,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_TIME_SYNCHRONIZATION,
+        crate::clusters::defs::CLUSTER_TIME_SYNCHRONIZATION_CMD_ID_SETDSTOFFSET,
+        &encode_set_dst_offset(dst_offset)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `SetDefaultNTP` command on cluster `Time Synchronization`.
-pub async fn set_default_ntp(conn: &crate::controller::Connection, endpoint: u16, default_ntp: Option<String>) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_TIME_SYNCHRONIZATION, crate::clusters::defs::CLUSTER_TIME_SYNCHRONIZATION_CMD_ID_SETDEFAULTNTP, &encode_set_default_ntp(default_ntp)?).await?;
+pub async fn set_default_ntp(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    default_ntp: Option<String>,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_TIME_SYNCHRONIZATION,
+        crate::clusters::defs::CLUSTER_TIME_SYNCHRONIZATION_CMD_ID_SETDEFAULTNTP,
+        &encode_set_default_ntp(default_ntp)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Read `UTCTime` attribute from cluster `Time Synchronization`.
-pub async fn read_utc_time(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u64>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_TIME_SYNCHRONIZATION, crate::clusters::defs::CLUSTER_TIME_SYNCHRONIZATION_ATTR_ID_UTCTIME).await?;
+pub async fn read_utc_time(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u64>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_TIME_SYNCHRONIZATION,
+            crate::clusters::defs::CLUSTER_TIME_SYNCHRONIZATION_ATTR_ID_UTCTIME,
+        )
+        .await?;
     decode_utc_time(&tlv)
 }
 
 /// Read `Granularity` attribute from cluster `Time Synchronization`.
-pub async fn read_granularity(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Granularity> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_TIME_SYNCHRONIZATION, crate::clusters::defs::CLUSTER_TIME_SYNCHRONIZATION_ATTR_ID_GRANULARITY).await?;
+pub async fn read_granularity(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Granularity> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_TIME_SYNCHRONIZATION,
+            crate::clusters::defs::CLUSTER_TIME_SYNCHRONIZATION_ATTR_ID_GRANULARITY,
+        )
+        .await?;
     decode_granularity(&tlv)
 }
 
 /// Read `TimeSource` attribute from cluster `Time Synchronization`.
-pub async fn read_time_source(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<TimeSource> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_TIME_SYNCHRONIZATION, crate::clusters::defs::CLUSTER_TIME_SYNCHRONIZATION_ATTR_ID_TIMESOURCE).await?;
+pub async fn read_time_source(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<TimeSource> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_TIME_SYNCHRONIZATION,
+            crate::clusters::defs::CLUSTER_TIME_SYNCHRONIZATION_ATTR_ID_TIMESOURCE,
+        )
+        .await?;
     decode_time_source(&tlv)
 }
 
 /// Read `TrustedTimeSource` attribute from cluster `Time Synchronization`.
-pub async fn read_trusted_time_source(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<TrustedTimeSource>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_TIME_SYNCHRONIZATION, crate::clusters::defs::CLUSTER_TIME_SYNCHRONIZATION_ATTR_ID_TRUSTEDTIMESOURCE).await?;
+pub async fn read_trusted_time_source(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<TrustedTimeSource>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_TIME_SYNCHRONIZATION,
+            crate::clusters::defs::CLUSTER_TIME_SYNCHRONIZATION_ATTR_ID_TRUSTEDTIMESOURCE,
+        )
+        .await?;
     decode_trusted_time_source(&tlv)
 }
 
 /// Read `DefaultNTP` attribute from cluster `Time Synchronization`.
-pub async fn read_default_ntp(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<String>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_TIME_SYNCHRONIZATION, crate::clusters::defs::CLUSTER_TIME_SYNCHRONIZATION_ATTR_ID_DEFAULTNTP).await?;
+pub async fn read_default_ntp(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<String>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_TIME_SYNCHRONIZATION,
+            crate::clusters::defs::CLUSTER_TIME_SYNCHRONIZATION_ATTR_ID_DEFAULTNTP,
+        )
+        .await?;
     decode_default_ntp(&tlv)
 }
 
 /// Read `TimeZone` attribute from cluster `Time Synchronization`.
-pub async fn read_time_zone(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<TimeZone>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_TIME_SYNCHRONIZATION, crate::clusters::defs::CLUSTER_TIME_SYNCHRONIZATION_ATTR_ID_TIMEZONE).await?;
+pub async fn read_time_zone(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<TimeZone>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_TIME_SYNCHRONIZATION,
+            crate::clusters::defs::CLUSTER_TIME_SYNCHRONIZATION_ATTR_ID_TIMEZONE,
+        )
+        .await?;
     decode_time_zone(&tlv)
 }
 
 /// Read `DSTOffset` attribute from cluster `Time Synchronization`.
-pub async fn read_dst_offset(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<DSTOffset>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_TIME_SYNCHRONIZATION, crate::clusters::defs::CLUSTER_TIME_SYNCHRONIZATION_ATTR_ID_DSTOFFSET).await?;
+pub async fn read_dst_offset(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<DSTOffset>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_TIME_SYNCHRONIZATION,
+            crate::clusters::defs::CLUSTER_TIME_SYNCHRONIZATION_ATTR_ID_DSTOFFSET,
+        )
+        .await?;
     decode_dst_offset(&tlv)
 }
 
 /// Read `LocalTime` attribute from cluster `Time Synchronization`.
-pub async fn read_local_time(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u64>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_TIME_SYNCHRONIZATION, crate::clusters::defs::CLUSTER_TIME_SYNCHRONIZATION_ATTR_ID_LOCALTIME).await?;
+pub async fn read_local_time(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u64>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_TIME_SYNCHRONIZATION,
+            crate::clusters::defs::CLUSTER_TIME_SYNCHRONIZATION_ATTR_ID_LOCALTIME,
+        )
+        .await?;
     decode_local_time(&tlv)
 }
 
 /// Read `TimeZoneDatabase` attribute from cluster `Time Synchronization`.
-pub async fn read_time_zone_database(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<TimeZoneDatabase> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_TIME_SYNCHRONIZATION, crate::clusters::defs::CLUSTER_TIME_SYNCHRONIZATION_ATTR_ID_TIMEZONEDATABASE).await?;
+pub async fn read_time_zone_database(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<TimeZoneDatabase> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_TIME_SYNCHRONIZATION,
+            crate::clusters::defs::CLUSTER_TIME_SYNCHRONIZATION_ATTR_ID_TIMEZONEDATABASE,
+        )
+        .await?;
     decode_time_zone_database(&tlv)
 }
 
 /// Read `NTPServerAvailable` attribute from cluster `Time Synchronization`.
-pub async fn read_ntp_server_available(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<bool> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_TIME_SYNCHRONIZATION, crate::clusters::defs::CLUSTER_TIME_SYNCHRONIZATION_ATTR_ID_NTPSERVERAVAILABLE).await?;
+pub async fn read_ntp_server_available(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<bool> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_TIME_SYNCHRONIZATION,
+            crate::clusters::defs::CLUSTER_TIME_SYNCHRONIZATION_ATTR_ID_NTPSERVERAVAILABLE,
+        )
+        .await?;
     decode_ntp_server_available(&tlv)
 }
 
 /// Read `TimeZoneListMaxSize` attribute from cluster `Time Synchronization`.
-pub async fn read_time_zone_list_max_size(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u8> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_TIME_SYNCHRONIZATION, crate::clusters::defs::CLUSTER_TIME_SYNCHRONIZATION_ATTR_ID_TIMEZONELISTMAXSIZE).await?;
+pub async fn read_time_zone_list_max_size(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u8> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_TIME_SYNCHRONIZATION,
+            crate::clusters::defs::CLUSTER_TIME_SYNCHRONIZATION_ATTR_ID_TIMEZONELISTMAXSIZE,
+        )
+        .await?;
     decode_time_zone_list_max_size(&tlv)
 }
 
 /// Read `DSTOffsetListMaxSize` attribute from cluster `Time Synchronization`.
-pub async fn read_dst_offset_list_max_size(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u8> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_TIME_SYNCHRONIZATION, crate::clusters::defs::CLUSTER_TIME_SYNCHRONIZATION_ATTR_ID_DSTOFFSETLISTMAXSIZE).await?;
+pub async fn read_dst_offset_list_max_size(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u8> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_TIME_SYNCHRONIZATION,
+            crate::clusters::defs::CLUSTER_TIME_SYNCHRONIZATION_ATTR_ID_DSTOFFSETLISTMAXSIZE,
+        )
+        .await?;
     decode_dst_offset_list_max_size(&tlv)
 }
 
 /// Read `SupportsDNSResolve` attribute from cluster `Time Synchronization`.
-pub async fn read_supports_dns_resolve(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<bool> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_TIME_SYNCHRONIZATION, crate::clusters::defs::CLUSTER_TIME_SYNCHRONIZATION_ATTR_ID_SUPPORTSDNSRESOLVE).await?;
+pub async fn read_supports_dns_resolve(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<bool> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_TIME_SYNCHRONIZATION,
+            crate::clusters::defs::CLUSTER_TIME_SYNCHRONIZATION_ATTR_ID_SUPPORTSDNSRESOLVE,
+        )
+        .await?;
     decode_supports_dns_resolve(&tlv)
 }
 
@@ -778,9 +1053,12 @@ pub struct TimeZoneStatusEvent {
 /// Decode DSTStatus event (0x01, priority: info)
 pub fn decode_dst_status_event(inp: &tlv::TlvItemValue) -> anyhow::Result<DSTStatusEvent> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(DSTStatusEvent {
-                                dst_offset_active: item.get_bool(&[0]),
+            dst_offset_active: item.get_bool(&[0]),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -788,41 +1066,48 @@ pub fn decode_dst_status_event(inp: &tlv::TlvItemValue) -> anyhow::Result<DSTSta
 }
 
 /// Decode TimeZoneStatus event (0x02, priority: info)
-pub fn decode_time_zone_status_event(inp: &tlv::TlvItemValue) -> anyhow::Result<TimeZoneStatusEvent> {
+pub fn decode_time_zone_status_event(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<TimeZoneStatusEvent> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(TimeZoneStatusEvent {
-                                offset: item.get_int(&[0]).map(|v| v as i32),
-                                name: item.get_string_owned(&[1]),
+            offset: item.get_int(&[0]).map(|v| v as i32),
+            name: item.get_string_owned(&[1]),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
     }
 }
 
-
 // Event JSON dispatcher
 
 /// Decode event value and return as JSON string
-pub fn decode_event_json(cluster_id: u32, event_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_event_json(
+    cluster_id: u32,
+    event_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     if ![0x0038].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x0038], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x0038], got {}\"}}",
+            cluster_id
+        );
     }
 
     match event_id {
         0x00 => "{}".to_string(),
-        0x01 => {
-            match decode_dst_status_event(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x02 => {
-            match decode_time_zone_status_event(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x01 => match decode_dst_status_event(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x02 => match decode_time_zone_status_event(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         0x03 => "{}".to_string(),
         0x04 => "{}".to_string(),
         _ => format!("{{\"error\": \"Unknown event ID: {}\"}}", event_id),
@@ -842,4 +1127,3 @@ pub fn get_event_list() -> Vec<(u32, &'static str)> {
         (0x04, "MissingTrustedTimeSource"),
     ]
 }
-

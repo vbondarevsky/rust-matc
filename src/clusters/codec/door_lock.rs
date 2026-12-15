@@ -9,9 +9,8 @@ use crate::tlv;
 use anyhow;
 use serde_json;
 
-
 // Import serialization helpers for octet strings
-use crate::clusters::helpers::{serialize_opt_bytes_as_hex};
+use crate::clusters::helpers::serialize_opt_bytes_as_hex;
 
 // Enum definitions
 
@@ -909,7 +908,9 @@ pub struct Credential {
 /// Encode LockDoor command (0x00)
 pub fn encode_lock_door(pin_code: Option<Vec<u8>>) -> anyhow::Result<Vec<u8>> {
     let mut tlv_fields: Vec<tlv::TlvItemEnc> = Vec::new();
-    if let Some(x) = pin_code { tlv_fields.push((0, tlv::TlvItemValueEnc::OctetString(x)).into()); }
+    if let Some(x) = pin_code {
+        tlv_fields.push((0, tlv::TlvItemValueEnc::OctetString(x)).into());
+    }
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(tlv_fields),
@@ -920,7 +921,9 @@ pub fn encode_lock_door(pin_code: Option<Vec<u8>>) -> anyhow::Result<Vec<u8>> {
 /// Encode UnlockDoor command (0x01)
 pub fn encode_unlock_door(pin_code: Option<Vec<u8>>) -> anyhow::Result<Vec<u8>> {
     let mut tlv_fields: Vec<tlv::TlvItemEnc> = Vec::new();
-    if let Some(x) = pin_code { tlv_fields.push((0, tlv::TlvItemValueEnc::OctetString(x)).into()); }
+    if let Some(x) = pin_code {
+        tlv_fields.push((0, tlv::TlvItemValueEnc::OctetString(x)).into());
+    }
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(tlv_fields),
@@ -929,11 +932,15 @@ pub fn encode_unlock_door(pin_code: Option<Vec<u8>>) -> anyhow::Result<Vec<u8>> 
 }
 
 /// Encode UnlockWithTimeout command (0x03)
-pub fn encode_unlock_with_timeout(timeout: u16, pin_code: Option<Vec<u8>>) -> anyhow::Result<Vec<u8>> {
-    let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
-        (0, tlv::TlvItemValueEnc::UInt16(timeout)).into(),
-    ];
-    if let Some(x) = pin_code { tlv_fields.push((1, tlv::TlvItemValueEnc::OctetString(x)).into()); }
+pub fn encode_unlock_with_timeout(
+    timeout: u16,
+    pin_code: Option<Vec<u8>>,
+) -> anyhow::Result<Vec<u8>> {
+    let mut tlv_fields: Vec<tlv::TlvItemEnc> =
+        vec![(0, tlv::TlvItemValueEnc::UInt16(timeout)).into()];
+    if let Some(x) = pin_code {
+        tlv_fields.push((1, tlv::TlvItemValueEnc::OctetString(x)).into());
+    }
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(tlv_fields),
@@ -942,93 +949,123 @@ pub fn encode_unlock_with_timeout(timeout: u16, pin_code: Option<Vec<u8>>) -> an
 }
 
 /// Encode SetWeekDaySchedule command (0x0B)
-pub fn encode_set_week_day_schedule(week_day_index: u8, user_index: u16, days_mask: DaysMask, start_hour: u8, start_minute: u8, end_hour: u8, end_minute: u8) -> anyhow::Result<Vec<u8>> {
+pub fn encode_set_week_day_schedule(
+    week_day_index: u8,
+    user_index: u16,
+    days_mask: DaysMask,
+    start_hour: u8,
+    start_minute: u8,
+    end_hour: u8,
+    end_minute: u8,
+) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt8(week_day_index)).into(),
-        (1, tlv::TlvItemValueEnc::UInt16(user_index)).into(),
-        (2, tlv::TlvItemValueEnc::UInt8(days_mask)).into(),
-        (3, tlv::TlvItemValueEnc::UInt8(start_hour)).into(),
-        (4, tlv::TlvItemValueEnc::UInt8(start_minute)).into(),
-        (5, tlv::TlvItemValueEnc::UInt8(end_hour)).into(),
-        (6, tlv::TlvItemValueEnc::UInt8(end_minute)).into(),
+            (0, tlv::TlvItemValueEnc::UInt8(week_day_index)).into(),
+            (1, tlv::TlvItemValueEnc::UInt16(user_index)).into(),
+            (2, tlv::TlvItemValueEnc::UInt8(days_mask)).into(),
+            (3, tlv::TlvItemValueEnc::UInt8(start_hour)).into(),
+            (4, tlv::TlvItemValueEnc::UInt8(start_minute)).into(),
+            (5, tlv::TlvItemValueEnc::UInt8(end_hour)).into(),
+            (6, tlv::TlvItemValueEnc::UInt8(end_minute)).into(),
         ]),
     };
     Ok(tlv.encode()?)
 }
 
 /// Encode GetWeekDaySchedule command (0x0C)
-pub fn encode_get_week_day_schedule(week_day_index: u8, user_index: u16) -> anyhow::Result<Vec<u8>> {
+pub fn encode_get_week_day_schedule(
+    week_day_index: u8,
+    user_index: u16,
+) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt8(week_day_index)).into(),
-        (1, tlv::TlvItemValueEnc::UInt16(user_index)).into(),
+            (0, tlv::TlvItemValueEnc::UInt8(week_day_index)).into(),
+            (1, tlv::TlvItemValueEnc::UInt16(user_index)).into(),
         ]),
     };
     Ok(tlv.encode()?)
 }
 
 /// Encode ClearWeekDaySchedule command (0x0D)
-pub fn encode_clear_week_day_schedule(week_day_index: u8, user_index: u16) -> anyhow::Result<Vec<u8>> {
+pub fn encode_clear_week_day_schedule(
+    week_day_index: u8,
+    user_index: u16,
+) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt8(week_day_index)).into(),
-        (1, tlv::TlvItemValueEnc::UInt16(user_index)).into(),
+            (0, tlv::TlvItemValueEnc::UInt8(week_day_index)).into(),
+            (1, tlv::TlvItemValueEnc::UInt16(user_index)).into(),
         ]),
     };
     Ok(tlv.encode()?)
 }
 
 /// Encode SetYearDaySchedule command (0x0E)
-pub fn encode_set_year_day_schedule(year_day_index: u8, user_index: u16, local_start_time: u64, local_end_time: u64) -> anyhow::Result<Vec<u8>> {
+pub fn encode_set_year_day_schedule(
+    year_day_index: u8,
+    user_index: u16,
+    local_start_time: u64,
+    local_end_time: u64,
+) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt8(year_day_index)).into(),
-        (1, tlv::TlvItemValueEnc::UInt16(user_index)).into(),
-        (2, tlv::TlvItemValueEnc::UInt64(local_start_time)).into(),
-        (3, tlv::TlvItemValueEnc::UInt64(local_end_time)).into(),
+            (0, tlv::TlvItemValueEnc::UInt8(year_day_index)).into(),
+            (1, tlv::TlvItemValueEnc::UInt16(user_index)).into(),
+            (2, tlv::TlvItemValueEnc::UInt64(local_start_time)).into(),
+            (3, tlv::TlvItemValueEnc::UInt64(local_end_time)).into(),
         ]),
     };
     Ok(tlv.encode()?)
 }
 
 /// Encode GetYearDaySchedule command (0x0F)
-pub fn encode_get_year_day_schedule(year_day_index: u8, user_index: u16) -> anyhow::Result<Vec<u8>> {
+pub fn encode_get_year_day_schedule(
+    year_day_index: u8,
+    user_index: u16,
+) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt8(year_day_index)).into(),
-        (1, tlv::TlvItemValueEnc::UInt16(user_index)).into(),
+            (0, tlv::TlvItemValueEnc::UInt8(year_day_index)).into(),
+            (1, tlv::TlvItemValueEnc::UInt16(user_index)).into(),
         ]),
     };
     Ok(tlv.encode()?)
 }
 
 /// Encode ClearYearDaySchedule command (0x10)
-pub fn encode_clear_year_day_schedule(year_day_index: u8, user_index: u16) -> anyhow::Result<Vec<u8>> {
+pub fn encode_clear_year_day_schedule(
+    year_day_index: u8,
+    user_index: u16,
+) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt8(year_day_index)).into(),
-        (1, tlv::TlvItemValueEnc::UInt16(user_index)).into(),
+            (0, tlv::TlvItemValueEnc::UInt8(year_day_index)).into(),
+            (1, tlv::TlvItemValueEnc::UInt16(user_index)).into(),
         ]),
     };
     Ok(tlv.encode()?)
 }
 
 /// Encode SetHolidaySchedule command (0x11)
-pub fn encode_set_holiday_schedule(holiday_index: u8, local_start_time: u64, local_end_time: u64, operating_mode: OperatingMode) -> anyhow::Result<Vec<u8>> {
+pub fn encode_set_holiday_schedule(
+    holiday_index: u8,
+    local_start_time: u64,
+    local_end_time: u64,
+    operating_mode: OperatingMode,
+) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt8(holiday_index)).into(),
-        (1, tlv::TlvItemValueEnc::UInt64(local_start_time)).into(),
-        (2, tlv::TlvItemValueEnc::UInt64(local_end_time)).into(),
-        (3, tlv::TlvItemValueEnc::UInt8(operating_mode.to_u8())).into(),
+            (0, tlv::TlvItemValueEnc::UInt8(holiday_index)).into(),
+            (1, tlv::TlvItemValueEnc::UInt64(local_start_time)).into(),
+            (2, tlv::TlvItemValueEnc::UInt64(local_end_time)).into(),
+            (3, tlv::TlvItemValueEnc::UInt8(operating_mode.to_u8())).into(),
         ]),
     };
     Ok(tlv.encode()?)
@@ -1038,9 +1075,11 @@ pub fn encode_set_holiday_schedule(holiday_index: u8, local_start_time: u64, loc
 pub fn encode_get_holiday_schedule(holiday_index: u8) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt8(holiday_index)).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::UInt8(holiday_index),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
@@ -1049,25 +1088,51 @@ pub fn encode_get_holiday_schedule(holiday_index: u8) -> anyhow::Result<Vec<u8>>
 pub fn encode_clear_holiday_schedule(holiday_index: u8) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt8(holiday_index)).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::UInt8(holiday_index),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
 
 /// Encode SetUser command (0x1A)
-pub fn encode_set_user(operation_type: DataOperationType, user_index: u16, user_name: Option<String>, user_unique_id: Option<u32>, user_status: Option<UserStatus>, user_type: Option<UserType>, credential_rule: Option<CredentialRule>) -> anyhow::Result<Vec<u8>> {
+pub fn encode_set_user(
+    operation_type: DataOperationType,
+    user_index: u16,
+    user_name: Option<String>,
+    user_unique_id: Option<u32>,
+    user_status: Option<UserStatus>,
+    user_type: Option<UserType>,
+    credential_rule: Option<CredentialRule>,
+) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt8(operation_type.to_u8())).into(),
-        (1, tlv::TlvItemValueEnc::UInt16(user_index)).into(),
-        (2, tlv::TlvItemValueEnc::String(user_name.unwrap_or("".to_string()))).into(),
-        (3, tlv::TlvItemValueEnc::UInt32(user_unique_id.unwrap_or(0))).into(),
-        (4, tlv::TlvItemValueEnc::UInt8(user_status.map(|e| e.to_u8()).unwrap_or(0))).into(),
-        (5, tlv::TlvItemValueEnc::UInt8(user_type.map(|e| e.to_u8()).unwrap_or(0))).into(),
-        (6, tlv::TlvItemValueEnc::UInt8(credential_rule.map(|e| e.to_u8()).unwrap_or(0))).into(),
+            (0, tlv::TlvItemValueEnc::UInt8(operation_type.to_u8())).into(),
+            (1, tlv::TlvItemValueEnc::UInt16(user_index)).into(),
+            (
+                2,
+                tlv::TlvItemValueEnc::String(user_name.unwrap_or("".to_string())),
+            )
+                .into(),
+            (3, tlv::TlvItemValueEnc::UInt32(user_unique_id.unwrap_or(0))).into(),
+            (
+                4,
+                tlv::TlvItemValueEnc::UInt8(user_status.map(|e| e.to_u8()).unwrap_or(0)),
+            )
+                .into(),
+            (
+                5,
+                tlv::TlvItemValueEnc::UInt8(user_type.map(|e| e.to_u8()).unwrap_or(0)),
+            )
+                .into(),
+            (
+                6,
+                tlv::TlvItemValueEnc::UInt8(credential_rule.map(|e| e.to_u8()).unwrap_or(0)),
+            )
+                .into(),
         ]),
     };
     Ok(tlv.encode()?)
@@ -1077,9 +1142,11 @@ pub fn encode_set_user(operation_type: DataOperationType, user_index: u16, user_
 pub fn encode_get_user(user_index: u16) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt16(user_index)).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::UInt16(user_index),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
@@ -1088,28 +1155,49 @@ pub fn encode_get_user(user_index: u16) -> anyhow::Result<Vec<u8>> {
 pub fn encode_clear_user(user_index: u16) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt16(user_index)).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::UInt16(user_index),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
 
 /// Encode SetCredential command (0x22)
-pub fn encode_set_credential(operation_type: DataOperationType, credential: Credential, credential_data: Vec<u8>, user_index: Option<u16>, user_status: Option<UserStatus>, user_type: Option<UserType>) -> anyhow::Result<Vec<u8>> {
-            // Encode struct CredentialStruct
-            let mut credential_fields = Vec::new();
-            if let Some(x) = credential.credential_type { credential_fields.push((0, tlv::TlvItemValueEnc::UInt8(x.to_u8())).into()); }
-            if let Some(x) = credential.credential_index { credential_fields.push((1, tlv::TlvItemValueEnc::UInt16(x)).into()); }
+pub fn encode_set_credential(
+    operation_type: DataOperationType,
+    credential: Credential,
+    credential_data: Vec<u8>,
+    user_index: Option<u16>,
+    user_status: Option<UserStatus>,
+    user_type: Option<UserType>,
+) -> anyhow::Result<Vec<u8>> {
+    // Encode struct CredentialStruct
+    let mut credential_fields = Vec::new();
+    if let Some(x) = credential.credential_type {
+        credential_fields.push((0, tlv::TlvItemValueEnc::UInt8(x.to_u8())).into());
+    }
+    if let Some(x) = credential.credential_index {
+        credential_fields.push((1, tlv::TlvItemValueEnc::UInt16(x)).into());
+    }
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt8(operation_type.to_u8())).into(),
-        (1, tlv::TlvItemValueEnc::StructInvisible(credential_fields)).into(),
-        (2, tlv::TlvItemValueEnc::OctetString(credential_data)).into(),
-        (3, tlv::TlvItemValueEnc::UInt16(user_index.unwrap_or(0))).into(),
-        (4, tlv::TlvItemValueEnc::UInt8(user_status.map(|e| e.to_u8()).unwrap_or(0))).into(),
-        (5, tlv::TlvItemValueEnc::UInt8(user_type.map(|e| e.to_u8()).unwrap_or(0))).into(),
+            (0, tlv::TlvItemValueEnc::UInt8(operation_type.to_u8())).into(),
+            (1, tlv::TlvItemValueEnc::StructInvisible(credential_fields)).into(),
+            (2, tlv::TlvItemValueEnc::OctetString(credential_data)).into(),
+            (3, tlv::TlvItemValueEnc::UInt16(user_index.unwrap_or(0))).into(),
+            (
+                4,
+                tlv::TlvItemValueEnc::UInt8(user_status.map(|e| e.to_u8()).unwrap_or(0)),
+            )
+                .into(),
+            (
+                5,
+                tlv::TlvItemValueEnc::UInt8(user_type.map(|e| e.to_u8()).unwrap_or(0)),
+            )
+                .into(),
         ]),
     };
     Ok(tlv.encode()?)
@@ -1117,35 +1205,43 @@ pub fn encode_set_credential(operation_type: DataOperationType, credential: Cred
 
 /// Encode GetCredentialStatus command (0x24)
 pub fn encode_get_credential_status(credential: Credential) -> anyhow::Result<Vec<u8>> {
-            // Encode struct CredentialStruct
-            let mut credential_fields = Vec::new();
-            if let Some(x) = credential.credential_type { credential_fields.push((0, tlv::TlvItemValueEnc::UInt8(x.to_u8())).into()); }
-            if let Some(x) = credential.credential_index { credential_fields.push((1, tlv::TlvItemValueEnc::UInt16(x)).into()); }
+    // Encode struct CredentialStruct
+    let mut credential_fields = Vec::new();
+    if let Some(x) = credential.credential_type {
+        credential_fields.push((0, tlv::TlvItemValueEnc::UInt8(x.to_u8())).into());
+    }
+    if let Some(x) = credential.credential_index {
+        credential_fields.push((1, tlv::TlvItemValueEnc::UInt16(x)).into());
+    }
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::StructInvisible(credential_fields)).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::StructInvisible(credential_fields),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
 
 /// Encode ClearCredential command (0x26)
 pub fn encode_clear_credential(credential: Option<Credential>) -> anyhow::Result<Vec<u8>> {
-            // Encode optional struct CredentialStruct
-            let credential_enc = if let Some(s) = credential {
-                let mut fields = Vec::new();
-                if let Some(x) = s.credential_type { fields.push((0, tlv::TlvItemValueEnc::UInt8(x.to_u8())).into()); }
-                if let Some(x) = s.credential_index { fields.push((1, tlv::TlvItemValueEnc::UInt16(x)).into()); }
-                tlv::TlvItemValueEnc::StructInvisible(fields)
-            } else {
-                tlv::TlvItemValueEnc::StructInvisible(Vec::new())
-            };
+    // Encode optional struct CredentialStruct
+    let credential_enc = if let Some(s) = credential {
+        let mut fields = Vec::new();
+        if let Some(x) = s.credential_type {
+            fields.push((0, tlv::TlvItemValueEnc::UInt8(x.to_u8())).into());
+        }
+        if let Some(x) = s.credential_index {
+            fields.push((1, tlv::TlvItemValueEnc::UInt16(x)).into());
+        }
+        tlv::TlvItemValueEnc::StructInvisible(fields)
+    } else {
+        tlv::TlvItemValueEnc::StructInvisible(Vec::new())
+    };
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, credential_enc).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(0, credential_enc).into()]),
     };
     Ok(tlv.encode()?)
 }
@@ -1153,7 +1249,9 @@ pub fn encode_clear_credential(credential: Option<Credential>) -> anyhow::Result
 /// Encode UnboltDoor command (0x27)
 pub fn encode_unbolt_door(pin_code: Option<Vec<u8>>) -> anyhow::Result<Vec<u8>> {
     let mut tlv_fields: Vec<tlv::TlvItemEnc> = Vec::new();
-    if let Some(x) = pin_code { tlv_fields.push((0, tlv::TlvItemValueEnc::OctetString(x)).into()); }
+    if let Some(x) = pin_code {
+        tlv_fields.push((0, tlv::TlvItemValueEnc::OctetString(x)).into());
+    }
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(tlv_fields),
@@ -1162,14 +1260,19 @@ pub fn encode_unbolt_door(pin_code: Option<Vec<u8>>) -> anyhow::Result<Vec<u8>> 
 }
 
 /// Encode SetAliroReaderConfig command (0x28)
-pub fn encode_set_aliro_reader_config(signing_key: Vec<u8>, verification_key: Vec<u8>, group_identifier: Vec<u8>, group_resolving_key: Vec<u8>) -> anyhow::Result<Vec<u8>> {
+pub fn encode_set_aliro_reader_config(
+    signing_key: Vec<u8>,
+    verification_key: Vec<u8>,
+    group_identifier: Vec<u8>,
+    group_resolving_key: Vec<u8>,
+) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::OctetString(signing_key)).into(),
-        (1, tlv::TlvItemValueEnc::OctetString(verification_key)).into(),
-        (2, tlv::TlvItemValueEnc::OctetString(group_identifier)).into(),
-        (3, tlv::TlvItemValueEnc::OctetString(group_resolving_key)).into(),
+            (0, tlv::TlvItemValueEnc::OctetString(signing_key)).into(),
+            (1, tlv::TlvItemValueEnc::OctetString(verification_key)).into(),
+            (2, tlv::TlvItemValueEnc::OctetString(group_identifier)).into(),
+            (3, tlv::TlvItemValueEnc::OctetString(group_resolving_key)).into(),
         ]),
     };
     Ok(tlv.encode()?)
@@ -1268,7 +1371,9 @@ pub fn decode_number_of_rfid_users_supported(inp: &tlv::TlvItemValue) -> anyhow:
 }
 
 /// Decode NumberOfWeekDaySchedulesSupportedPerUser attribute (0x0014)
-pub fn decode_number_of_week_day_schedules_supported_per_user(inp: &tlv::TlvItemValue) -> anyhow::Result<u8> {
+pub fn decode_number_of_week_day_schedules_supported_per_user(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<u8> {
     if let tlv::TlvItemValue::Int(v) = inp {
         Ok(*v as u8)
     } else {
@@ -1277,7 +1382,9 @@ pub fn decode_number_of_week_day_schedules_supported_per_user(inp: &tlv::TlvItem
 }
 
 /// Decode NumberOfYearDaySchedulesSupportedPerUser attribute (0x0015)
-pub fn decode_number_of_year_day_schedules_supported_per_user(inp: &tlv::TlvItemValue) -> anyhow::Result<u8> {
+pub fn decode_number_of_year_day_schedules_supported_per_user(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<u8> {
     if let tlv::TlvItemValue::Int(v) = inp {
         Ok(*v as u8)
     } else {
@@ -1340,7 +1447,9 @@ pub fn decode_credential_rules_support(inp: &tlv::TlvItemValue) -> anyhow::Resul
 }
 
 /// Decode NumberOfCredentialsSupportedPerUser attribute (0x001C)
-pub fn decode_number_of_credentials_supported_per_user(inp: &tlv::TlvItemValue) -> anyhow::Result<u8> {
+pub fn decode_number_of_credentials_supported_per_user(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<u8> {
     if let tlv::TlvItemValue::Int(v) = inp {
         Ok(*v as u8)
     } else {
@@ -1403,7 +1512,9 @@ pub fn decode_supported_operating_modes(inp: &tlv::TlvItemValue) -> anyhow::Resu
 }
 
 /// Decode DefaultConfigurationRegister attribute (0x0027)
-pub fn decode_default_configuration_register(inp: &tlv::TlvItemValue) -> anyhow::Result<ConfigurationRegister> {
+pub fn decode_default_configuration_register(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<ConfigurationRegister> {
     if let tlv::TlvItemValue::Int(v) = inp {
         Ok(*v as u8)
     } else {
@@ -1448,7 +1559,9 @@ pub fn decode_enable_privacy_mode_button(inp: &tlv::TlvItemValue) -> anyhow::Res
 }
 
 /// Decode LocalProgrammingFeatures attribute (0x002C)
-pub fn decode_local_programming_features(inp: &tlv::TlvItemValue) -> anyhow::Result<LocalProgrammingFeatures> {
+pub fn decode_local_programming_features(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<LocalProgrammingFeatures> {
     if let tlv::TlvItemValue::Int(v) = inp {
         Ok(*v as u8)
     } else {
@@ -1511,7 +1624,9 @@ pub fn decode_expiring_user_timeout(inp: &tlv::TlvItemValue) -> anyhow::Result<u
 }
 
 /// Decode AliroReaderVerificationKey attribute (0x0080)
-pub fn decode_aliro_reader_verification_key(inp: &tlv::TlvItemValue) -> anyhow::Result<Option<Vec<u8>>> {
+pub fn decode_aliro_reader_verification_key(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<Option<Vec<u8>>> {
     if let tlv::TlvItemValue::OctetString(v) = inp {
         Ok(Some(v.clone()))
     } else {
@@ -1520,7 +1635,9 @@ pub fn decode_aliro_reader_verification_key(inp: &tlv::TlvItemValue) -> anyhow::
 }
 
 /// Decode AliroReaderGroupIdentifier attribute (0x0081)
-pub fn decode_aliro_reader_group_identifier(inp: &tlv::TlvItemValue) -> anyhow::Result<Option<Vec<u8>>> {
+pub fn decode_aliro_reader_group_identifier(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<Option<Vec<u8>>> {
     if let tlv::TlvItemValue::OctetString(v) = inp {
         Ok(Some(v.clone()))
     } else {
@@ -1529,7 +1646,9 @@ pub fn decode_aliro_reader_group_identifier(inp: &tlv::TlvItemValue) -> anyhow::
 }
 
 /// Decode AliroReaderGroupSubIdentifier attribute (0x0082)
-pub fn decode_aliro_reader_group_sub_identifier(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<u8>> {
+pub fn decode_aliro_reader_group_sub_identifier(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<Vec<u8>> {
     if let tlv::TlvItemValue::OctetString(v) = inp {
         Ok(v.clone())
     } else {
@@ -1538,7 +1657,9 @@ pub fn decode_aliro_reader_group_sub_identifier(inp: &tlv::TlvItemValue) -> anyh
 }
 
 /// Decode AliroExpeditedTransactionSupportedProtocolVersions attribute (0x0083)
-pub fn decode_aliro_expedited_transaction_supported_protocol_versions(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<Vec<u8>>> {
+pub fn decode_aliro_expedited_transaction_supported_protocol_versions(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<Vec<Vec<u8>>> {
     let mut res = Vec::new();
     if let tlv::TlvItemValue::List(v) = inp {
         for item in v {
@@ -1551,7 +1672,9 @@ pub fn decode_aliro_expedited_transaction_supported_protocol_versions(inp: &tlv:
 }
 
 /// Decode AliroGroupResolvingKey attribute (0x0084)
-pub fn decode_aliro_group_resolving_key(inp: &tlv::TlvItemValue) -> anyhow::Result<Option<Vec<u8>>> {
+pub fn decode_aliro_group_resolving_key(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<Option<Vec<u8>>> {
     if let tlv::TlvItemValue::OctetString(v) = inp {
         Ok(Some(v.clone()))
     } else {
@@ -1560,7 +1683,9 @@ pub fn decode_aliro_group_resolving_key(inp: &tlv::TlvItemValue) -> anyhow::Resu
 }
 
 /// Decode AliroSupportedBLEUWBProtocolVersions attribute (0x0085)
-pub fn decode_aliro_supported_bleuwb_protocol_versions(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<Vec<u8>>> {
+pub fn decode_aliro_supported_bleuwb_protocol_versions(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<Vec<Vec<u8>>> {
     let mut res = Vec::new();
     if let tlv::TlvItemValue::List(v) = inp {
         for item in v {
@@ -1582,7 +1707,9 @@ pub fn decode_aliro_ble_advertising_version(inp: &tlv::TlvItemValue) -> anyhow::
 }
 
 /// Decode NumberOfAliroCredentialIssuerKeysSupported attribute (0x0087)
-pub fn decode_number_of_aliro_credential_issuer_keys_supported(inp: &tlv::TlvItemValue) -> anyhow::Result<u16> {
+pub fn decode_number_of_aliro_credential_issuer_keys_supported(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<u16> {
     if let tlv::TlvItemValue::Int(v) = inp {
         Ok(*v as u16)
     } else {
@@ -1591,14 +1718,15 @@ pub fn decode_number_of_aliro_credential_issuer_keys_supported(inp: &tlv::TlvIte
 }
 
 /// Decode NumberOfAliroEndpointKeysSupported attribute (0x0088)
-pub fn decode_number_of_aliro_endpoint_keys_supported(inp: &tlv::TlvItemValue) -> anyhow::Result<u16> {
+pub fn decode_number_of_aliro_endpoint_keys_supported(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<u16> {
     if let tlv::TlvItemValue::Int(v) = inp {
         Ok(*v as u16)
     } else {
         Err(anyhow::anyhow!("Expected UInt16"))
     }
 }
-
 
 // JSON dispatcher function
 
@@ -1611,305 +1739,232 @@ pub fn decode_number_of_aliro_endpoint_keys_supported(inp: &tlv::TlvItemValue) -
 ///
 /// # Returns
 /// JSON string representation of the decoded value or error
-pub fn decode_attribute_json(cluster_id: u32, attribute_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_attribute_json(
+    cluster_id: u32,
+    attribute_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     // Verify this is the correct cluster
     if ![0x0101].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x0101], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x0101], got {}\"}}",
+            cluster_id
+        );
     }
 
     match attribute_id {
-        0x0000 => {
-            match decode_lock_state(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0001 => {
-            match decode_lock_type(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0002 => {
-            match decode_actuator_enabled(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0003 => {
-            match decode_door_state(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0004 => {
-            match decode_door_open_events(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0005 => {
-            match decode_door_closed_events(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0006 => {
-            match decode_open_period(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0011 => {
-            match decode_number_of_total_users_supported(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0012 => {
-            match decode_number_of_pin_users_supported(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0013 => {
-            match decode_number_of_rfid_users_supported(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0014 => {
-            match decode_number_of_week_day_schedules_supported_per_user(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0015 => {
-            match decode_number_of_year_day_schedules_supported_per_user(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0016 => {
-            match decode_number_of_holiday_schedules_supported(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0017 => {
-            match decode_max_pin_code_length(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0018 => {
-            match decode_min_pin_code_length(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0019 => {
-            match decode_max_rfid_code_length(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x001A => {
-            match decode_min_rfid_code_length(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x001B => {
-            match decode_credential_rules_support(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x001C => {
-            match decode_number_of_credentials_supported_per_user(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0021 => {
-            match decode_language(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0022 => {
-            match decode_led_settings(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0023 => {
-            match decode_auto_relock_time(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0024 => {
-            match decode_sound_volume(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0025 => {
-            match decode_operating_mode(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0026 => {
-            match decode_supported_operating_modes(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0027 => {
-            match decode_default_configuration_register(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0028 => {
-            match decode_enable_local_programming(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0029 => {
-            match decode_enable_one_touch_locking(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x002A => {
-            match decode_enable_inside_status_led(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x002B => {
-            match decode_enable_privacy_mode_button(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x002C => {
-            match decode_local_programming_features(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0030 => {
-            match decode_wrong_code_entry_limit(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0031 => {
-            match decode_user_code_temporary_disable_time(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0032 => {
-            match decode_send_pin_over_the_air(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0033 => {
-            match decode_require_pinfor_remote_operation(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0034 => {
-            match decode_security_level(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0035 => {
-            match decode_expiring_user_timeout(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0080 => {
-            match decode_aliro_reader_verification_key(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0081 => {
-            match decode_aliro_reader_group_identifier(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0082 => {
-            match decode_aliro_reader_group_sub_identifier(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x0000 => match decode_lock_state(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0001 => match decode_lock_type(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0002 => match decode_actuator_enabled(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0003 => match decode_door_state(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0004 => match decode_door_open_events(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0005 => match decode_door_closed_events(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0006 => match decode_open_period(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0011 => match decode_number_of_total_users_supported(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0012 => match decode_number_of_pin_users_supported(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0013 => match decode_number_of_rfid_users_supported(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0014 => match decode_number_of_week_day_schedules_supported_per_user(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0015 => match decode_number_of_year_day_schedules_supported_per_user(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0016 => match decode_number_of_holiday_schedules_supported(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0017 => match decode_max_pin_code_length(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0018 => match decode_min_pin_code_length(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0019 => match decode_max_rfid_code_length(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x001A => match decode_min_rfid_code_length(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x001B => match decode_credential_rules_support(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x001C => match decode_number_of_credentials_supported_per_user(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0021 => match decode_language(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0022 => match decode_led_settings(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0023 => match decode_auto_relock_time(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0024 => match decode_sound_volume(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0025 => match decode_operating_mode(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0026 => match decode_supported_operating_modes(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0027 => match decode_default_configuration_register(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0028 => match decode_enable_local_programming(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0029 => match decode_enable_one_touch_locking(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x002A => match decode_enable_inside_status_led(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x002B => match decode_enable_privacy_mode_button(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x002C => match decode_local_programming_features(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0030 => match decode_wrong_code_entry_limit(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0031 => match decode_user_code_temporary_disable_time(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0032 => match decode_send_pin_over_the_air(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0033 => match decode_require_pinfor_remote_operation(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0034 => match decode_security_level(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0035 => match decode_expiring_user_timeout(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0080 => match decode_aliro_reader_verification_key(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0081 => match decode_aliro_reader_group_identifier(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0082 => match decode_aliro_reader_group_sub_identifier(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         0x0083 => {
             match decode_aliro_expedited_transaction_supported_protocol_versions(tlv_value) {
                 Ok(value) => {
                     // Serialize Vec<Vec<u8>> as array of hex strings
-                    let hex_array: Vec<String> = value.iter()
-                        .map(|bytes| bytes.iter()
-                            .map(|byte| format!("{:02x}", byte))
-                            .collect::<String>())
+                    let hex_array: Vec<String> = value
+                        .iter()
+                        .map(|bytes| {
+                            bytes
+                                .iter()
+                                .map(|byte| format!("{:02x}", byte))
+                                .collect::<String>()
+                        })
                         .collect();
                     serde_json::to_string(&hex_array).unwrap_or_else(|_| "null".to_string())
-                },
+                }
                 Err(e) => format!("{{\"error\": \"{}\"}}", e),
             }
         }
-        0x0084 => {
-            match decode_aliro_group_resolving_key(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x0084 => match decode_aliro_group_resolving_key(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         0x0085 => {
             match decode_aliro_supported_bleuwb_protocol_versions(tlv_value) {
                 Ok(value) => {
                     // Serialize Vec<Vec<u8>> as array of hex strings
-                    let hex_array: Vec<String> = value.iter()
-                        .map(|bytes| bytes.iter()
-                            .map(|byte| format!("{:02x}", byte))
-                            .collect::<String>())
+                    let hex_array: Vec<String> = value
+                        .iter()
+                        .map(|bytes| {
+                            bytes
+                                .iter()
+                                .map(|byte| format!("{:02x}", byte))
+                                .collect::<String>()
+                        })
                         .collect();
                     serde_json::to_string(&hex_array).unwrap_or_else(|_| "null".to_string())
-                },
+                }
                 Err(e) => format!("{{\"error\": \"{}\"}}", e),
             }
         }
-        0x0086 => {
-            match decode_aliro_ble_advertising_version(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0087 => {
-            match decode_number_of_aliro_credential_issuer_keys_supported(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0088 => {
-            match decode_number_of_aliro_endpoint_keys_supported(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x0086 => match decode_aliro_ble_advertising_version(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0087 => match decode_number_of_aliro_credential_issuer_keys_supported(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0088 => match decode_number_of_aliro_endpoint_keys_supported(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown attribute ID: {}\"}}", attribute_id),
     }
 }
@@ -2028,97 +2083,462 @@ pub fn get_command_name(cmd_id: u32) -> Option<&'static str> {
 
 pub fn get_command_schema(cmd_id: u32) -> Option<Vec<crate::clusters::codec::CommandField>> {
     match cmd_id {
-        0x00 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "pin_code", kind: crate::clusters::codec::FieldKind::OctetString, optional: true, nullable: false },
-        ]),
-        0x01 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "pin_code", kind: crate::clusters::codec::FieldKind::OctetString, optional: true, nullable: false },
-        ]),
+        0x00 => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "pin_code",
+            kind: crate::clusters::codec::FieldKind::OctetString,
+            optional: true,
+            nullable: false,
+        }]),
+        0x01 => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "pin_code",
+            kind: crate::clusters::codec::FieldKind::OctetString,
+            optional: true,
+            nullable: false,
+        }]),
         0x02 => Some(vec![]),
         0x03 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "timeout", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "pin_code", kind: crate::clusters::codec::FieldKind::OctetString, optional: true, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "timeout",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "pin_code",
+                kind: crate::clusters::codec::FieldKind::OctetString,
+                optional: true,
+                nullable: false,
+            },
         ]),
         0x0B => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "week_day_index", kind: crate::clusters::codec::FieldKind::U8, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "user_index", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 2, name: "days_mask", kind: crate::clusters::codec::FieldKind::Bitmap { name: "DaysMask", bits: &[(1, "SUNDAY"), (2, "MONDAY"), (4, "TUESDAY"), (8, "WEDNESDAY"), (16, "THURSDAY"), (32, "FRIDAY"), (64, "SATURDAY")] }, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 3, name: "start_hour", kind: crate::clusters::codec::FieldKind::U8, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 4, name: "start_minute", kind: crate::clusters::codec::FieldKind::U8, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 5, name: "end_hour", kind: crate::clusters::codec::FieldKind::U8, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 6, name: "end_minute", kind: crate::clusters::codec::FieldKind::U8, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "week_day_index",
+                kind: crate::clusters::codec::FieldKind::U8,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "user_index",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 2,
+                name: "days_mask",
+                kind: crate::clusters::codec::FieldKind::Bitmap {
+                    name: "DaysMask",
+                    bits: &[
+                        (1, "SUNDAY"),
+                        (2, "MONDAY"),
+                        (4, "TUESDAY"),
+                        (8, "WEDNESDAY"),
+                        (16, "THURSDAY"),
+                        (32, "FRIDAY"),
+                        (64, "SATURDAY"),
+                    ],
+                },
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 3,
+                name: "start_hour",
+                kind: crate::clusters::codec::FieldKind::U8,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 4,
+                name: "start_minute",
+                kind: crate::clusters::codec::FieldKind::U8,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 5,
+                name: "end_hour",
+                kind: crate::clusters::codec::FieldKind::U8,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 6,
+                name: "end_minute",
+                kind: crate::clusters::codec::FieldKind::U8,
+                optional: false,
+                nullable: false,
+            },
         ]),
         0x0C => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "week_day_index", kind: crate::clusters::codec::FieldKind::U8, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "user_index", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "week_day_index",
+                kind: crate::clusters::codec::FieldKind::U8,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "user_index",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
         ]),
         0x0D => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "week_day_index", kind: crate::clusters::codec::FieldKind::U8, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "user_index", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "week_day_index",
+                kind: crate::clusters::codec::FieldKind::U8,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "user_index",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
         ]),
         0x0E => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "year_day_index", kind: crate::clusters::codec::FieldKind::U8, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "user_index", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 2, name: "local_start_time", kind: crate::clusters::codec::FieldKind::U64, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 3, name: "local_end_time", kind: crate::clusters::codec::FieldKind::U64, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "year_day_index",
+                kind: crate::clusters::codec::FieldKind::U8,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "user_index",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 2,
+                name: "local_start_time",
+                kind: crate::clusters::codec::FieldKind::U64,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 3,
+                name: "local_end_time",
+                kind: crate::clusters::codec::FieldKind::U64,
+                optional: false,
+                nullable: false,
+            },
         ]),
         0x0F => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "year_day_index", kind: crate::clusters::codec::FieldKind::U8, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "user_index", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "year_day_index",
+                kind: crate::clusters::codec::FieldKind::U8,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "user_index",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
         ]),
         0x10 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "year_day_index", kind: crate::clusters::codec::FieldKind::U8, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "user_index", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "year_day_index",
+                kind: crate::clusters::codec::FieldKind::U8,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "user_index",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
         ]),
         0x11 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "holiday_index", kind: crate::clusters::codec::FieldKind::U8, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "local_start_time", kind: crate::clusters::codec::FieldKind::U64, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 2, name: "local_end_time", kind: crate::clusters::codec::FieldKind::U64, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 3, name: "operating_mode", kind: crate::clusters::codec::FieldKind::Enum { name: "OperatingMode", variants: &[(0, "Normal"), (1, "Vacation"), (2, "Privacy"), (3, "Noremotelockunlock"), (4, "Passage")] }, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "holiday_index",
+                kind: crate::clusters::codec::FieldKind::U8,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "local_start_time",
+                kind: crate::clusters::codec::FieldKind::U64,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 2,
+                name: "local_end_time",
+                kind: crate::clusters::codec::FieldKind::U64,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 3,
+                name: "operating_mode",
+                kind: crate::clusters::codec::FieldKind::Enum {
+                    name: "OperatingMode",
+                    variants: &[
+                        (0, "Normal"),
+                        (1, "Vacation"),
+                        (2, "Privacy"),
+                        (3, "Noremotelockunlock"),
+                        (4, "Passage"),
+                    ],
+                },
+                optional: false,
+                nullable: false,
+            },
         ]),
-        0x12 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "holiday_index", kind: crate::clusters::codec::FieldKind::U8, optional: false, nullable: false },
-        ]),
-        0x13 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "holiday_index", kind: crate::clusters::codec::FieldKind::U8, optional: false, nullable: false },
-        ]),
+        0x12 => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "holiday_index",
+            kind: crate::clusters::codec::FieldKind::U8,
+            optional: false,
+            nullable: false,
+        }]),
+        0x13 => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "holiday_index",
+            kind: crate::clusters::codec::FieldKind::U8,
+            optional: false,
+            nullable: false,
+        }]),
         0x1A => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "operation_type", kind: crate::clusters::codec::FieldKind::Enum { name: "DataOperationType", variants: &[(0, "Add"), (1, "Clear"), (2, "Modify")] }, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "user_index", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 2, name: "user_name", kind: crate::clusters::codec::FieldKind::String, optional: false, nullable: true },
-            crate::clusters::codec::CommandField { tag: 3, name: "user_unique_id", kind: crate::clusters::codec::FieldKind::U32, optional: false, nullable: true },
-            crate::clusters::codec::CommandField { tag: 4, name: "user_status", kind: crate::clusters::codec::FieldKind::Enum { name: "UserStatus", variants: &[(0, "Available"), (1, "Occupiedenabled"), (3, "Occupieddisabled")] }, optional: false, nullable: true },
-            crate::clusters::codec::CommandField { tag: 5, name: "user_type", kind: crate::clusters::codec::FieldKind::Enum { name: "UserType", variants: &[(0, "Unrestricteduser"), (1, "Yeardayscheduleuser"), (2, "Weekdayscheduleuser"), (3, "Programminguser"), (4, "Nonaccessuser"), (5, "Forceduser"), (6, "Disposableuser"), (7, "Expiringuser"), (8, "Schedulerestricteduser"), (9, "Remoteonlyuser")] }, optional: false, nullable: true },
-            crate::clusters::codec::CommandField { tag: 6, name: "credential_rule", kind: crate::clusters::codec::FieldKind::Enum { name: "CredentialRule", variants: &[(0, "Single"), (1, "Dual"), (2, "Tri")] }, optional: false, nullable: true },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "operation_type",
+                kind: crate::clusters::codec::FieldKind::Enum {
+                    name: "DataOperationType",
+                    variants: &[(0, "Add"), (1, "Clear"), (2, "Modify")],
+                },
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "user_index",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 2,
+                name: "user_name",
+                kind: crate::clusters::codec::FieldKind::String,
+                optional: false,
+                nullable: true,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 3,
+                name: "user_unique_id",
+                kind: crate::clusters::codec::FieldKind::U32,
+                optional: false,
+                nullable: true,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 4,
+                name: "user_status",
+                kind: crate::clusters::codec::FieldKind::Enum {
+                    name: "UserStatus",
+                    variants: &[
+                        (0, "Available"),
+                        (1, "Occupiedenabled"),
+                        (3, "Occupieddisabled"),
+                    ],
+                },
+                optional: false,
+                nullable: true,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 5,
+                name: "user_type",
+                kind: crate::clusters::codec::FieldKind::Enum {
+                    name: "UserType",
+                    variants: &[
+                        (0, "Unrestricteduser"),
+                        (1, "Yeardayscheduleuser"),
+                        (2, "Weekdayscheduleuser"),
+                        (3, "Programminguser"),
+                        (4, "Nonaccessuser"),
+                        (5, "Forceduser"),
+                        (6, "Disposableuser"),
+                        (7, "Expiringuser"),
+                        (8, "Schedulerestricteduser"),
+                        (9, "Remoteonlyuser"),
+                    ],
+                },
+                optional: false,
+                nullable: true,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 6,
+                name: "credential_rule",
+                kind: crate::clusters::codec::FieldKind::Enum {
+                    name: "CredentialRule",
+                    variants: &[(0, "Single"), (1, "Dual"), (2, "Tri")],
+                },
+                optional: false,
+                nullable: true,
+            },
         ]),
-        0x1B => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "user_index", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-        ]),
-        0x1D => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "user_index", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-        ]),
+        0x1B => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "user_index",
+            kind: crate::clusters::codec::FieldKind::U16,
+            optional: false,
+            nullable: false,
+        }]),
+        0x1D => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "user_index",
+            kind: crate::clusters::codec::FieldKind::U16,
+            optional: false,
+            nullable: false,
+        }]),
         0x22 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "operation_type", kind: crate::clusters::codec::FieldKind::Enum { name: "DataOperationType", variants: &[(0, "Add"), (1, "Clear"), (2, "Modify")] }, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "credential", kind: crate::clusters::codec::FieldKind::Struct { name: "CredentialStruct" }, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 2, name: "credential_data", kind: crate::clusters::codec::FieldKind::OctetString, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 3, name: "user_index", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: true },
-            crate::clusters::codec::CommandField { tag: 4, name: "user_status", kind: crate::clusters::codec::FieldKind::Enum { name: "UserStatus", variants: &[(0, "Available"), (1, "Occupiedenabled"), (3, "Occupieddisabled")] }, optional: false, nullable: true },
-            crate::clusters::codec::CommandField { tag: 5, name: "user_type", kind: crate::clusters::codec::FieldKind::Enum { name: "UserType", variants: &[(0, "Unrestricteduser"), (1, "Yeardayscheduleuser"), (2, "Weekdayscheduleuser"), (3, "Programminguser"), (4, "Nonaccessuser"), (5, "Forceduser"), (6, "Disposableuser"), (7, "Expiringuser"), (8, "Schedulerestricteduser"), (9, "Remoteonlyuser")] }, optional: false, nullable: true },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "operation_type",
+                kind: crate::clusters::codec::FieldKind::Enum {
+                    name: "DataOperationType",
+                    variants: &[(0, "Add"), (1, "Clear"), (2, "Modify")],
+                },
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "credential",
+                kind: crate::clusters::codec::FieldKind::Struct {
+                    name: "CredentialStruct",
+                },
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 2,
+                name: "credential_data",
+                kind: crate::clusters::codec::FieldKind::OctetString,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 3,
+                name: "user_index",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: true,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 4,
+                name: "user_status",
+                kind: crate::clusters::codec::FieldKind::Enum {
+                    name: "UserStatus",
+                    variants: &[
+                        (0, "Available"),
+                        (1, "Occupiedenabled"),
+                        (3, "Occupieddisabled"),
+                    ],
+                },
+                optional: false,
+                nullable: true,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 5,
+                name: "user_type",
+                kind: crate::clusters::codec::FieldKind::Enum {
+                    name: "UserType",
+                    variants: &[
+                        (0, "Unrestricteduser"),
+                        (1, "Yeardayscheduleuser"),
+                        (2, "Weekdayscheduleuser"),
+                        (3, "Programminguser"),
+                        (4, "Nonaccessuser"),
+                        (5, "Forceduser"),
+                        (6, "Disposableuser"),
+                        (7, "Expiringuser"),
+                        (8, "Schedulerestricteduser"),
+                        (9, "Remoteonlyuser"),
+                    ],
+                },
+                optional: false,
+                nullable: true,
+            },
         ]),
-        0x24 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "credential", kind: crate::clusters::codec::FieldKind::Struct { name: "CredentialStruct" }, optional: false, nullable: false },
-        ]),
-        0x26 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "credential", kind: crate::clusters::codec::FieldKind::Struct { name: "CredentialStruct" }, optional: false, nullable: true },
-        ]),
-        0x27 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "pin_code", kind: crate::clusters::codec::FieldKind::OctetString, optional: true, nullable: false },
-        ]),
+        0x24 => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "credential",
+            kind: crate::clusters::codec::FieldKind::Struct {
+                name: "CredentialStruct",
+            },
+            optional: false,
+            nullable: false,
+        }]),
+        0x26 => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "credential",
+            kind: crate::clusters::codec::FieldKind::Struct {
+                name: "CredentialStruct",
+            },
+            optional: false,
+            nullable: true,
+        }]),
+        0x27 => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "pin_code",
+            kind: crate::clusters::codec::FieldKind::OctetString,
+            optional: true,
+            nullable: false,
+        }]),
         0x28 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "signing_key", kind: crate::clusters::codec::FieldKind::OctetString, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "verification_key", kind: crate::clusters::codec::FieldKind::OctetString, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 2, name: "group_identifier", kind: crate::clusters::codec::FieldKind::OctetString, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 3, name: "group_resolving_key", kind: crate::clusters::codec::FieldKind::OctetString, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "signing_key",
+                kind: crate::clusters::codec::FieldKind::OctetString,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "verification_key",
+                kind: crate::clusters::codec::FieldKind::OctetString,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 2,
+                name: "group_identifier",
+                kind: crate::clusters::codec::FieldKind::OctetString,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 3,
+                name: "group_resolving_key",
+                kind: crate::clusters::codec::FieldKind::OctetString,
+                optional: false,
+                nullable: false,
+            },
         ]),
         0x29 => Some(vec![]),
         _ => None,
@@ -2128,111 +2548,159 @@ pub fn get_command_schema(cmd_id: u32) -> Option<Vec<crate::clusters::codec::Com
 pub fn encode_command_json(cmd_id: u32, args: &serde_json::Value) -> anyhow::Result<Vec<u8>> {
     match cmd_id {
         0x00 => {
-        let pin_code = crate::clusters::codec::json_util::get_opt_octstr(args, "pin_code")?;
-        encode_lock_door(pin_code)
+            let pin_code = crate::clusters::codec::json_util::get_opt_octstr(args, "pin_code")?;
+            encode_lock_door(pin_code)
         }
         0x01 => {
-        let pin_code = crate::clusters::codec::json_util::get_opt_octstr(args, "pin_code")?;
-        encode_unlock_door(pin_code)
+            let pin_code = crate::clusters::codec::json_util::get_opt_octstr(args, "pin_code")?;
+            encode_unlock_door(pin_code)
         }
         0x02 => Ok(vec![]),
         0x03 => {
-        let timeout = crate::clusters::codec::json_util::get_u16(args, "timeout")?;
-        let pin_code = crate::clusters::codec::json_util::get_opt_octstr(args, "pin_code")?;
-        encode_unlock_with_timeout(timeout, pin_code)
+            let timeout = crate::clusters::codec::json_util::get_u16(args, "timeout")?;
+            let pin_code = crate::clusters::codec::json_util::get_opt_octstr(args, "pin_code")?;
+            encode_unlock_with_timeout(timeout, pin_code)
         }
         0x0B => {
-        let week_day_index = crate::clusters::codec::json_util::get_u8(args, "week_day_index")?;
-        let user_index = crate::clusters::codec::json_util::get_u16(args, "user_index")?;
-        let days_mask = crate::clusters::codec::json_util::get_u8(args, "days_mask")?;
-        let start_hour = crate::clusters::codec::json_util::get_u8(args, "start_hour")?;
-        let start_minute = crate::clusters::codec::json_util::get_u8(args, "start_minute")?;
-        let end_hour = crate::clusters::codec::json_util::get_u8(args, "end_hour")?;
-        let end_minute = crate::clusters::codec::json_util::get_u8(args, "end_minute")?;
-        encode_set_week_day_schedule(week_day_index, user_index, days_mask, start_hour, start_minute, end_hour, end_minute)
+            let week_day_index = crate::clusters::codec::json_util::get_u8(args, "week_day_index")?;
+            let user_index = crate::clusters::codec::json_util::get_u16(args, "user_index")?;
+            let days_mask = crate::clusters::codec::json_util::get_u8(args, "days_mask")?;
+            let start_hour = crate::clusters::codec::json_util::get_u8(args, "start_hour")?;
+            let start_minute = crate::clusters::codec::json_util::get_u8(args, "start_minute")?;
+            let end_hour = crate::clusters::codec::json_util::get_u8(args, "end_hour")?;
+            let end_minute = crate::clusters::codec::json_util::get_u8(args, "end_minute")?;
+            encode_set_week_day_schedule(
+                week_day_index,
+                user_index,
+                days_mask,
+                start_hour,
+                start_minute,
+                end_hour,
+                end_minute,
+            )
         }
         0x0C => {
-        let week_day_index = crate::clusters::codec::json_util::get_u8(args, "week_day_index")?;
-        let user_index = crate::clusters::codec::json_util::get_u16(args, "user_index")?;
-        encode_get_week_day_schedule(week_day_index, user_index)
+            let week_day_index = crate::clusters::codec::json_util::get_u8(args, "week_day_index")?;
+            let user_index = crate::clusters::codec::json_util::get_u16(args, "user_index")?;
+            encode_get_week_day_schedule(week_day_index, user_index)
         }
         0x0D => {
-        let week_day_index = crate::clusters::codec::json_util::get_u8(args, "week_day_index")?;
-        let user_index = crate::clusters::codec::json_util::get_u16(args, "user_index")?;
-        encode_clear_week_day_schedule(week_day_index, user_index)
+            let week_day_index = crate::clusters::codec::json_util::get_u8(args, "week_day_index")?;
+            let user_index = crate::clusters::codec::json_util::get_u16(args, "user_index")?;
+            encode_clear_week_day_schedule(week_day_index, user_index)
         }
         0x0E => {
-        let year_day_index = crate::clusters::codec::json_util::get_u8(args, "year_day_index")?;
-        let user_index = crate::clusters::codec::json_util::get_u16(args, "user_index")?;
-        let local_start_time = crate::clusters::codec::json_util::get_u64(args, "local_start_time")?;
-        let local_end_time = crate::clusters::codec::json_util::get_u64(args, "local_end_time")?;
-        encode_set_year_day_schedule(year_day_index, user_index, local_start_time, local_end_time)
+            let year_day_index = crate::clusters::codec::json_util::get_u8(args, "year_day_index")?;
+            let user_index = crate::clusters::codec::json_util::get_u16(args, "user_index")?;
+            let local_start_time =
+                crate::clusters::codec::json_util::get_u64(args, "local_start_time")?;
+            let local_end_time =
+                crate::clusters::codec::json_util::get_u64(args, "local_end_time")?;
+            encode_set_year_day_schedule(
+                year_day_index,
+                user_index,
+                local_start_time,
+                local_end_time,
+            )
         }
         0x0F => {
-        let year_day_index = crate::clusters::codec::json_util::get_u8(args, "year_day_index")?;
-        let user_index = crate::clusters::codec::json_util::get_u16(args, "user_index")?;
-        encode_get_year_day_schedule(year_day_index, user_index)
+            let year_day_index = crate::clusters::codec::json_util::get_u8(args, "year_day_index")?;
+            let user_index = crate::clusters::codec::json_util::get_u16(args, "user_index")?;
+            encode_get_year_day_schedule(year_day_index, user_index)
         }
         0x10 => {
-        let year_day_index = crate::clusters::codec::json_util::get_u8(args, "year_day_index")?;
-        let user_index = crate::clusters::codec::json_util::get_u16(args, "user_index")?;
-        encode_clear_year_day_schedule(year_day_index, user_index)
+            let year_day_index = crate::clusters::codec::json_util::get_u8(args, "year_day_index")?;
+            let user_index = crate::clusters::codec::json_util::get_u16(args, "user_index")?;
+            encode_clear_year_day_schedule(year_day_index, user_index)
         }
         0x11 => {
-        let holiday_index = crate::clusters::codec::json_util::get_u8(args, "holiday_index")?;
-        let local_start_time = crate::clusters::codec::json_util::get_u64(args, "local_start_time")?;
-        let local_end_time = crate::clusters::codec::json_util::get_u64(args, "local_end_time")?;
-        let operating_mode = {
-            let n = crate::clusters::codec::json_util::get_u64(args, "operating_mode")?;
-            OperatingMode::from_u8(n as u8).ok_or_else(|| anyhow::anyhow!("invalid OperatingMode: {}", n))?
-        };
-        encode_set_holiday_schedule(holiday_index, local_start_time, local_end_time, operating_mode)
+            let holiday_index = crate::clusters::codec::json_util::get_u8(args, "holiday_index")?;
+            let local_start_time =
+                crate::clusters::codec::json_util::get_u64(args, "local_start_time")?;
+            let local_end_time =
+                crate::clusters::codec::json_util::get_u64(args, "local_end_time")?;
+            let operating_mode = {
+                let n = crate::clusters::codec::json_util::get_u64(args, "operating_mode")?;
+                OperatingMode::from_u8(n as u8)
+                    .ok_or_else(|| anyhow::anyhow!("invalid OperatingMode: {}", n))?
+            };
+            encode_set_holiday_schedule(
+                holiday_index,
+                local_start_time,
+                local_end_time,
+                operating_mode,
+            )
         }
         0x12 => {
-        let holiday_index = crate::clusters::codec::json_util::get_u8(args, "holiday_index")?;
-        encode_get_holiday_schedule(holiday_index)
+            let holiday_index = crate::clusters::codec::json_util::get_u8(args, "holiday_index")?;
+            encode_get_holiday_schedule(holiday_index)
         }
         0x13 => {
-        let holiday_index = crate::clusters::codec::json_util::get_u8(args, "holiday_index")?;
-        encode_clear_holiday_schedule(holiday_index)
+            let holiday_index = crate::clusters::codec::json_util::get_u8(args, "holiday_index")?;
+            encode_clear_holiday_schedule(holiday_index)
         }
         0x1A => {
-        let operation_type = {
-            let n = crate::clusters::codec::json_util::get_u64(args, "operation_type")?;
-            DataOperationType::from_u8(n as u8).ok_or_else(|| anyhow::anyhow!("invalid DataOperationType: {}", n))?
-        };
-        let user_index = crate::clusters::codec::json_util::get_u16(args, "user_index")?;
-        let user_name = crate::clusters::codec::json_util::get_opt_string(args, "user_name")?;
-        let user_unique_id = crate::clusters::codec::json_util::get_opt_u32(args, "user_unique_id")?;
-        let user_status = crate::clusters::codec::json_util::get_opt_u64(args, "user_status")?
-            .and_then(|n| UserStatus::from_u8(n as u8));
-        let user_type = crate::clusters::codec::json_util::get_opt_u64(args, "user_type")?
-            .and_then(|n| UserType::from_u8(n as u8));
-        let credential_rule = crate::clusters::codec::json_util::get_opt_u64(args, "credential_rule")?
-            .and_then(|n| CredentialRule::from_u8(n as u8));
-        encode_set_user(operation_type, user_index, user_name, user_unique_id, user_status, user_type, credential_rule)
+            let operation_type = {
+                let n = crate::clusters::codec::json_util::get_u64(args, "operation_type")?;
+                DataOperationType::from_u8(n as u8)
+                    .ok_or_else(|| anyhow::anyhow!("invalid DataOperationType: {}", n))?
+            };
+            let user_index = crate::clusters::codec::json_util::get_u16(args, "user_index")?;
+            let user_name = crate::clusters::codec::json_util::get_opt_string(args, "user_name")?;
+            let user_unique_id =
+                crate::clusters::codec::json_util::get_opt_u32(args, "user_unique_id")?;
+            let user_status = crate::clusters::codec::json_util::get_opt_u64(args, "user_status")?
+                .and_then(|n| UserStatus::from_u8(n as u8));
+            let user_type = crate::clusters::codec::json_util::get_opt_u64(args, "user_type")?
+                .and_then(|n| UserType::from_u8(n as u8));
+            let credential_rule =
+                crate::clusters::codec::json_util::get_opt_u64(args, "credential_rule")?
+                    .and_then(|n| CredentialRule::from_u8(n as u8));
+            encode_set_user(
+                operation_type,
+                user_index,
+                user_name,
+                user_unique_id,
+                user_status,
+                user_type,
+                credential_rule,
+            )
         }
         0x1B => {
-        let user_index = crate::clusters::codec::json_util::get_u16(args, "user_index")?;
-        encode_get_user(user_index)
+            let user_index = crate::clusters::codec::json_util::get_u16(args, "user_index")?;
+            encode_get_user(user_index)
         }
         0x1D => {
-        let user_index = crate::clusters::codec::json_util::get_u16(args, "user_index")?;
-        encode_clear_user(user_index)
+            let user_index = crate::clusters::codec::json_util::get_u16(args, "user_index")?;
+            encode_clear_user(user_index)
         }
-        0x22 => Err(anyhow::anyhow!("command \"SetCredential\" has complex args: use raw mode")),
-        0x24 => Err(anyhow::anyhow!("command \"GetCredentialStatus\" has complex args: use raw mode")),
-        0x26 => Err(anyhow::anyhow!("command \"ClearCredential\" has complex args: use raw mode")),
+        0x22 => Err(anyhow::anyhow!(
+            "command \"SetCredential\" has complex args: use raw mode"
+        )),
+        0x24 => Err(anyhow::anyhow!(
+            "command \"GetCredentialStatus\" has complex args: use raw mode"
+        )),
+        0x26 => Err(anyhow::anyhow!(
+            "command \"ClearCredential\" has complex args: use raw mode"
+        )),
         0x27 => {
-        let pin_code = crate::clusters::codec::json_util::get_opt_octstr(args, "pin_code")?;
-        encode_unbolt_door(pin_code)
+            let pin_code = crate::clusters::codec::json_util::get_opt_octstr(args, "pin_code")?;
+            encode_unbolt_door(pin_code)
         }
         0x28 => {
-        let signing_key = crate::clusters::codec::json_util::get_octstr(args, "signing_key")?;
-        let verification_key = crate::clusters::codec::json_util::get_octstr(args, "verification_key")?;
-        let group_identifier = crate::clusters::codec::json_util::get_octstr(args, "group_identifier")?;
-        let group_resolving_key = crate::clusters::codec::json_util::get_octstr(args, "group_resolving_key")?;
-        encode_set_aliro_reader_config(signing_key, verification_key, group_identifier, group_resolving_key)
+            let signing_key = crate::clusters::codec::json_util::get_octstr(args, "signing_key")?;
+            let verification_key =
+                crate::clusters::codec::json_util::get_octstr(args, "verification_key")?;
+            let group_identifier =
+                crate::clusters::codec::json_util::get_octstr(args, "group_identifier")?;
+            let group_resolving_key =
+                crate::clusters::codec::json_util::get_octstr(args, "group_resolving_key")?;
+            encode_set_aliro_reader_config(
+                signing_key,
+                verification_key,
+                group_identifier,
+                group_resolving_key,
+            )
         }
         0x29 => Ok(vec![]),
         _ => Err(anyhow::anyhow!("unknown command ID: 0x{:02X}", cmd_id)),
@@ -2304,18 +2772,23 @@ pub struct GetCredentialStatusResponse {
 // Command response decoders
 
 /// Decode GetWeekDayScheduleResponse command response (0C)
-pub fn decode_get_week_day_schedule_response(inp: &tlv::TlvItemValue) -> anyhow::Result<GetWeekDayScheduleResponse> {
+pub fn decode_get_week_day_schedule_response(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<GetWeekDayScheduleResponse> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(GetWeekDayScheduleResponse {
-                week_day_index: item.get_int(&[0]).map(|v| v as u8),
-                user_index: item.get_int(&[1]).map(|v| v as u16),
-                status: item.get_int(&[2]).map(|v| v as u8),
-                days_mask: item.get_int(&[3]).map(|v| v as u8),
-                start_hour: item.get_int(&[4]).map(|v| v as u8),
-                start_minute: item.get_int(&[5]).map(|v| v as u8),
-                end_hour: item.get_int(&[6]).map(|v| v as u8),
-                end_minute: item.get_int(&[7]).map(|v| v as u8),
+            week_day_index: item.get_int(&[0]).map(|v| v as u8),
+            user_index: item.get_int(&[1]).map(|v| v as u16),
+            status: item.get_int(&[2]).map(|v| v as u8),
+            days_mask: item.get_int(&[3]).map(|v| v as u8),
+            start_hour: item.get_int(&[4]).map(|v| v as u8),
+            start_minute: item.get_int(&[5]).map(|v| v as u8),
+            end_hour: item.get_int(&[6]).map(|v| v as u8),
+            end_minute: item.get_int(&[7]).map(|v| v as u8),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -2323,15 +2796,20 @@ pub fn decode_get_week_day_schedule_response(inp: &tlv::TlvItemValue) -> anyhow:
 }
 
 /// Decode GetYearDayScheduleResponse command response (0F)
-pub fn decode_get_year_day_schedule_response(inp: &tlv::TlvItemValue) -> anyhow::Result<GetYearDayScheduleResponse> {
+pub fn decode_get_year_day_schedule_response(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<GetYearDayScheduleResponse> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(GetYearDayScheduleResponse {
-                year_day_index: item.get_int(&[0]).map(|v| v as u8),
-                user_index: item.get_int(&[1]).map(|v| v as u16),
-                status: item.get_int(&[2]).map(|v| v as u8),
-                local_start_time: item.get_int(&[3]),
-                local_end_time: item.get_int(&[4]),
+            year_day_index: item.get_int(&[0]).map(|v| v as u8),
+            user_index: item.get_int(&[1]).map(|v| v as u16),
+            status: item.get_int(&[2]).map(|v| v as u8),
+            local_start_time: item.get_int(&[3]),
+            local_end_time: item.get_int(&[4]),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -2339,15 +2817,22 @@ pub fn decode_get_year_day_schedule_response(inp: &tlv::TlvItemValue) -> anyhow:
 }
 
 /// Decode GetHolidayScheduleResponse command response (12)
-pub fn decode_get_holiday_schedule_response(inp: &tlv::TlvItemValue) -> anyhow::Result<GetHolidayScheduleResponse> {
+pub fn decode_get_holiday_schedule_response(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<GetHolidayScheduleResponse> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(GetHolidayScheduleResponse {
-                holiday_index: item.get_int(&[0]).map(|v| v as u8),
-                status: item.get_int(&[1]).map(|v| v as u8),
-                local_start_time: item.get_int(&[2]),
-                local_end_time: item.get_int(&[3]),
-                operating_mode: item.get_int(&[4]).and_then(|v| OperatingMode::from_u8(v as u8)),
+            holiday_index: item.get_int(&[0]).map(|v| v as u8),
+            status: item.get_int(&[1]).map(|v| v as u8),
+            local_start_time: item.get_int(&[2]),
+            local_end_time: item.get_int(&[3]),
+            operating_mode: item
+                .get_int(&[4])
+                .and_then(|v| OperatingMode::from_u8(v as u8)),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -2357,31 +2842,40 @@ pub fn decode_get_holiday_schedule_response(inp: &tlv::TlvItemValue) -> anyhow::
 /// Decode GetUserResponse command response (1C)
 pub fn decode_get_user_response(inp: &tlv::TlvItemValue) -> anyhow::Result<GetUserResponse> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(GetUserResponse {
-                user_index: item.get_int(&[0]).map(|v| v as u16),
-                user_name: item.get_string_owned(&[1]),
-                user_unique_id: item.get_int(&[2]).map(|v| v as u32),
-                user_status: item.get_int(&[3]).and_then(|v| UserStatus::from_u8(v as u8)),
-                user_type: item.get_int(&[4]).and_then(|v| UserType::from_u8(v as u8)),
-                credential_rule: item.get_int(&[5]).and_then(|v| CredentialRule::from_u8(v as u8)),
-                credentials: {
-                    if let Some(tlv::TlvItemValue::List(l)) = item.get(&[6]) {
-                        let mut items = Vec::new();
-                        for list_item in l {
-                            items.push(Credential {
-                credential_type: list_item.get_int(&[0]).and_then(|v| CredentialType::from_u8(v as u8)),
-                credential_index: list_item.get_int(&[1]).map(|v| v as u16),
-                            });
-                        }
-                        Some(items)
-                    } else {
-                        None
+            user_index: item.get_int(&[0]).map(|v| v as u16),
+            user_name: item.get_string_owned(&[1]),
+            user_unique_id: item.get_int(&[2]).map(|v| v as u32),
+            user_status: item
+                .get_int(&[3])
+                .and_then(|v| UserStatus::from_u8(v as u8)),
+            user_type: item.get_int(&[4]).and_then(|v| UserType::from_u8(v as u8)),
+            credential_rule: item
+                .get_int(&[5])
+                .and_then(|v| CredentialRule::from_u8(v as u8)),
+            credentials: {
+                if let Some(tlv::TlvItemValue::List(l)) = item.get(&[6]) {
+                    let mut items = Vec::new();
+                    for list_item in l {
+                        items.push(Credential {
+                            credential_type: list_item
+                                .get_int(&[0])
+                                .and_then(|v| CredentialType::from_u8(v as u8)),
+                            credential_index: list_item.get_int(&[1]).map(|v| v as u16),
+                        });
                     }
-                },
-                creator_fabric_index: item.get_int(&[7]).map(|v| v as u8),
-                last_modified_fabric_index: item.get_int(&[8]).map(|v| v as u8),
-                next_user_index: item.get_int(&[9]).map(|v| v as u16),
+                    Some(items)
+                } else {
+                    None
+                }
+            },
+            creator_fabric_index: item.get_int(&[7]).map(|v| v as u8),
+            last_modified_fabric_index: item.get_int(&[8]).map(|v| v as u8),
+            next_user_index: item.get_int(&[9]).map(|v| v as u16),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -2389,13 +2883,18 @@ pub fn decode_get_user_response(inp: &tlv::TlvItemValue) -> anyhow::Result<GetUs
 }
 
 /// Decode SetCredentialResponse command response (23)
-pub fn decode_set_credential_response(inp: &tlv::TlvItemValue) -> anyhow::Result<SetCredentialResponse> {
+pub fn decode_set_credential_response(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<SetCredentialResponse> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(SetCredentialResponse {
-                status: item.get_int(&[0]).map(|v| v as u8),
-                user_index: item.get_int(&[1]).map(|v| v as u16),
-                next_credential_index: item.get_int(&[2]).map(|v| v as u16),
+            status: item.get_int(&[0]).map(|v| v as u8),
+            user_index: item.get_int(&[1]).map(|v| v as u16),
+            next_credential_index: item.get_int(&[2]).map(|v| v as u16),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -2403,16 +2902,21 @@ pub fn decode_set_credential_response(inp: &tlv::TlvItemValue) -> anyhow::Result
 }
 
 /// Decode GetCredentialStatusResponse command response (25)
-pub fn decode_get_credential_status_response(inp: &tlv::TlvItemValue) -> anyhow::Result<GetCredentialStatusResponse> {
+pub fn decode_get_credential_status_response(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<GetCredentialStatusResponse> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(GetCredentialStatusResponse {
-                credential_exists: item.get_bool(&[0]),
-                user_index: item.get_int(&[1]).map(|v| v as u16),
-                creator_fabric_index: item.get_int(&[2]).map(|v| v as u8),
-                last_modified_fabric_index: item.get_int(&[3]).map(|v| v as u8),
-                next_credential_index: item.get_int(&[4]).map(|v| v as u16),
-                credential_data: item.get_octet_string_owned(&[5]),
+            credential_exists: item.get_bool(&[0]),
+            user_index: item.get_int(&[1]).map(|v| v as u16),
+            creator_fabric_index: item.get_int(&[2]).map(|v| v as u8),
+            last_modified_fabric_index: item.get_int(&[3]).map(|v| v as u8),
+            next_credential_index: item.get_int(&[4]).map(|v| v as u16),
+            credential_data: item.get_octet_string_owned(&[5]),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -2422,410 +2926,1090 @@ pub fn decode_get_credential_status_response(inp: &tlv::TlvItemValue) -> anyhow:
 // Typed facade (invokes + reads)
 
 /// Invoke `LockDoor` command on cluster `Door Lock`.
-pub async fn lock_door(conn: &crate::controller::Connection, endpoint: u16, pin_code: Option<Vec<u8>>) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_DOOR_LOCK, crate::clusters::defs::CLUSTER_DOOR_LOCK_CMD_ID_LOCKDOOR, &encode_lock_door(pin_code)?).await?;
+pub async fn lock_door(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    pin_code: Option<Vec<u8>>,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_DOOR_LOCK,
+        crate::clusters::defs::CLUSTER_DOOR_LOCK_CMD_ID_LOCKDOOR,
+        &encode_lock_door(pin_code)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `UnlockDoor` command on cluster `Door Lock`.
-pub async fn unlock_door(conn: &crate::controller::Connection, endpoint: u16, pin_code: Option<Vec<u8>>) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_DOOR_LOCK, crate::clusters::defs::CLUSTER_DOOR_LOCK_CMD_ID_UNLOCKDOOR, &encode_unlock_door(pin_code)?).await?;
+pub async fn unlock_door(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    pin_code: Option<Vec<u8>>,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_DOOR_LOCK,
+        crate::clusters::defs::CLUSTER_DOOR_LOCK_CMD_ID_UNLOCKDOOR,
+        &encode_unlock_door(pin_code)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `Toggle` command on cluster `Door Lock`.
 pub async fn toggle(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_DOOR_LOCK, crate::clusters::defs::CLUSTER_DOOR_LOCK_CMD_ID_TOGGLE, &[]).await?;
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_DOOR_LOCK,
+        crate::clusters::defs::CLUSTER_DOOR_LOCK_CMD_ID_TOGGLE,
+        &[],
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `UnlockWithTimeout` command on cluster `Door Lock`.
-pub async fn unlock_with_timeout(conn: &crate::controller::Connection, endpoint: u16, timeout: u16, pin_code: Option<Vec<u8>>) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_DOOR_LOCK, crate::clusters::defs::CLUSTER_DOOR_LOCK_CMD_ID_UNLOCKWITHTIMEOUT, &encode_unlock_with_timeout(timeout, pin_code)?).await?;
+pub async fn unlock_with_timeout(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    timeout: u16,
+    pin_code: Option<Vec<u8>>,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_DOOR_LOCK,
+        crate::clusters::defs::CLUSTER_DOOR_LOCK_CMD_ID_UNLOCKWITHTIMEOUT,
+        &encode_unlock_with_timeout(timeout, pin_code)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `SetWeekDaySchedule` command on cluster `Door Lock`.
-pub async fn set_week_day_schedule(conn: &crate::controller::Connection, endpoint: u16, week_day_index: u8, user_index: u16, days_mask: DaysMask, start_hour: u8, start_minute: u8, end_hour: u8, end_minute: u8) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_DOOR_LOCK, crate::clusters::defs::CLUSTER_DOOR_LOCK_CMD_ID_SETWEEKDAYSCHEDULE, &encode_set_week_day_schedule(week_day_index, user_index, days_mask, start_hour, start_minute, end_hour, end_minute)?).await?;
+pub async fn set_week_day_schedule(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    week_day_index: u8,
+    user_index: u16,
+    days_mask: DaysMask,
+    start_hour: u8,
+    start_minute: u8,
+    end_hour: u8,
+    end_minute: u8,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_DOOR_LOCK,
+        crate::clusters::defs::CLUSTER_DOOR_LOCK_CMD_ID_SETWEEKDAYSCHEDULE,
+        &encode_set_week_day_schedule(
+            week_day_index,
+            user_index,
+            days_mask,
+            start_hour,
+            start_minute,
+            end_hour,
+            end_minute,
+        )?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `GetWeekDaySchedule` command on cluster `Door Lock`.
-pub async fn get_week_day_schedule(conn: &crate::controller::Connection, endpoint: u16, week_day_index: u8, user_index: u16) -> anyhow::Result<GetWeekDayScheduleResponse> {
-    let tlv = conn.invoke_request2(endpoint, crate::clusters::defs::CLUSTER_ID_DOOR_LOCK, crate::clusters::defs::CLUSTER_DOOR_LOCK_CMD_ID_GETWEEKDAYSCHEDULE, &encode_get_week_day_schedule(week_day_index, user_index)?).await?;
+pub async fn get_week_day_schedule(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    week_day_index: u8,
+    user_index: u16,
+) -> anyhow::Result<GetWeekDayScheduleResponse> {
+    let tlv = conn
+        .invoke_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_DOOR_LOCK,
+            crate::clusters::defs::CLUSTER_DOOR_LOCK_CMD_ID_GETWEEKDAYSCHEDULE,
+            &encode_get_week_day_schedule(week_day_index, user_index)?,
+        )
+        .await?;
     decode_get_week_day_schedule_response(&tlv)
 }
 
 /// Invoke `ClearWeekDaySchedule` command on cluster `Door Lock`.
-pub async fn clear_week_day_schedule(conn: &crate::controller::Connection, endpoint: u16, week_day_index: u8, user_index: u16) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_DOOR_LOCK, crate::clusters::defs::CLUSTER_DOOR_LOCK_CMD_ID_CLEARWEEKDAYSCHEDULE, &encode_clear_week_day_schedule(week_day_index, user_index)?).await?;
+pub async fn clear_week_day_schedule(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    week_day_index: u8,
+    user_index: u16,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_DOOR_LOCK,
+        crate::clusters::defs::CLUSTER_DOOR_LOCK_CMD_ID_CLEARWEEKDAYSCHEDULE,
+        &encode_clear_week_day_schedule(week_day_index, user_index)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `SetYearDaySchedule` command on cluster `Door Lock`.
-pub async fn set_year_day_schedule(conn: &crate::controller::Connection, endpoint: u16, year_day_index: u8, user_index: u16, local_start_time: u64, local_end_time: u64) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_DOOR_LOCK, crate::clusters::defs::CLUSTER_DOOR_LOCK_CMD_ID_SETYEARDAYSCHEDULE, &encode_set_year_day_schedule(year_day_index, user_index, local_start_time, local_end_time)?).await?;
+pub async fn set_year_day_schedule(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    year_day_index: u8,
+    user_index: u16,
+    local_start_time: u64,
+    local_end_time: u64,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_DOOR_LOCK,
+        crate::clusters::defs::CLUSTER_DOOR_LOCK_CMD_ID_SETYEARDAYSCHEDULE,
+        &encode_set_year_day_schedule(
+            year_day_index,
+            user_index,
+            local_start_time,
+            local_end_time,
+        )?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `GetYearDaySchedule` command on cluster `Door Lock`.
-pub async fn get_year_day_schedule(conn: &crate::controller::Connection, endpoint: u16, year_day_index: u8, user_index: u16) -> anyhow::Result<GetYearDayScheduleResponse> {
-    let tlv = conn.invoke_request2(endpoint, crate::clusters::defs::CLUSTER_ID_DOOR_LOCK, crate::clusters::defs::CLUSTER_DOOR_LOCK_CMD_ID_GETYEARDAYSCHEDULE, &encode_get_year_day_schedule(year_day_index, user_index)?).await?;
+pub async fn get_year_day_schedule(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    year_day_index: u8,
+    user_index: u16,
+) -> anyhow::Result<GetYearDayScheduleResponse> {
+    let tlv = conn
+        .invoke_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_DOOR_LOCK,
+            crate::clusters::defs::CLUSTER_DOOR_LOCK_CMD_ID_GETYEARDAYSCHEDULE,
+            &encode_get_year_day_schedule(year_day_index, user_index)?,
+        )
+        .await?;
     decode_get_year_day_schedule_response(&tlv)
 }
 
 /// Invoke `ClearYearDaySchedule` command on cluster `Door Lock`.
-pub async fn clear_year_day_schedule(conn: &crate::controller::Connection, endpoint: u16, year_day_index: u8, user_index: u16) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_DOOR_LOCK, crate::clusters::defs::CLUSTER_DOOR_LOCK_CMD_ID_CLEARYEARDAYSCHEDULE, &encode_clear_year_day_schedule(year_day_index, user_index)?).await?;
+pub async fn clear_year_day_schedule(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    year_day_index: u8,
+    user_index: u16,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_DOOR_LOCK,
+        crate::clusters::defs::CLUSTER_DOOR_LOCK_CMD_ID_CLEARYEARDAYSCHEDULE,
+        &encode_clear_year_day_schedule(year_day_index, user_index)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `SetHolidaySchedule` command on cluster `Door Lock`.
-pub async fn set_holiday_schedule(conn: &crate::controller::Connection, endpoint: u16, holiday_index: u8, local_start_time: u64, local_end_time: u64, operating_mode: OperatingMode) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_DOOR_LOCK, crate::clusters::defs::CLUSTER_DOOR_LOCK_CMD_ID_SETHOLIDAYSCHEDULE, &encode_set_holiday_schedule(holiday_index, local_start_time, local_end_time, operating_mode)?).await?;
+pub async fn set_holiday_schedule(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    holiday_index: u8,
+    local_start_time: u64,
+    local_end_time: u64,
+    operating_mode: OperatingMode,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_DOOR_LOCK,
+        crate::clusters::defs::CLUSTER_DOOR_LOCK_CMD_ID_SETHOLIDAYSCHEDULE,
+        &encode_set_holiday_schedule(
+            holiday_index,
+            local_start_time,
+            local_end_time,
+            operating_mode,
+        )?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `GetHolidaySchedule` command on cluster `Door Lock`.
-pub async fn get_holiday_schedule(conn: &crate::controller::Connection, endpoint: u16, holiday_index: u8) -> anyhow::Result<GetHolidayScheduleResponse> {
-    let tlv = conn.invoke_request2(endpoint, crate::clusters::defs::CLUSTER_ID_DOOR_LOCK, crate::clusters::defs::CLUSTER_DOOR_LOCK_CMD_ID_GETHOLIDAYSCHEDULE, &encode_get_holiday_schedule(holiday_index)?).await?;
+pub async fn get_holiday_schedule(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    holiday_index: u8,
+) -> anyhow::Result<GetHolidayScheduleResponse> {
+    let tlv = conn
+        .invoke_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_DOOR_LOCK,
+            crate::clusters::defs::CLUSTER_DOOR_LOCK_CMD_ID_GETHOLIDAYSCHEDULE,
+            &encode_get_holiday_schedule(holiday_index)?,
+        )
+        .await?;
     decode_get_holiday_schedule_response(&tlv)
 }
 
 /// Invoke `ClearHolidaySchedule` command on cluster `Door Lock`.
-pub async fn clear_holiday_schedule(conn: &crate::controller::Connection, endpoint: u16, holiday_index: u8) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_DOOR_LOCK, crate::clusters::defs::CLUSTER_DOOR_LOCK_CMD_ID_CLEARHOLIDAYSCHEDULE, &encode_clear_holiday_schedule(holiday_index)?).await?;
+pub async fn clear_holiday_schedule(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    holiday_index: u8,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_DOOR_LOCK,
+        crate::clusters::defs::CLUSTER_DOOR_LOCK_CMD_ID_CLEARHOLIDAYSCHEDULE,
+        &encode_clear_holiday_schedule(holiday_index)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `SetUser` command on cluster `Door Lock`.
-pub async fn set_user(conn: &crate::controller::Connection, endpoint: u16, operation_type: DataOperationType, user_index: u16, user_name: Option<String>, user_unique_id: Option<u32>, user_status: Option<UserStatus>, user_type: Option<UserType>, credential_rule: Option<CredentialRule>) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_DOOR_LOCK, crate::clusters::defs::CLUSTER_DOOR_LOCK_CMD_ID_SETUSER, &encode_set_user(operation_type, user_index, user_name, user_unique_id, user_status, user_type, credential_rule)?).await?;
+pub async fn set_user(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    operation_type: DataOperationType,
+    user_index: u16,
+    user_name: Option<String>,
+    user_unique_id: Option<u32>,
+    user_status: Option<UserStatus>,
+    user_type: Option<UserType>,
+    credential_rule: Option<CredentialRule>,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_DOOR_LOCK,
+        crate::clusters::defs::CLUSTER_DOOR_LOCK_CMD_ID_SETUSER,
+        &encode_set_user(
+            operation_type,
+            user_index,
+            user_name,
+            user_unique_id,
+            user_status,
+            user_type,
+            credential_rule,
+        )?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `GetUser` command on cluster `Door Lock`.
-pub async fn get_user(conn: &crate::controller::Connection, endpoint: u16, user_index: u16) -> anyhow::Result<GetUserResponse> {
-    let tlv = conn.invoke_request2(endpoint, crate::clusters::defs::CLUSTER_ID_DOOR_LOCK, crate::clusters::defs::CLUSTER_DOOR_LOCK_CMD_ID_GETUSER, &encode_get_user(user_index)?).await?;
+pub async fn get_user(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    user_index: u16,
+) -> anyhow::Result<GetUserResponse> {
+    let tlv = conn
+        .invoke_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_DOOR_LOCK,
+            crate::clusters::defs::CLUSTER_DOOR_LOCK_CMD_ID_GETUSER,
+            &encode_get_user(user_index)?,
+        )
+        .await?;
     decode_get_user_response(&tlv)
 }
 
 /// Invoke `ClearUser` command on cluster `Door Lock`.
-pub async fn clear_user(conn: &crate::controller::Connection, endpoint: u16, user_index: u16) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_DOOR_LOCK, crate::clusters::defs::CLUSTER_DOOR_LOCK_CMD_ID_CLEARUSER, &encode_clear_user(user_index)?).await?;
+pub async fn clear_user(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    user_index: u16,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_DOOR_LOCK,
+        crate::clusters::defs::CLUSTER_DOOR_LOCK_CMD_ID_CLEARUSER,
+        &encode_clear_user(user_index)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `SetCredential` command on cluster `Door Lock`.
-pub async fn set_credential(conn: &crate::controller::Connection, endpoint: u16, operation_type: DataOperationType, credential: Credential, credential_data: Vec<u8>, user_index: Option<u16>, user_status: Option<UserStatus>, user_type: Option<UserType>) -> anyhow::Result<SetCredentialResponse> {
-    let tlv = conn.invoke_request2(endpoint, crate::clusters::defs::CLUSTER_ID_DOOR_LOCK, crate::clusters::defs::CLUSTER_DOOR_LOCK_CMD_ID_SETCREDENTIAL, &encode_set_credential(operation_type, credential, credential_data, user_index, user_status, user_type)?).await?;
+pub async fn set_credential(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    operation_type: DataOperationType,
+    credential: Credential,
+    credential_data: Vec<u8>,
+    user_index: Option<u16>,
+    user_status: Option<UserStatus>,
+    user_type: Option<UserType>,
+) -> anyhow::Result<SetCredentialResponse> {
+    let tlv = conn
+        .invoke_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_DOOR_LOCK,
+            crate::clusters::defs::CLUSTER_DOOR_LOCK_CMD_ID_SETCREDENTIAL,
+            &encode_set_credential(
+                operation_type,
+                credential,
+                credential_data,
+                user_index,
+                user_status,
+                user_type,
+            )?,
+        )
+        .await?;
     decode_set_credential_response(&tlv)
 }
 
 /// Invoke `GetCredentialStatus` command on cluster `Door Lock`.
-pub async fn get_credential_status(conn: &crate::controller::Connection, endpoint: u16, credential: Credential) -> anyhow::Result<GetCredentialStatusResponse> {
-    let tlv = conn.invoke_request2(endpoint, crate::clusters::defs::CLUSTER_ID_DOOR_LOCK, crate::clusters::defs::CLUSTER_DOOR_LOCK_CMD_ID_GETCREDENTIALSTATUS, &encode_get_credential_status(credential)?).await?;
+pub async fn get_credential_status(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    credential: Credential,
+) -> anyhow::Result<GetCredentialStatusResponse> {
+    let tlv = conn
+        .invoke_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_DOOR_LOCK,
+            crate::clusters::defs::CLUSTER_DOOR_LOCK_CMD_ID_GETCREDENTIALSTATUS,
+            &encode_get_credential_status(credential)?,
+        )
+        .await?;
     decode_get_credential_status_response(&tlv)
 }
 
 /// Invoke `ClearCredential` command on cluster `Door Lock`.
-pub async fn clear_credential(conn: &crate::controller::Connection, endpoint: u16, credential: Option<Credential>) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_DOOR_LOCK, crate::clusters::defs::CLUSTER_DOOR_LOCK_CMD_ID_CLEARCREDENTIAL, &encode_clear_credential(credential)?).await?;
+pub async fn clear_credential(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    credential: Option<Credential>,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_DOOR_LOCK,
+        crate::clusters::defs::CLUSTER_DOOR_LOCK_CMD_ID_CLEARCREDENTIAL,
+        &encode_clear_credential(credential)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `UnboltDoor` command on cluster `Door Lock`.
-pub async fn unbolt_door(conn: &crate::controller::Connection, endpoint: u16, pin_code: Option<Vec<u8>>) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_DOOR_LOCK, crate::clusters::defs::CLUSTER_DOOR_LOCK_CMD_ID_UNBOLTDOOR, &encode_unbolt_door(pin_code)?).await?;
+pub async fn unbolt_door(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    pin_code: Option<Vec<u8>>,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_DOOR_LOCK,
+        crate::clusters::defs::CLUSTER_DOOR_LOCK_CMD_ID_UNBOLTDOOR,
+        &encode_unbolt_door(pin_code)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `SetAliroReaderConfig` command on cluster `Door Lock`.
-pub async fn set_aliro_reader_config(conn: &crate::controller::Connection, endpoint: u16, signing_key: Vec<u8>, verification_key: Vec<u8>, group_identifier: Vec<u8>, group_resolving_key: Vec<u8>) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_DOOR_LOCK, crate::clusters::defs::CLUSTER_DOOR_LOCK_CMD_ID_SETALIROREADERCONFIG, &encode_set_aliro_reader_config(signing_key, verification_key, group_identifier, group_resolving_key)?).await?;
+pub async fn set_aliro_reader_config(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    signing_key: Vec<u8>,
+    verification_key: Vec<u8>,
+    group_identifier: Vec<u8>,
+    group_resolving_key: Vec<u8>,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_DOOR_LOCK,
+        crate::clusters::defs::CLUSTER_DOOR_LOCK_CMD_ID_SETALIROREADERCONFIG,
+        &encode_set_aliro_reader_config(
+            signing_key,
+            verification_key,
+            group_identifier,
+            group_resolving_key,
+        )?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `ClearAliroReaderConfig` command on cluster `Door Lock`.
-pub async fn clear_aliro_reader_config(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_DOOR_LOCK, crate::clusters::defs::CLUSTER_DOOR_LOCK_CMD_ID_CLEARALIROREADERCONFIG, &[]).await?;
+pub async fn clear_aliro_reader_config(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_DOOR_LOCK,
+        crate::clusters::defs::CLUSTER_DOOR_LOCK_CMD_ID_CLEARALIROREADERCONFIG,
+        &[],
+    )
+    .await?;
     Ok(())
 }
 
 /// Read `LockState` attribute from cluster `Door Lock`.
-pub async fn read_lock_state(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<LockState>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_DOOR_LOCK, crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_LOCKSTATE).await?;
+pub async fn read_lock_state(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<LockState>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_DOOR_LOCK,
+            crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_LOCKSTATE,
+        )
+        .await?;
     decode_lock_state(&tlv)
 }
 
 /// Read `LockType` attribute from cluster `Door Lock`.
-pub async fn read_lock_type(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<LockType> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_DOOR_LOCK, crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_LOCKTYPE).await?;
+pub async fn read_lock_type(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<LockType> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_DOOR_LOCK,
+            crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_LOCKTYPE,
+        )
+        .await?;
     decode_lock_type(&tlv)
 }
 
 /// Read `ActuatorEnabled` attribute from cluster `Door Lock`.
-pub async fn read_actuator_enabled(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<bool> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_DOOR_LOCK, crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_ACTUATORENABLED).await?;
+pub async fn read_actuator_enabled(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<bool> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_DOOR_LOCK,
+            crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_ACTUATORENABLED,
+        )
+        .await?;
     decode_actuator_enabled(&tlv)
 }
 
 /// Read `DoorState` attribute from cluster `Door Lock`.
-pub async fn read_door_state(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<DoorState>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_DOOR_LOCK, crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_DOORSTATE).await?;
+pub async fn read_door_state(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<DoorState>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_DOOR_LOCK,
+            crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_DOORSTATE,
+        )
+        .await?;
     decode_door_state(&tlv)
 }
 
 /// Read `DoorOpenEvents` attribute from cluster `Door Lock`.
-pub async fn read_door_open_events(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u32> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_DOOR_LOCK, crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_DOOROPENEVENTS).await?;
+pub async fn read_door_open_events(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u32> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_DOOR_LOCK,
+            crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_DOOROPENEVENTS,
+        )
+        .await?;
     decode_door_open_events(&tlv)
 }
 
 /// Read `DoorClosedEvents` attribute from cluster `Door Lock`.
-pub async fn read_door_closed_events(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u32> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_DOOR_LOCK, crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_DOORCLOSEDEVENTS).await?;
+pub async fn read_door_closed_events(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u32> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_DOOR_LOCK,
+            crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_DOORCLOSEDEVENTS,
+        )
+        .await?;
     decode_door_closed_events(&tlv)
 }
 
 /// Read `OpenPeriod` attribute from cluster `Door Lock`.
-pub async fn read_open_period(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_DOOR_LOCK, crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_OPENPERIOD).await?;
+pub async fn read_open_period(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_DOOR_LOCK,
+            crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_OPENPERIOD,
+        )
+        .await?;
     decode_open_period(&tlv)
 }
 
 /// Read `NumberOfTotalUsersSupported` attribute from cluster `Door Lock`.
-pub async fn read_number_of_total_users_supported(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_DOOR_LOCK, crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_NUMBEROFTOTALUSERSSUPPORTED).await?;
+pub async fn read_number_of_total_users_supported(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_DOOR_LOCK,
+            crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_NUMBEROFTOTALUSERSSUPPORTED,
+        )
+        .await?;
     decode_number_of_total_users_supported(&tlv)
 }
 
 /// Read `NumberOfPINUsersSupported` attribute from cluster `Door Lock`.
-pub async fn read_number_of_pin_users_supported(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_DOOR_LOCK, crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_NUMBEROFPINUSERSSUPPORTED).await?;
+pub async fn read_number_of_pin_users_supported(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_DOOR_LOCK,
+            crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_NUMBEROFPINUSERSSUPPORTED,
+        )
+        .await?;
     decode_number_of_pin_users_supported(&tlv)
 }
 
 /// Read `NumberOfRFIDUsersSupported` attribute from cluster `Door Lock`.
-pub async fn read_number_of_rfid_users_supported(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_DOOR_LOCK, crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_NUMBEROFRFIDUSERSSUPPORTED).await?;
+pub async fn read_number_of_rfid_users_supported(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_DOOR_LOCK,
+            crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_NUMBEROFRFIDUSERSSUPPORTED,
+        )
+        .await?;
     decode_number_of_rfid_users_supported(&tlv)
 }
 
 /// Read `NumberOfWeekDaySchedulesSupportedPerUser` attribute from cluster `Door Lock`.
-pub async fn read_number_of_week_day_schedules_supported_per_user(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u8> {
+pub async fn read_number_of_week_day_schedules_supported_per_user(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u8> {
     let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_DOOR_LOCK, crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_NUMBEROFWEEKDAYSCHEDULESSUPPORTEDPERUSER).await?;
     decode_number_of_week_day_schedules_supported_per_user(&tlv)
 }
 
 /// Read `NumberOfYearDaySchedulesSupportedPerUser` attribute from cluster `Door Lock`.
-pub async fn read_number_of_year_day_schedules_supported_per_user(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u8> {
+pub async fn read_number_of_year_day_schedules_supported_per_user(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u8> {
     let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_DOOR_LOCK, crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_NUMBEROFYEARDAYSCHEDULESSUPPORTEDPERUSER).await?;
     decode_number_of_year_day_schedules_supported_per_user(&tlv)
 }
 
 /// Read `NumberOfHolidaySchedulesSupported` attribute from cluster `Door Lock`.
-pub async fn read_number_of_holiday_schedules_supported(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u8> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_DOOR_LOCK, crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_NUMBEROFHOLIDAYSCHEDULESSUPPORTED).await?;
+pub async fn read_number_of_holiday_schedules_supported(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u8> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_DOOR_LOCK,
+            crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_NUMBEROFHOLIDAYSCHEDULESSUPPORTED,
+        )
+        .await?;
     decode_number_of_holiday_schedules_supported(&tlv)
 }
 
 /// Read `MaxPINCodeLength` attribute from cluster `Door Lock`.
-pub async fn read_max_pin_code_length(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u8> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_DOOR_LOCK, crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_MAXPINCODELENGTH).await?;
+pub async fn read_max_pin_code_length(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u8> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_DOOR_LOCK,
+            crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_MAXPINCODELENGTH,
+        )
+        .await?;
     decode_max_pin_code_length(&tlv)
 }
 
 /// Read `MinPINCodeLength` attribute from cluster `Door Lock`.
-pub async fn read_min_pin_code_length(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u8> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_DOOR_LOCK, crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_MINPINCODELENGTH).await?;
+pub async fn read_min_pin_code_length(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u8> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_DOOR_LOCK,
+            crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_MINPINCODELENGTH,
+        )
+        .await?;
     decode_min_pin_code_length(&tlv)
 }
 
 /// Read `MaxRFIDCodeLength` attribute from cluster `Door Lock`.
-pub async fn read_max_rfid_code_length(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u8> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_DOOR_LOCK, crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_MAXRFIDCODELENGTH).await?;
+pub async fn read_max_rfid_code_length(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u8> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_DOOR_LOCK,
+            crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_MAXRFIDCODELENGTH,
+        )
+        .await?;
     decode_max_rfid_code_length(&tlv)
 }
 
 /// Read `MinRFIDCodeLength` attribute from cluster `Door Lock`.
-pub async fn read_min_rfid_code_length(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u8> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_DOOR_LOCK, crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_MINRFIDCODELENGTH).await?;
+pub async fn read_min_rfid_code_length(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u8> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_DOOR_LOCK,
+            crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_MINRFIDCODELENGTH,
+        )
+        .await?;
     decode_min_rfid_code_length(&tlv)
 }
 
 /// Read `CredentialRulesSupport` attribute from cluster `Door Lock`.
-pub async fn read_credential_rules_support(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<CredentialRules> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_DOOR_LOCK, crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_CREDENTIALRULESSUPPORT).await?;
+pub async fn read_credential_rules_support(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<CredentialRules> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_DOOR_LOCK,
+            crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_CREDENTIALRULESSUPPORT,
+        )
+        .await?;
     decode_credential_rules_support(&tlv)
 }
 
 /// Read `NumberOfCredentialsSupportedPerUser` attribute from cluster `Door Lock`.
-pub async fn read_number_of_credentials_supported_per_user(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u8> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_DOOR_LOCK, crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_NUMBEROFCREDENTIALSSUPPORTEDPERUSER).await?;
+pub async fn read_number_of_credentials_supported_per_user(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u8> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_DOOR_LOCK,
+            crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_NUMBEROFCREDENTIALSSUPPORTEDPERUSER,
+        )
+        .await?;
     decode_number_of_credentials_supported_per_user(&tlv)
 }
 
 /// Read `Language` attribute from cluster `Door Lock`.
-pub async fn read_language(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<String> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_DOOR_LOCK, crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_LANGUAGE).await?;
+pub async fn read_language(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<String> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_DOOR_LOCK,
+            crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_LANGUAGE,
+        )
+        .await?;
     decode_language(&tlv)
 }
 
 /// Read `LEDSettings` attribute from cluster `Door Lock`.
-pub async fn read_led_settings(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<LEDSetting> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_DOOR_LOCK, crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_LEDSETTINGS).await?;
+pub async fn read_led_settings(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<LEDSetting> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_DOOR_LOCK,
+            crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_LEDSETTINGS,
+        )
+        .await?;
     decode_led_settings(&tlv)
 }
 
 /// Read `AutoRelockTime` attribute from cluster `Door Lock`.
-pub async fn read_auto_relock_time(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u32> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_DOOR_LOCK, crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_AUTORELOCKTIME).await?;
+pub async fn read_auto_relock_time(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u32> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_DOOR_LOCK,
+            crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_AUTORELOCKTIME,
+        )
+        .await?;
     decode_auto_relock_time(&tlv)
 }
 
 /// Read `SoundVolume` attribute from cluster `Door Lock`.
-pub async fn read_sound_volume(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<SoundVolume> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_DOOR_LOCK, crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_SOUNDVOLUME).await?;
+pub async fn read_sound_volume(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<SoundVolume> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_DOOR_LOCK,
+            crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_SOUNDVOLUME,
+        )
+        .await?;
     decode_sound_volume(&tlv)
 }
 
 /// Read `OperatingMode` attribute from cluster `Door Lock`.
-pub async fn read_operating_mode(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<OperatingMode> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_DOOR_LOCK, crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_OPERATINGMODE).await?;
+pub async fn read_operating_mode(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<OperatingMode> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_DOOR_LOCK,
+            crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_OPERATINGMODE,
+        )
+        .await?;
     decode_operating_mode(&tlv)
 }
 
 /// Read `SupportedOperatingModes` attribute from cluster `Door Lock`.
-pub async fn read_supported_operating_modes(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<OperatingModes> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_DOOR_LOCK, crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_SUPPORTEDOPERATINGMODES).await?;
+pub async fn read_supported_operating_modes(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<OperatingModes> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_DOOR_LOCK,
+            crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_SUPPORTEDOPERATINGMODES,
+        )
+        .await?;
     decode_supported_operating_modes(&tlv)
 }
 
 /// Read `DefaultConfigurationRegister` attribute from cluster `Door Lock`.
-pub async fn read_default_configuration_register(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<ConfigurationRegister> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_DOOR_LOCK, crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_DEFAULTCONFIGURATIONREGISTER).await?;
+pub async fn read_default_configuration_register(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<ConfigurationRegister> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_DOOR_LOCK,
+            crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_DEFAULTCONFIGURATIONREGISTER,
+        )
+        .await?;
     decode_default_configuration_register(&tlv)
 }
 
 /// Read `EnableLocalProgramming` attribute from cluster `Door Lock`.
-pub async fn read_enable_local_programming(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<bool> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_DOOR_LOCK, crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_ENABLELOCALPROGRAMMING).await?;
+pub async fn read_enable_local_programming(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<bool> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_DOOR_LOCK,
+            crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_ENABLELOCALPROGRAMMING,
+        )
+        .await?;
     decode_enable_local_programming(&tlv)
 }
 
 /// Read `EnableOneTouchLocking` attribute from cluster `Door Lock`.
-pub async fn read_enable_one_touch_locking(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<bool> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_DOOR_LOCK, crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_ENABLEONETOUCHLOCKING).await?;
+pub async fn read_enable_one_touch_locking(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<bool> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_DOOR_LOCK,
+            crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_ENABLEONETOUCHLOCKING,
+        )
+        .await?;
     decode_enable_one_touch_locking(&tlv)
 }
 
 /// Read `EnableInsideStatusLED` attribute from cluster `Door Lock`.
-pub async fn read_enable_inside_status_led(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<bool> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_DOOR_LOCK, crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_ENABLEINSIDESTATUSLED).await?;
+pub async fn read_enable_inside_status_led(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<bool> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_DOOR_LOCK,
+            crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_ENABLEINSIDESTATUSLED,
+        )
+        .await?;
     decode_enable_inside_status_led(&tlv)
 }
 
 /// Read `EnablePrivacyModeButton` attribute from cluster `Door Lock`.
-pub async fn read_enable_privacy_mode_button(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<bool> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_DOOR_LOCK, crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_ENABLEPRIVACYMODEBUTTON).await?;
+pub async fn read_enable_privacy_mode_button(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<bool> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_DOOR_LOCK,
+            crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_ENABLEPRIVACYMODEBUTTON,
+        )
+        .await?;
     decode_enable_privacy_mode_button(&tlv)
 }
 
 /// Read `LocalProgrammingFeatures` attribute from cluster `Door Lock`.
-pub async fn read_local_programming_features(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<LocalProgrammingFeatures> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_DOOR_LOCK, crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_LOCALPROGRAMMINGFEATURES).await?;
+pub async fn read_local_programming_features(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<LocalProgrammingFeatures> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_DOOR_LOCK,
+            crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_LOCALPROGRAMMINGFEATURES,
+        )
+        .await?;
     decode_local_programming_features(&tlv)
 }
 
 /// Read `WrongCodeEntryLimit` attribute from cluster `Door Lock`.
-pub async fn read_wrong_code_entry_limit(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u8> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_DOOR_LOCK, crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_WRONGCODEENTRYLIMIT).await?;
+pub async fn read_wrong_code_entry_limit(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u8> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_DOOR_LOCK,
+            crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_WRONGCODEENTRYLIMIT,
+        )
+        .await?;
     decode_wrong_code_entry_limit(&tlv)
 }
 
 /// Read `UserCodeTemporaryDisableTime` attribute from cluster `Door Lock`.
-pub async fn read_user_code_temporary_disable_time(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u8> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_DOOR_LOCK, crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_USERCODETEMPORARYDISABLETIME).await?;
+pub async fn read_user_code_temporary_disable_time(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u8> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_DOOR_LOCK,
+            crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_USERCODETEMPORARYDISABLETIME,
+        )
+        .await?;
     decode_user_code_temporary_disable_time(&tlv)
 }
 
 /// Read `SendPINOverTheAir` attribute from cluster `Door Lock`.
-pub async fn read_send_pin_over_the_air(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<bool> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_DOOR_LOCK, crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_SENDPINOVERTHEAIR).await?;
+pub async fn read_send_pin_over_the_air(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<bool> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_DOOR_LOCK,
+            crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_SENDPINOVERTHEAIR,
+        )
+        .await?;
     decode_send_pin_over_the_air(&tlv)
 }
 
 /// Read `RequirePINforRemoteOperation` attribute from cluster `Door Lock`.
-pub async fn read_require_pinfor_remote_operation(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<bool> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_DOOR_LOCK, crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_REQUIREPINFORREMOTEOPERATION).await?;
+pub async fn read_require_pinfor_remote_operation(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<bool> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_DOOR_LOCK,
+            crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_REQUIREPINFORREMOTEOPERATION,
+        )
+        .await?;
     decode_require_pinfor_remote_operation(&tlv)
 }
 
 /// Read `SecurityLevel` attribute from cluster `Door Lock`.
-pub async fn read_security_level(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u8> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_DOOR_LOCK, crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_SECURITYLEVEL).await?;
+pub async fn read_security_level(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u8> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_DOOR_LOCK,
+            crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_SECURITYLEVEL,
+        )
+        .await?;
     decode_security_level(&tlv)
 }
 
 /// Read `ExpiringUserTimeout` attribute from cluster `Door Lock`.
-pub async fn read_expiring_user_timeout(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_DOOR_LOCK, crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_EXPIRINGUSERTIMEOUT).await?;
+pub async fn read_expiring_user_timeout(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_DOOR_LOCK,
+            crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_EXPIRINGUSERTIMEOUT,
+        )
+        .await?;
     decode_expiring_user_timeout(&tlv)
 }
 
 /// Read `AliroReaderVerificationKey` attribute from cluster `Door Lock`.
-pub async fn read_aliro_reader_verification_key(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<Vec<u8>>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_DOOR_LOCK, crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_ALIROREADERVERIFICATIONKEY).await?;
+pub async fn read_aliro_reader_verification_key(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<Vec<u8>>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_DOOR_LOCK,
+            crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_ALIROREADERVERIFICATIONKEY,
+        )
+        .await?;
     decode_aliro_reader_verification_key(&tlv)
 }
 
 /// Read `AliroReaderGroupIdentifier` attribute from cluster `Door Lock`.
-pub async fn read_aliro_reader_group_identifier(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<Vec<u8>>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_DOOR_LOCK, crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_ALIROREADERGROUPIDENTIFIER).await?;
+pub async fn read_aliro_reader_group_identifier(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<Vec<u8>>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_DOOR_LOCK,
+            crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_ALIROREADERGROUPIDENTIFIER,
+        )
+        .await?;
     decode_aliro_reader_group_identifier(&tlv)
 }
 
 /// Read `AliroReaderGroupSubIdentifier` attribute from cluster `Door Lock`.
-pub async fn read_aliro_reader_group_sub_identifier(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<u8>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_DOOR_LOCK, crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_ALIROREADERGROUPSUBIDENTIFIER).await?;
+pub async fn read_aliro_reader_group_sub_identifier(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<u8>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_DOOR_LOCK,
+            crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_ALIROREADERGROUPSUBIDENTIFIER,
+        )
+        .await?;
     decode_aliro_reader_group_sub_identifier(&tlv)
 }
 
 /// Read `AliroExpeditedTransactionSupportedProtocolVersions` attribute from cluster `Door Lock`.
-pub async fn read_aliro_expedited_transaction_supported_protocol_versions(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<Vec<u8>>> {
+pub async fn read_aliro_expedited_transaction_supported_protocol_versions(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<Vec<u8>>> {
     let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_DOOR_LOCK, crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_ALIROEXPEDITEDTRANSACTIONSUPPORTEDPROTOCOLVERSIONS).await?;
     decode_aliro_expedited_transaction_supported_protocol_versions(&tlv)
 }
 
 /// Read `AliroGroupResolvingKey` attribute from cluster `Door Lock`.
-pub async fn read_aliro_group_resolving_key(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<Vec<u8>>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_DOOR_LOCK, crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_ALIROGROUPRESOLVINGKEY).await?;
+pub async fn read_aliro_group_resolving_key(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<Vec<u8>>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_DOOR_LOCK,
+            crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_ALIROGROUPRESOLVINGKEY,
+        )
+        .await?;
     decode_aliro_group_resolving_key(&tlv)
 }
 
 /// Read `AliroSupportedBLEUWBProtocolVersions` attribute from cluster `Door Lock`.
-pub async fn read_aliro_supported_bleuwb_protocol_versions(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<Vec<u8>>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_DOOR_LOCK, crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_ALIROSUPPORTEDBLEUWBPROTOCOLVERSIONS).await?;
+pub async fn read_aliro_supported_bleuwb_protocol_versions(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<Vec<u8>>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_DOOR_LOCK,
+            crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_ALIROSUPPORTEDBLEUWBPROTOCOLVERSIONS,
+        )
+        .await?;
     decode_aliro_supported_bleuwb_protocol_versions(&tlv)
 }
 
 /// Read `AliroBLEAdvertisingVersion` attribute from cluster `Door Lock`.
-pub async fn read_aliro_ble_advertising_version(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u8> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_DOOR_LOCK, crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_ALIROBLEADVERTISINGVERSION).await?;
+pub async fn read_aliro_ble_advertising_version(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u8> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_DOOR_LOCK,
+            crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_ALIROBLEADVERTISINGVERSION,
+        )
+        .await?;
     decode_aliro_ble_advertising_version(&tlv)
 }
 
 /// Read `NumberOfAliroCredentialIssuerKeysSupported` attribute from cluster `Door Lock`.
-pub async fn read_number_of_aliro_credential_issuer_keys_supported(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u16> {
+pub async fn read_number_of_aliro_credential_issuer_keys_supported(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u16> {
     let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_DOOR_LOCK, crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_NUMBEROFALIROCREDENTIALISSUERKEYSSUPPORTED).await?;
     decode_number_of_aliro_credential_issuer_keys_supported(&tlv)
 }
 
 /// Read `NumberOfAliroEndpointKeysSupported` attribute from cluster `Door Lock`.
-pub async fn read_number_of_aliro_endpoint_keys_supported(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_DOOR_LOCK, crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_NUMBEROFALIROENDPOINTKEYSSUPPORTED).await?;
+pub async fn read_number_of_aliro_endpoint_keys_supported(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_DOOR_LOCK,
+            crate::clusters::defs::CLUSTER_DOOR_LOCK_ATTR_ID_NUMBEROFALIROENDPOINTKEYSSUPPORTED,
+        )
+        .await?;
     decode_number_of_aliro_endpoint_keys_supported(&tlv)
 }
 
@@ -2876,9 +4060,12 @@ pub struct LockUserChangeEvent {
 /// Decode DoorLockAlarm event (0x00, priority: critical)
 pub fn decode_door_lock_alarm_event(inp: &tlv::TlvItemValue) -> anyhow::Result<DoorLockAlarmEvent> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(DoorLockAlarmEvent {
-                                alarm_code: item.get_int(&[0]).and_then(|v| AlarmCode::from_u8(v as u8)),
+            alarm_code: item.get_int(&[0]).and_then(|v| AlarmCode::from_u8(v as u8)),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -2886,11 +4073,16 @@ pub fn decode_door_lock_alarm_event(inp: &tlv::TlvItemValue) -> anyhow::Result<D
 }
 
 /// Decode DoorStateChange event (0x01, priority: desc)
-pub fn decode_door_state_change_event(inp: &tlv::TlvItemValue) -> anyhow::Result<DoorStateChangeEvent> {
+pub fn decode_door_state_change_event(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<DoorStateChangeEvent> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(DoorStateChangeEvent {
-                                door_state: item.get_int(&[0]).and_then(|v| DoorState::from_u8(v as u8)),
+            door_state: item.get_int(&[0]).and_then(|v| DoorState::from_u8(v as u8)),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -2900,27 +4092,36 @@ pub fn decode_door_state_change_event(inp: &tlv::TlvItemValue) -> anyhow::Result
 /// Decode LockOperation event (0x02, priority: desc)
 pub fn decode_lock_operation_event(inp: &tlv::TlvItemValue) -> anyhow::Result<LockOperationEvent> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(LockOperationEvent {
-                                lock_operation_type: item.get_int(&[0]).and_then(|v| LockOperationType::from_u8(v as u8)),
-                                operation_source: item.get_int(&[1]).and_then(|v| OperationSource::from_u8(v as u8)),
-                                user_index: item.get_int(&[2]).map(|v| v as u16),
-                                fabric_index: item.get_int(&[3]).map(|v| v as u8),
-                                source_node: item.get_int(&[4]),
-                                credentials: {
-                    if let Some(tlv::TlvItemValue::List(l)) = item.get(&[5]) {
-                        let mut items = Vec::new();
-                        for list_item in l {
-                            items.push(Credential {
-                credential_type: list_item.get_int(&[0]).and_then(|v| CredentialType::from_u8(v as u8)),
-                credential_index: list_item.get_int(&[1]).map(|v| v as u16),
-                            });
-                        }
-                        Some(items)
-                    } else {
-                        None
+            lock_operation_type: item
+                .get_int(&[0])
+                .and_then(|v| LockOperationType::from_u8(v as u8)),
+            operation_source: item
+                .get_int(&[1])
+                .and_then(|v| OperationSource::from_u8(v as u8)),
+            user_index: item.get_int(&[2]).map(|v| v as u16),
+            fabric_index: item.get_int(&[3]).map(|v| v as u8),
+            source_node: item.get_int(&[4]),
+            credentials: {
+                if let Some(tlv::TlvItemValue::List(l)) = item.get(&[5]) {
+                    let mut items = Vec::new();
+                    for list_item in l {
+                        items.push(Credential {
+                            credential_type: list_item
+                                .get_int(&[0])
+                                .and_then(|v| CredentialType::from_u8(v as u8)),
+                            credential_index: list_item.get_int(&[1]).map(|v| v as u16),
+                        });
                     }
-                },
+                    Some(items)
+                } else {
+                    None
+                }
+            },
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -2928,30 +4129,43 @@ pub fn decode_lock_operation_event(inp: &tlv::TlvItemValue) -> anyhow::Result<Lo
 }
 
 /// Decode LockOperationError event (0x03, priority: desc)
-pub fn decode_lock_operation_error_event(inp: &tlv::TlvItemValue) -> anyhow::Result<LockOperationErrorEvent> {
+pub fn decode_lock_operation_error_event(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<LockOperationErrorEvent> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(LockOperationErrorEvent {
-                                lock_operation_type: item.get_int(&[0]).and_then(|v| LockOperationType::from_u8(v as u8)),
-                                operation_source: item.get_int(&[1]).and_then(|v| OperationSource::from_u8(v as u8)),
-                                operation_error: item.get_int(&[2]).and_then(|v| OperationError::from_u8(v as u8)),
-                                user_index: item.get_int(&[3]).map(|v| v as u16),
-                                fabric_index: item.get_int(&[4]).map(|v| v as u8),
-                                source_node: item.get_int(&[5]),
-                                credentials: {
-                    if let Some(tlv::TlvItemValue::List(l)) = item.get(&[6]) {
-                        let mut items = Vec::new();
-                        for list_item in l {
-                            items.push(Credential {
-                credential_type: list_item.get_int(&[0]).and_then(|v| CredentialType::from_u8(v as u8)),
-                credential_index: list_item.get_int(&[1]).map(|v| v as u16),
-                            });
-                        }
-                        Some(items)
-                    } else {
-                        None
+            lock_operation_type: item
+                .get_int(&[0])
+                .and_then(|v| LockOperationType::from_u8(v as u8)),
+            operation_source: item
+                .get_int(&[1])
+                .and_then(|v| OperationSource::from_u8(v as u8)),
+            operation_error: item
+                .get_int(&[2])
+                .and_then(|v| OperationError::from_u8(v as u8)),
+            user_index: item.get_int(&[3]).map(|v| v as u16),
+            fabric_index: item.get_int(&[4]).map(|v| v as u8),
+            source_node: item.get_int(&[5]),
+            credentials: {
+                if let Some(tlv::TlvItemValue::List(l)) = item.get(&[6]) {
+                    let mut items = Vec::new();
+                    for list_item in l {
+                        items.push(Credential {
+                            credential_type: list_item
+                                .get_int(&[0])
+                                .and_then(|v| CredentialType::from_u8(v as u8)),
+                            credential_index: list_item.get_int(&[1]).map(|v| v as u16),
+                        });
                     }
-                },
+                    Some(items)
+                } else {
+                    None
+                }
+            },
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -2959,63 +4173,70 @@ pub fn decode_lock_operation_error_event(inp: &tlv::TlvItemValue) -> anyhow::Res
 }
 
 /// Decode LockUserChange event (0x04, priority: info)
-pub fn decode_lock_user_change_event(inp: &tlv::TlvItemValue) -> anyhow::Result<LockUserChangeEvent> {
+pub fn decode_lock_user_change_event(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<LockUserChangeEvent> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(LockUserChangeEvent {
-                                lock_data_type: item.get_int(&[0]).and_then(|v| LockDataType::from_u8(v as u8)),
-                                data_operation_type: item.get_int(&[1]).and_then(|v| DataOperationType::from_u8(v as u8)),
-                                operation_source: item.get_int(&[2]).and_then(|v| OperationSource::from_u8(v as u8)),
-                                user_index: item.get_int(&[3]).map(|v| v as u16),
-                                fabric_index: item.get_int(&[4]).map(|v| v as u8),
-                                source_node: item.get_int(&[5]),
-                                data_index: item.get_int(&[6]).map(|v| v as u16),
+            lock_data_type: item
+                .get_int(&[0])
+                .and_then(|v| LockDataType::from_u8(v as u8)),
+            data_operation_type: item
+                .get_int(&[1])
+                .and_then(|v| DataOperationType::from_u8(v as u8)),
+            operation_source: item
+                .get_int(&[2])
+                .and_then(|v| OperationSource::from_u8(v as u8)),
+            user_index: item.get_int(&[3]).map(|v| v as u16),
+            fabric_index: item.get_int(&[4]).map(|v| v as u8),
+            source_node: item.get_int(&[5]),
+            data_index: item.get_int(&[6]).map(|v| v as u16),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
     }
 }
 
-
 // Event JSON dispatcher
 
 /// Decode event value and return as JSON string
-pub fn decode_event_json(cluster_id: u32, event_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_event_json(
+    cluster_id: u32,
+    event_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     if ![0x0101].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x0101], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x0101], got {}\"}}",
+            cluster_id
+        );
     }
 
     match event_id {
-        0x00 => {
-            match decode_door_lock_alarm_event(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x01 => {
-            match decode_door_state_change_event(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x02 => {
-            match decode_lock_operation_event(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x03 => {
-            match decode_lock_operation_error_event(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x04 => {
-            match decode_lock_user_change_event(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x00 => match decode_door_lock_alarm_event(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x01 => match decode_door_state_change_event(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x02 => match decode_lock_operation_event(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x03 => match decode_lock_operation_error_event(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x04 => match decode_lock_user_change_event(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown event ID: {}\"}}", event_id),
     }
 }
@@ -3033,4 +4254,3 @@ pub fn get_event_list() -> Vec<(u32, &'static str)> {
         (0x04, "LockUserChange"),
     ]
 }
-

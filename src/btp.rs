@@ -1,6 +1,5 @@
 //! Bluetooth Transport Protocol (BTP) - Matter over BLE.
 
-
 #![cfg(feature = "ble")]
 
 use std::{collections::VecDeque, sync::Arc, time::Duration};
@@ -11,7 +10,7 @@ use tokio::{
     time::timeout,
 };
 
-use crate::transport::{ConnectionTrait};
+use crate::transport::ConnectionTrait;
 
 const BTP_VERSION: u8 = 4;
 const BTP_WINDOW_SIZE: u8 = 6;
@@ -31,7 +30,6 @@ pub struct BlePeripheral {
     pub(crate) c2_abort: tokio::task::AbortHandle,
     pub(crate) disconnect: Box<dyn FnOnce() + Send>,
 }
-
 
 pub struct BtpConnection {
     incoming: Mutex<mpsc::Receiver<Vec<u8>>>,
@@ -115,14 +113,22 @@ impl BtpConnection {
     pub async fn connect(mut peripheral: BlePeripheral) -> Result<Arc<Self>> {
         log::debug!("BTP: sending handshake request");
         let handshake_req = build_handshake_req(peripheral.att_mtu as u16, BTP_WINDOW_SIZE);
-        peripheral.write_c1.send(handshake_req).await.context("BTP: handshake write")?;
+        peripheral
+            .write_c1
+            .send(handshake_req)
+            .await
+            .context("BTP: handshake write")?;
         log::debug!("BTP: waiting for handshake response...");
         let resp_bytes = timeout(Duration::from_secs(10), peripheral.read_c2.recv())
             .await
             .context("BTP: handshake timeout")?
             .context("BTP: C2 stream closed during handshake")?;
         let (negotiated_mtu, window) = parse_handshake_resp(&resp_bytes)?;
-        log::info!("BTP handshake: payload_mtu={} window={}", negotiated_mtu, window);
+        log::info!(
+            "BTP handshake: payload_mtu={} window={}",
+            negotiated_mtu,
+            window
+        );
 
         let (incoming_tx, incoming_rx) = mpsc::channel::<Vec<u8>>(32);
         let (outgoing_tx, outgoing_rx) = mpsc::channel::<Vec<BtpSegment>>(64);
@@ -164,19 +170,21 @@ impl ConnectionTrait for BtpConnection {
         Ok(msg)
     }
 
-    fn is_reliable(&self) -> bool { true }
+    fn is_reliable(&self) -> bool {
+        true
+    }
 }
 
 fn build_handshake_req(mtu: u16, window: u8) -> Vec<u8> {
     vec![
         F_HANDSHAKE | F_MGMT | F_BEGIN | F_END,
-        0x6C,                       // BTP Handshake Request opcode
-        BTP_VERSION,                // Version0 (lo) = 4, Version1 (hi) = 0
-        0x00,                       // Version3 | Version2
-        0x00,                       // Version5 | Version4
-        0x00,                       // Version7 | Version6
-        (mtu & 0xff) as u8,         // ATT_MTU low byte  (LE)
-        (mtu >> 8) as u8,           // ATT_MTU high byte (LE)
+        0x6C,               // BTP Handshake Request opcode
+        BTP_VERSION,        // Version0 (lo) = 4, Version1 (hi) = 0
+        0x00,               // Version3 | Version2
+        0x00,               // Version5 | Version4
+        0x00,               // Version7 | Version6
+        (mtu & 0xff) as u8, // ATT_MTU low byte  (LE)
+        (mtu >> 8) as u8,   // ATT_MTU high byte (LE)
         window,
     ]
 }
@@ -191,7 +199,9 @@ fn parse_handshake_resp(data: &[u8]) -> Result<(usize, u8)> {
     if data[1] != 0x6C {
         bail!("BTP handshake resp: unexpected opcode 0x{:02X}", data[1]);
     }
-    let mtu = ((data[3] as usize) | ((data[4] as usize) << 8)).saturating_sub(3).max(20);
+    let mtu = ((data[3] as usize) | ((data[4] as usize) << 8))
+        .saturating_sub(3)
+        .max(20);
     Ok((mtu, data[5]))
 }
 
@@ -200,7 +210,7 @@ fn segment(msg: &[u8], mtu: usize) -> Vec<BtpSegment> {
     //   flags(1) + ack(1, if F_ACK set) + seq(1) + begin_len(2, if F_BEGIN)
     // We always include F_ACK so overhead = flags+ack+seq = 3, +2 for first frame.
     let first_max = mtu.saturating_sub(5).max(1);
-    let cont_max  = mtu.saturating_sub(3).max(1);
+    let cont_max = mtu.saturating_sub(3).max(1);
     let total = msg.len();
     let mut out = Vec::new();
     let mut offset = 0;
@@ -213,16 +223,26 @@ fn segment(msg: &[u8], mtu: usize) -> Vec<BtpSegment> {
         let chunk = msg[offset..end].to_vec();
 
         let mut flags = /*F_ACK*/0;
-        if first { flags |= F_BEGIN; }
-        if !first && !last { flags |= F_CONT; }
-        if last { flags |= F_END; }
+        if first {
+            flags |= F_BEGIN;
+        }
+        if !first && !last {
+            flags |= F_CONT;
+        }
+        if last {
+            flags |= F_END;
+        }
         let ac = {
-            if first { Some(total as u8) } else { None }
+            if first {
+                Some(total as u8)
+            } else {
+                None
+            }
         };
         out.push(BtpSegment {
             flags,
-            seq: 0,                          // filled by io_loop
-            ack: ac,                         // filled by io_loop
+            seq: 0,  // filled by io_loop
+            ack: ac, // filled by io_loop
             begin_len: if first { Some(total as u16) } else { None },
             payload: chunk,
         });
@@ -232,7 +252,6 @@ fn segment(msg: &[u8], mtu: usize) -> Vec<BtpSegment> {
     }
     out
 }
-
 
 struct State {
     my_seq: u8,
@@ -269,7 +288,9 @@ impl State {
         if self.unacked >= self.window {
             log::debug!(
                 "BTP tx blocked: unacked={}/{} queued={}",
-                self.unacked, self.window, self.tx_queue.len()
+                self.unacked,
+                self.window,
+                self.tx_queue.len()
             );
             return None;
         }
@@ -287,8 +308,12 @@ impl State {
         self.unacked += 1;
         log::debug!(
             "BTP tx seg: flags=0x{:02x} seq={} ack={:?} payload={}B unacked={}/{}",
-            seg.flags, seg.seq, seg.ack, seg.payload.len(),
-            self.unacked, self.window
+            seg.flags,
+            seg.seq,
+            seg.ack,
+            seg.payload.len(),
+            self.unacked,
+            self.window
         );
         Some(seg.encode())
     }
@@ -298,14 +323,20 @@ impl State {
         let prev_unacked = self.unacked;
         if let Some(ack) = seg.ack {
             // Count how many of our sent segments this ACK covers.
-            let delta = ack.wrapping_sub(self.my_seq.wrapping_sub(self.unacked)).wrapping_add(1);
+            let delta = ack
+                .wrapping_sub(self.my_seq.wrapping_sub(self.unacked))
+                .wrapping_add(1);
             let credited = delta.min(self.unacked);
             self.unacked = self.unacked.saturating_sub(credited);
         }
         log::debug!(
             "BTP rx seg: flags=0x{:02x} seq={} ack={:?} payload={}B unacked {}->{}",
-            seg.flags, seg.seq, seg.ack, seg.payload.len(),
-            prev_unacked, self.unacked
+            seg.flags,
+            seg.seq,
+            seg.ack,
+            seg.payload.len(),
+            prev_unacked,
+            self.unacked
         );
         self.remote_seq = seg.seq;
         if seg.flags & F_BEGIN != 0 {
@@ -330,7 +361,8 @@ impl State {
             ack: Some(self.remote_seq),
             begin_len: None,
             payload: vec![],
-        }.encode();
+        }
+        .encode();
         self.last_sent_ack = self.remote_seq;
         self.my_seq = self.my_seq.wrapping_add(1);
         bytes
@@ -394,7 +426,6 @@ async fn io_loop(
     }
 }
 
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -419,7 +450,14 @@ mod tests {
     #[test]
     fn test_handshake_resp_parse() {
         // Response format (6 bytes): flags, opcode, version, mtu_lo, mtu_hi, window
-        let resp = [F_HANDSHAKE | F_MGMT | F_BEGIN | F_END, 0x6C, 0x04, 200, 0, 6];
+        let resp = [
+            F_HANDSHAKE | F_MGMT | F_BEGIN | F_END,
+            0x6C,
+            0x04,
+            200,
+            0,
+            6,
+        ];
         let (mtu, window) = parse_handshake_resp(&resp).unwrap();
         assert_eq!(mtu, 197); // 200 - 3
         assert_eq!(window, 6);

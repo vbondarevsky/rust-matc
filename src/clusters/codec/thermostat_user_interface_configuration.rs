@@ -9,7 +9,6 @@ use crate::tlv;
 use anyhow;
 use serde_json;
 
-
 // Enum definitions
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -120,9 +119,12 @@ impl From<TemperatureDisplayMode> for u8 {
 // Attribute decoders
 
 /// Decode TemperatureDisplayMode attribute (0x0000)
-pub fn decode_temperature_display_mode(inp: &tlv::TlvItemValue) -> anyhow::Result<TemperatureDisplayMode> {
+pub fn decode_temperature_display_mode(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<TemperatureDisplayMode> {
     if let tlv::TlvItemValue::Int(v) = inp {
-        TemperatureDisplayMode::from_u8(*v as u8).ok_or_else(|| anyhow::anyhow!("Invalid enum value"))
+        TemperatureDisplayMode::from_u8(*v as u8)
+            .ok_or_else(|| anyhow::anyhow!("Invalid enum value"))
     } else {
         Err(anyhow::anyhow!("Expected Integer"))
     }
@@ -138,14 +140,16 @@ pub fn decode_keypad_lockout(inp: &tlv::TlvItemValue) -> anyhow::Result<KeypadLo
 }
 
 /// Decode ScheduleProgrammingVisibility attribute (0x0002)
-pub fn decode_schedule_programming_visibility(inp: &tlv::TlvItemValue) -> anyhow::Result<ScheduleProgrammingVisibility> {
+pub fn decode_schedule_programming_visibility(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<ScheduleProgrammingVisibility> {
     if let tlv::TlvItemValue::Int(v) = inp {
-        ScheduleProgrammingVisibility::from_u8(*v as u8).ok_or_else(|| anyhow::anyhow!("Invalid enum value"))
+        ScheduleProgrammingVisibility::from_u8(*v as u8)
+            .ok_or_else(|| anyhow::anyhow!("Invalid enum value"))
     } else {
         Err(anyhow::anyhow!("Expected Integer"))
     }
 }
-
 
 // JSON dispatcher function
 
@@ -158,31 +162,32 @@ pub fn decode_schedule_programming_visibility(inp: &tlv::TlvItemValue) -> anyhow
 ///
 /// # Returns
 /// JSON string representation of the decoded value or error
-pub fn decode_attribute_json(cluster_id: u32, attribute_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_attribute_json(
+    cluster_id: u32,
+    attribute_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     // Verify this is the correct cluster
     if ![0x0204].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x0204], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x0204], got {}\"}}",
+            cluster_id
+        );
     }
 
     match attribute_id {
-        0x0000 => {
-            match decode_temperature_display_mode(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0001 => {
-            match decode_keypad_lockout(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0002 => {
-            match decode_schedule_programming_visibility(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x0000 => match decode_temperature_display_mode(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0001 => match decode_keypad_lockout(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0002 => match decode_schedule_programming_visibility(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown attribute ID: {}\"}}", attribute_id),
     }
 }
@@ -202,20 +207,28 @@ pub fn get_attribute_list() -> Vec<(u32, &'static str)> {
 // Typed facade (invokes + reads)
 
 /// Read `TemperatureDisplayMode` attribute from cluster `Thermostat User Interface Configuration`.
-pub async fn read_temperature_display_mode(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<TemperatureDisplayMode> {
+pub async fn read_temperature_display_mode(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<TemperatureDisplayMode> {
     let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_THERMOSTAT_USER_INTERFACE_CONFIGURATION, crate::clusters::defs::CLUSTER_THERMOSTAT_USER_INTERFACE_CONFIGURATION_ATTR_ID_TEMPERATUREDISPLAYMODE).await?;
     decode_temperature_display_mode(&tlv)
 }
 
 /// Read `KeypadLockout` attribute from cluster `Thermostat User Interface Configuration`.
-pub async fn read_keypad_lockout(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<KeypadLockout> {
+pub async fn read_keypad_lockout(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<KeypadLockout> {
     let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_THERMOSTAT_USER_INTERFACE_CONFIGURATION, crate::clusters::defs::CLUSTER_THERMOSTAT_USER_INTERFACE_CONFIGURATION_ATTR_ID_KEYPADLOCKOUT).await?;
     decode_keypad_lockout(&tlv)
 }
 
 /// Read `ScheduleProgrammingVisibility` attribute from cluster `Thermostat User Interface Configuration`.
-pub async fn read_schedule_programming_visibility(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<ScheduleProgrammingVisibility> {
+pub async fn read_schedule_programming_visibility(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<ScheduleProgrammingVisibility> {
     let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_THERMOSTAT_USER_INTERFACE_CONFIGURATION, crate::clusters::defs::CLUSTER_THERMOSTAT_USER_INTERFACE_CONFIGURATION_ATTR_ID_SCHEDULEPROGRAMMINGVISIBILITY).await?;
     decode_schedule_programming_visibility(&tlv)
 }
-

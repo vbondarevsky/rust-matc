@@ -9,9 +9,8 @@ use crate::tlv;
 use anyhow;
 use serde_json;
 
-
 // Import serialization helpers for octet strings
-use crate::clusters::helpers::{serialize_opt_bytes_as_hex};
+use crate::clusters::helpers::serialize_opt_bytes_as_hex;
 
 // Enum definitions
 
@@ -123,12 +122,18 @@ impl From<TransferProtocol> for u8 {
 // Command encoders
 
 /// Encode RetrieveLogsRequest command (0x00)
-pub fn encode_retrieve_logs_request(intent: Intent, requested_protocol: TransferProtocol, transfer_file_designator: Option<String>) -> anyhow::Result<Vec<u8>> {
+pub fn encode_retrieve_logs_request(
+    intent: Intent,
+    requested_protocol: TransferProtocol,
+    transfer_file_designator: Option<String>,
+) -> anyhow::Result<Vec<u8>> {
     let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
         (0, tlv::TlvItemValueEnc::UInt8(intent.to_u8())).into(),
         (1, tlv::TlvItemValueEnc::UInt8(requested_protocol.to_u8())).into(),
     ];
-    if let Some(x) = transfer_file_designator { tlv_fields.push((2, tlv::TlvItemValueEnc::String(x)).into()); }
+    if let Some(x) = transfer_file_designator {
+        tlv_fields.push((2, tlv::TlvItemValueEnc::String(x)).into());
+    }
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(tlv_fields),
@@ -139,9 +144,7 @@ pub fn encode_retrieve_logs_request(intent: Intent, requested_protocol: Transfer
 // Command listing
 
 pub fn get_command_list() -> Vec<(u32, &'static str)> {
-    vec![
-        (0x00, "RetrieveLogsRequest"),
-    ]
+    vec![(0x00, "RetrieveLogsRequest")]
 }
 
 pub fn get_command_name(cmd_id: u32) -> Option<&'static str> {
@@ -154,9 +157,33 @@ pub fn get_command_name(cmd_id: u32) -> Option<&'static str> {
 pub fn get_command_schema(cmd_id: u32) -> Option<Vec<crate::clusters::codec::CommandField>> {
     match cmd_id {
         0x00 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "intent", kind: crate::clusters::codec::FieldKind::Enum { name: "Intent", variants: &[(0, "Endusersupport"), (1, "Networkdiag"), (2, "Crashlogs")] }, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "requested_protocol", kind: crate::clusters::codec::FieldKind::Enum { name: "TransferProtocol", variants: &[(0, "Responsepayload"), (1, "Bdx")] }, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 2, name: "transfer_file_designator", kind: crate::clusters::codec::FieldKind::String, optional: true, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "intent",
+                kind: crate::clusters::codec::FieldKind::Enum {
+                    name: "Intent",
+                    variants: &[(0, "Endusersupport"), (1, "Networkdiag"), (2, "Crashlogs")],
+                },
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "requested_protocol",
+                kind: crate::clusters::codec::FieldKind::Enum {
+                    name: "TransferProtocol",
+                    variants: &[(0, "Responsepayload"), (1, "Bdx")],
+                },
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 2,
+                name: "transfer_file_designator",
+                kind: crate::clusters::codec::FieldKind::String,
+                optional: true,
+                nullable: false,
+            },
         ]),
         _ => None,
     }
@@ -165,16 +192,20 @@ pub fn get_command_schema(cmd_id: u32) -> Option<Vec<crate::clusters::codec::Com
 pub fn encode_command_json(cmd_id: u32, args: &serde_json::Value) -> anyhow::Result<Vec<u8>> {
     match cmd_id {
         0x00 => {
-        let intent = {
-            let n = crate::clusters::codec::json_util::get_u64(args, "intent")?;
-            Intent::from_u8(n as u8).ok_or_else(|| anyhow::anyhow!("invalid Intent: {}", n))?
-        };
-        let requested_protocol = {
-            let n = crate::clusters::codec::json_util::get_u64(args, "requested_protocol")?;
-            TransferProtocol::from_u8(n as u8).ok_or_else(|| anyhow::anyhow!("invalid TransferProtocol: {}", n))?
-        };
-        let transfer_file_designator = crate::clusters::codec::json_util::get_opt_string(args, "transfer_file_designator")?;
-        encode_retrieve_logs_request(intent, requested_protocol, transfer_file_designator)
+            let intent = {
+                let n = crate::clusters::codec::json_util::get_u64(args, "intent")?;
+                Intent::from_u8(n as u8).ok_or_else(|| anyhow::anyhow!("invalid Intent: {}", n))?
+            };
+            let requested_protocol = {
+                let n = crate::clusters::codec::json_util::get_u64(args, "requested_protocol")?;
+                TransferProtocol::from_u8(n as u8)
+                    .ok_or_else(|| anyhow::anyhow!("invalid TransferProtocol: {}", n))?
+            };
+            let transfer_file_designator = crate::clusters::codec::json_util::get_opt_string(
+                args,
+                "transfer_file_designator",
+            )?;
+            encode_retrieve_logs_request(intent, requested_protocol, transfer_file_designator)
         }
         _ => Err(anyhow::anyhow!("unknown command ID: 0x{:02X}", cmd_id)),
     }
@@ -192,14 +223,19 @@ pub struct RetrieveLogsResponse {
 // Command response decoders
 
 /// Decode RetrieveLogsResponse command response (01)
-pub fn decode_retrieve_logs_response(inp: &tlv::TlvItemValue) -> anyhow::Result<RetrieveLogsResponse> {
+pub fn decode_retrieve_logs_response(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<RetrieveLogsResponse> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(RetrieveLogsResponse {
-                status: item.get_int(&[0]).and_then(|v| Status::from_u8(v as u8)),
-                log_content: item.get_octet_string_owned(&[1]),
-                utc_time_stamp: item.get_int(&[2]),
-                time_since_boot: item.get_int(&[3]).map(|v| v as u8),
+            status: item.get_int(&[0]).and_then(|v| Status::from_u8(v as u8)),
+            log_content: item.get_octet_string_owned(&[1]),
+            utc_time_stamp: item.get_int(&[2]),
+            time_since_boot: item.get_int(&[3]).map(|v| v as u8),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -209,8 +245,20 @@ pub fn decode_retrieve_logs_response(inp: &tlv::TlvItemValue) -> anyhow::Result<
 // Typed facade (invokes + reads)
 
 /// Invoke `RetrieveLogsRequest` command on cluster `Diagnostic Logs`.
-pub async fn retrieve_logs_request(conn: &crate::controller::Connection, endpoint: u16, intent: Intent, requested_protocol: TransferProtocol, transfer_file_designator: Option<String>) -> anyhow::Result<RetrieveLogsResponse> {
-    let tlv = conn.invoke_request2(endpoint, crate::clusters::defs::CLUSTER_ID_DIAGNOSTIC_LOGS, crate::clusters::defs::CLUSTER_DIAGNOSTIC_LOGS_CMD_ID_RETRIEVELOGSREQUEST, &encode_retrieve_logs_request(intent, requested_protocol, transfer_file_designator)?).await?;
+pub async fn retrieve_logs_request(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    intent: Intent,
+    requested_protocol: TransferProtocol,
+    transfer_file_designator: Option<String>,
+) -> anyhow::Result<RetrieveLogsResponse> {
+    let tlv = conn
+        .invoke_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_DIAGNOSTIC_LOGS,
+            crate::clusters::defs::CLUSTER_DIAGNOSTIC_LOGS_CMD_ID_RETRIEVELOGSREQUEST,
+            &encode_retrieve_logs_request(intent, requested_protocol, transfer_file_designator)?,
+        )
+        .await?;
     decode_retrieve_logs_response(&tlv)
 }
-

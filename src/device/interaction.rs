@@ -3,9 +3,8 @@ use anyhow::{Context, Ok, Result};
 use crate::device_messages::AttrReport;
 use crate::{clusters, device_messages, messages, tlv};
 
-use super::Device;
 use super::types::{ActiveSubscription, PendingChunkState, SubscribeState, SubscribedPaths};
-
+use super::Device;
 
 const COMPUTED_ATTRS: &[(u16, u32, u32)] = &[
     (
@@ -37,7 +36,6 @@ fn estimate_report_bytes(report: &AttrReport) -> usize {
     }
 }
 
-
 fn take_chunk(reports: &mut Vec<AttrReport>) -> Vec<AttrReport> {
     const MAX_CHUNK_BYTES: usize = 800;
     let mut size = 0usize;
@@ -64,15 +62,29 @@ impl Device {
             .unwrap_or(0)
     }
 
-    fn compute_attribute(&self, ep: u16, cluster: u32, attr: u32, fabric_index: u8) -> Option<Vec<u8>> {
+    fn compute_attribute(
+        &self,
+        ep: u16,
+        cluster: u32,
+        attr: u32,
+        fabric_index: u8,
+    ) -> Option<Vec<u8>> {
         use clusters::defs::*;
         match (ep, cluster, attr) {
-            (0, CLUSTER_ID_OPERATIONAL_CREDENTIALS, CLUSTER_OPERATIONAL_CREDENTIALS_ATTR_ID_CURRENTFABRICINDEX) => {
+            (
+                0,
+                CLUSTER_ID_OPERATIONAL_CREDENTIALS,
+                CLUSTER_OPERATIONAL_CREDENTIALS_ATTR_ID_CURRENTFABRICINDEX,
+            ) => {
                 let mut buf = tlv::TlvBuffer::new();
                 let _ = buf.write_uint8(2, fabric_index);
                 Some(buf.data)
             }
-            (0, CLUSTER_ID_OPERATIONAL_CREDENTIALS, CLUSTER_OPERATIONAL_CREDENTIALS_ATTR_ID_NOCS) => {
+            (
+                0,
+                CLUSTER_ID_OPERATIONAL_CREDENTIALS,
+                CLUSTER_OPERATIONAL_CREDENTIALS_ATTR_ID_NOCS,
+            ) => {
                 let mut buf = tlv::TlvBuffer::new();
                 let _ = buf.write_array(2);
                 for fi in &self.fabrics {
@@ -89,7 +101,11 @@ impl Device {
                 let _ = buf.write_struct_end();
                 Some(buf.data)
             }
-            (0, CLUSTER_ID_OPERATIONAL_CREDENTIALS, CLUSTER_OPERATIONAL_CREDENTIALS_ATTR_ID_TRUSTEDROOTCERTIFICATES) => {
+            (
+                0,
+                CLUSTER_ID_OPERATIONAL_CREDENTIALS,
+                CLUSTER_OPERATIONAL_CREDENTIALS_ATTR_ID_TRUSTEDROOTCERTIFICATES,
+            ) => {
                 let mut buf = tlv::TlvBuffer::new();
                 let _ = buf.write_array(2);
                 for fi in &self.fabrics {
@@ -104,7 +120,11 @@ impl Device {
         }
     }
 
-    fn resolve_attribute_paths(&self, entries: &[tlv::TlvItem], session_id: u16) -> Vec<AttrReport> {
+    fn resolve_attribute_paths(
+        &self,
+        entries: &[tlv::TlvItem],
+        session_id: u16,
+    ) -> Vec<AttrReport> {
         let fabric_index = self.session_fabric_index(session_id);
         let mut reports = Vec::new();
         for path in entries {
@@ -281,13 +301,8 @@ impl Device {
                     attributes: &mut self.attributes,
                     dirty: &mut self.dirty_attributes,
                 };
-                let result = handler.handle_command(
-                    endpoint,
-                    cluster,
-                    command,
-                    &invoke_tlv,
-                    &mut ctx,
-                );
+                let result =
+                    handler.handle_command(endpoint, cluster, command, &invoke_tlv, &mut ctx);
                 self.save_if_persisted_attributes_changed(&persisted_before);
                 let status_code = match result {
                     super::CommandResult::Success => 0u16,
@@ -387,12 +402,13 @@ impl Device {
             let mut all: Vec<AttrReport> = COMPUTED_ATTRS
                 .iter()
                 .filter_map(|&(ep, cl, at)| {
-                    self.compute_attribute(ep, cl, at, fabric_index).map(|value_tlv| AttrReport::Data {
-                        endpoint: ep,
-                        cluster: cl,
-                        attribute: at,
-                        value_tlv,
-                    })
+                    self.compute_attribute(ep, cl, at, fabric_index)
+                        .map(|value_tlv| AttrReport::Data {
+                            endpoint: ep,
+                            cluster: cl,
+                            attribute: at,
+                            value_tlv,
+                        })
                 })
                 .collect();
             all.extend(self.attributes.iter().map(
@@ -413,9 +429,12 @@ impl Device {
                 reports
                     .iter()
                     .filter_map(|r| match r {
-                        AttrReport::Data { endpoint, cluster, attribute, .. } => {
-                            Some((*endpoint, *cluster, *attribute))
-                        }
+                        AttrReport::Data {
+                            endpoint,
+                            cluster,
+                            attribute,
+                            ..
+                        } => Some((*endpoint, *cluster, *attribute)),
                         _ => None,
                     })
                     .collect(),
@@ -483,7 +502,9 @@ impl Device {
                         let attribute = entry.get_int(&[1, 4]).unwrap_or(0) as u32;
                         log::info!(
                             "Write: endpoint={} cluster={:#06x} attribute={:#06x}",
-                            endpoint, cluster, attribute
+                            endpoint,
+                            cluster,
+                            attribute
                         );
                         if let Some(data_item) = entry.get_item(&[2]) {
                             if let Some(raw) = tlv_item_to_raw(data_item) {
@@ -600,7 +621,14 @@ impl Device {
         let subs: Vec<(u32, u16, std::net::SocketAddr, SubscribedPaths)> = self
             .active_subscriptions
             .iter()
-            .map(|s| (s.subscription_id, s.session_id, s.peer_addr, s.paths.clone()))
+            .map(|s| {
+                (
+                    s.subscription_id,
+                    s.session_id,
+                    s.peer_addr,
+                    s.paths.clone(),
+                )
+            })
             .collect();
 
         for (sub_id, session_id, peer_addr, paths) in &subs {
@@ -612,12 +640,14 @@ impl Device {
                     SubscribedPaths::Specific(keys) => keys.contains(&(ep, cl, at)),
                 })
                 .filter_map(|&(ep, cl, at)| {
-                    self.attributes.get(&(ep, cl, at)).map(|tlv| AttrReport::Data {
-                        endpoint: ep,
-                        cluster: cl,
-                        attribute: at,
-                        value_tlv: tlv.clone(),
-                    })
+                    self.attributes
+                        .get(&(ep, cl, at))
+                        .map(|tlv| AttrReport::Data {
+                            endpoint: ep,
+                            cluster: cl,
+                            attribute: at,
+                            value_tlv: tlv.clone(),
+                        })
                 })
                 .collect();
 
@@ -636,11 +666,7 @@ impl Device {
                 .send_reply_by_session(peer_addr, *session_id, &data)
                 .await
             {
-                log::warn!(
-                    "Failed to send report for sub_id={}: {:?}",
-                    sub_id,
-                    e
-                );
+                log::warn!("Failed to send report for sub_id={}: {:?}", sub_id, e);
             }
         }
 

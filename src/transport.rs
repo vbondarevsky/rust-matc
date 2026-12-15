@@ -83,22 +83,31 @@ fn normalize_remote_for_socket(socket: &UdpSocket, remote: &str) -> String {
 /// Transport-agnostic connection: send and receive raw Matter messages.
 ///
 /// Implemented by UDP ([`Connection`]).
-#[cfg_attr(feature = "ble", doc = "Also implemented by BTP ([`crate::btp::BtpConnection`]).")]
+#[cfg_attr(
+    feature = "ble",
+    doc = "Also implemented by BTP ([`crate::btp::BtpConnection`])."
+)]
 #[async_trait::async_trait]
 pub trait ConnectionTrait: Send + Sync {
     async fn send(&self, data: &[u8]) -> Result<()>;
     async fn receive(&self, timeout: Duration) -> Result<Vec<u8>>;
     /// True for transports (BTP) that guarantee delivery so Matter-layer MRP
     /// retransmit should be suppressed.  Default: false (UDP).
-    fn is_reliable(&self) -> bool { false }
+    fn is_reliable(&self) -> bool {
+        false
+    }
     /// Peer MRP intervals used for retransmission timing. Defaults to spec
     /// defaults unless overridden via [`ConnectionTrait::set_mrp_params`].
-    fn mrp_params(&self) -> crate::mrp::MrpParameters { Default::default() }
+    fn mrp_params(&self) -> crate::mrp::MrpParameters {
+        Default::default()
+    }
     /// Set peer MRP intervals (typically from its mDNS SII/SAI/SAT TXT records).
     fn set_mrp_params(&self, _params: crate::mrp::MrpParameters) {}
     /// Time since the last message was received from the peer, if any.
     /// Used to select the active vs idle retransmission interval.
-    fn last_received_elapsed(&self) -> Option<Duration> { None }
+    fn last_received_elapsed(&self) -> Option<Duration> {
+        None
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -340,7 +349,11 @@ impl ConnectionTrait for Connection {
         if ms == u64::MAX {
             return None;
         }
-        Some(self.created.elapsed().saturating_sub(Duration::from_millis(ms)))
+        Some(
+            self.created
+                .elapsed()
+                .saturating_sub(Duration::from_millis(ms)),
+        )
     }
 }
 
@@ -352,4 +365,3 @@ impl Drop for Connection {
             .send((self.remote_address.clone(), self.generation));
     }
 }
-

@@ -132,24 +132,24 @@ impl ProtocolMessageHeader {
     pub const OPCODE_CASE_SIGMA3: u8 = 0x32;
     pub const OPCODE_STATUS: u8 = 0x40;
 
-    pub const INTERACTION_OPCODE_STATUS_RESP:    u8 = 0x1;
-    pub const INTERACTION_OPCODE_READ_REQ:       u8 = 0x2;
-    pub const INTERACTION_OPCODE_SUBSCRIBE_REQ:  u8 = 0x3;
+    pub const INTERACTION_OPCODE_STATUS_RESP: u8 = 0x1;
+    pub const INTERACTION_OPCODE_READ_REQ: u8 = 0x2;
+    pub const INTERACTION_OPCODE_SUBSCRIBE_REQ: u8 = 0x3;
     pub const INTERACTION_OPCODE_SUBSCRIBE_RESP: u8 = 0x4;
-    pub const INTERACTION_OPCODE_REPORT_DATA:    u8 = 0x5;
-    pub const INTERACTION_OPCODE_WRITE_REQ:      u8 = 0x6;
-    pub const INTERACTION_OPCODE_WRITE_RESP:     u8 = 0x7;
-    pub const INTERACTION_OPCODE_INVOKE_REQ:     u8 = 0x8;
-    pub const INTERACTION_OPCODE_INVOKE_RESP:    u8 = 0x9;
-    pub const INTERACTION_OPCODE_TIMED_REQ:      u8 = 0xa;
+    pub const INTERACTION_OPCODE_REPORT_DATA: u8 = 0x5;
+    pub const INTERACTION_OPCODE_WRITE_REQ: u8 = 0x6;
+    pub const INTERACTION_OPCODE_WRITE_RESP: u8 = 0x7;
+    pub const INTERACTION_OPCODE_INVOKE_REQ: u8 = 0x8;
+    pub const INTERACTION_OPCODE_INVOKE_RESP: u8 = 0x9;
+    pub const INTERACTION_OPCODE_TIMED_REQ: u8 = 0xa;
 
     pub const PROTOCOL_ID_SECURE_CHANNEL: u16 = 0;
     pub const PROTOCOL_ID_INTERACTION: u16 = 1;
 
     pub const IM_STATUS_UNSUPPORTED_ATTRIBUTE: u8 = 0x86;
-    pub const IM_STATUS_INVALID_ACTION:        u8 = 0x80;
-    pub const IM_STATUS_UNSUPPORTED_CLUSTER:   u8 = 0xC3;
-    pub const IM_STATUS_UNSUPPORTED_EVENT:     u8 = 0xC7;
+    pub const IM_STATUS_INVALID_ACTION: u8 = 0x80;
+    pub const IM_STATUS_UNSUPPORTED_CLUSTER: u8 = 0xC3;
+    pub const IM_STATUS_UNSUPPORTED_EVENT: u8 = 0xC7;
 
     pub fn encode(&self) -> Result<Vec<u8>> {
         let mut out = Vec::with_capacity(1024);
@@ -187,7 +187,6 @@ impl ProtocolMessageHeader {
     }
 }
 
-
 #[derive(Debug, Clone, Copy)]
 pub enum SecureChannelGeneralCode {
     Success = 0,
@@ -208,7 +207,7 @@ pub enum SecureChannelGeneralCode {
     PermissionDenied = 15,
     DataLoss = 16,
     MessageTooLarge = 17,
-    Unknown = 0xffff
+    Unknown = 0xffff,
 }
 
 impl From<u16> for SecureChannelGeneralCode {
@@ -232,7 +231,7 @@ impl From<u16> for SecureChannelGeneralCode {
             15 => SecureChannelGeneralCode::PermissionDenied,
             16 => SecureChannelGeneralCode::DataLoss,
             17 => SecureChannelGeneralCode::MessageTooLarge,
-            _ => SecureChannelGeneralCode::Unknown
+            _ => SecureChannelGeneralCode::Unknown,
         }
     }
 }
@@ -271,13 +270,15 @@ pub enum SecureChannelProtocolCode {
     CloseSession = 3,
     Busy = 4,
     RequiredCatMismatch = 5,
-    Unknown = 0xffff
+    Unknown = 0xffff,
 }
 
 impl std::fmt::Display for SecureChannelProtocolCode {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            SecureChannelProtocolCode::SessionEstablishmentSuccess => write!(f, "SESSION_ESTABLISHMENT_SUCCESS"),
+            SecureChannelProtocolCode::SessionEstablishmentSuccess => {
+                write!(f, "SESSION_ESTABLISHMENT_SUCCESS")
+            }
             SecureChannelProtocolCode::NoSharedTrustRoots => write!(f, "NO_SHARED_TRUST_ROOTS"),
             SecureChannelProtocolCode::InvalidParameter => write!(f, "INVALID_PARAMETER"),
             SecureChannelProtocolCode::CloseSession => write!(f, "CLOSE_SESSION"),
@@ -315,7 +316,7 @@ impl std::fmt::Display for StatusReportInfo {
             return write!(f, "StatusReportInfo: OK");
         }
         let gc = Into::<SecureChannelGeneralCode>::into(self.general_code);
-        match self.protocol_id as u16{
+        match self.protocol_id as u16 {
             ProtocolMessageHeader::PROTOCOL_ID_SECURE_CHANNEL => {
                 let pc = Into::<SecureChannelProtocolCode>::into(self.protocol_code);
                 write!(
@@ -323,14 +324,14 @@ impl std::fmt::Display for StatusReportInfo {
                     "StatusReportInfo: general_code={}, protocol_id={}, protocol_code={}",
                     gc, self.protocol_id, pc
                 )
-
-            },
+            }
             _ => {
-                write!(f, "StatusReportInfo: general_code={}, protocol_id={}, protocol_code={}",
+                write!(
+                    f,
+                    "StatusReportInfo: general_code={}, protocol_id={}, protocol_code={}",
                     gc, self.protocol_id, self.protocol_code
                 )
             }
-
         }
     }
 }
@@ -360,7 +361,9 @@ impl StatusReportInfo {
     /// Returns the Minimum Wait Time (ms) from the protocol-specific data of a SC BUSY response.
     /// Per Matter spec this is u32 LE; some stacks emit u16 -- both are accepted.
     pub fn minimum_wait_time_ms(&self) -> Option<u32> {
-        if !self.is_busy() { return None; }
+        if !self.is_busy() {
+            return None;
+        }
         match self.protocol_data.len() {
             n if n >= 4 => Some(u32::from_le_bytes(self.protocol_data[..4].try_into().ok()?)),
             2 => Some(u16::from_le_bytes(self.protocol_data[..2].try_into().ok()?) as u32),
@@ -626,7 +629,13 @@ pub fn im_read_request(endpoint: u16, cluster: u32, attr: u32, exchange: u16) ->
     Ok(tlv.data)
 }
 
-pub fn im_write_request(endpoint: u16, cluster: u32, attr: u32, exchange: u16, data: &[u8]) -> Result<Vec<u8>> {
+pub fn im_write_request(
+    endpoint: u16,
+    cluster: u32,
+    attr: u32,
+    exchange: u16,
+    data: &[u8],
+) -> Result<Vec<u8>> {
     let b = ProtocolMessageHeader {
         exchange_flags: 5,
         opcode: ProtocolMessageHeader::INTERACTION_OPCODE_WRITE_REQ,
@@ -660,7 +669,13 @@ pub fn im_write_request(endpoint: u16, cluster: u32, attr: u32, exchange: u16, d
 /// Build a SubscribeRequest for an attribute path (AttributeRequests, tag 3).
 /// `keep_subscriptions`: if true the device keeps existing subscriptions alive;
 /// if false the device cancels all prior subscriptions before creating this one.
-pub fn im_subscribe_request_attr(endpoint: Option<u16>, cluster: Option<u32>, attr: Option<u32>, exchange: u16, keep_subscriptions: bool) -> Result<Vec<u8>> {
+pub fn im_subscribe_request_attr(
+    endpoint: Option<u16>,
+    cluster: Option<u32>,
+    attr: Option<u32>,
+    exchange: u16,
+    keep_subscriptions: bool,
+) -> Result<Vec<u8>> {
     let b = ProtocolMessageHeader {
         exchange_flags: 5,
         opcode: ProtocolMessageHeader::INTERACTION_OPCODE_SUBSCRIBE_REQ,
@@ -673,9 +688,9 @@ pub fn im_subscribe_request_attr(endpoint: Option<u16>, cluster: Option<u32>, at
     let mut tlv = tlv::TlvBuffer::from_vec(b);
     tlv.write_anon_struct()?;
     tlv.write_bool(0, keep_subscriptions)?; // KeepSubscriptions
-    tlv.write_uint16(1, 10)?;       // MinIntervalFloor
-    tlv.write_uint16(2, 30)?;       // MaxIntervalCeiling
-    tlv.write_array(3)?;            // AttributeRequests
+    tlv.write_uint16(1, 10)?; // MinIntervalFloor
+    tlv.write_uint16(2, 30)?; // MaxIntervalCeiling
+    tlv.write_array(3)?; // AttributeRequests
 
     tlv.write_anon_list()?;
     if let Some(endpoint) = endpoint {
@@ -688,18 +703,24 @@ pub fn im_subscribe_request_attr(endpoint: Option<u16>, cluster: Option<u32>, at
         tlv.write_uint32(4, attr)?;
     }
 
-    tlv.write_struct_end()?;        // end AttributePathIB
-    tlv.write_struct_end()?;        // end AttributeRequests array
+    tlv.write_struct_end()?; // end AttributePathIB
+    tlv.write_struct_end()?; // end AttributeRequests array
 
-    tlv.write_bool(7, false)?;      // FabricFiltered
-    tlv.write_uint8(0xff, 10)?;     // InteractionModelRevision
+    tlv.write_bool(7, false)?; // FabricFiltered
+    tlv.write_uint8(0xff, 10)?; // InteractionModelRevision
     tlv.write_struct_end()?;
     Ok(tlv.data)
 }
 
 /// Build a SubscribeRequest for an event path (EventRequests, tag 4).
 /// Any `None` field is omitted from the EventPathIB, acting as a wildcard.
-pub fn im_subscribe_request_event(endpoint: Option<u16>, cluster: Option<u32>, event: Option<u32>, exchange: u16, keep_subscriptions: bool) -> Result<Vec<u8>> {
+pub fn im_subscribe_request_event(
+    endpoint: Option<u16>,
+    cluster: Option<u32>,
+    event: Option<u32>,
+    exchange: u16,
+    keep_subscriptions: bool,
+) -> Result<Vec<u8>> {
     let b = ProtocolMessageHeader {
         exchange_flags: 5,
         opcode: ProtocolMessageHeader::INTERACTION_OPCODE_SUBSCRIBE_REQ,
@@ -714,7 +735,7 @@ pub fn im_subscribe_request_event(endpoint: Option<u16>, cluster: Option<u32>, e
     tlv.write_bool(0, keep_subscriptions)?;
     tlv.write_uint16(1, 0)?;
     tlv.write_uint16(2, 60)?;
-    tlv.write_array(4)?;            // EventRequests
+    tlv.write_array(4)?; // EventRequests
 
     tlv.write_anon_list()?;
     if let Some(endpoint) = endpoint {
@@ -728,8 +749,8 @@ pub fn im_subscribe_request_event(endpoint: Option<u16>, cluster: Option<u32>, e
     }
     tlv.write_bool(4, true)?; // urgent
 
-    tlv.write_struct_end()?;        // end EventPathIB
-    tlv.write_struct_end()?;        // end EventRequests array
+    tlv.write_struct_end()?; // end EventPathIB
+    tlv.write_struct_end()?; // end EventRequests array
 
     tlv.write_bool(7, false)?;
     tlv.write_uint8(0xff, 10)?;
@@ -751,13 +772,13 @@ pub fn im_unsubscribe_all(exchange: u16) -> Result<Vec<u8>> {
 
     let mut tlv = tlv::TlvBuffer::from_vec(b);
     tlv.write_anon_struct()?;
-    tlv.write_bool(0, false)?;       // KeepSubscriptions = false - cancel all
-    tlv.write_uint16(1, 0)?;         // MinIntervalFloor
-    tlv.write_uint16(2, 0)?;         // MaxIntervalCeiling
-    tlv.write_array(3)?;             // AttributeRequests - empty
+    tlv.write_bool(0, false)?; // KeepSubscriptions = false - cancel all
+    tlv.write_uint16(1, 0)?; // MinIntervalFloor
+    tlv.write_uint16(2, 0)?; // MaxIntervalCeiling
+    tlv.write_array(3)?; // AttributeRequests - empty
     tlv.write_struct_end()?;
-    tlv.write_bool(7, false)?;       // FabricFiltered
-    tlv.write_uint8(0xff, 10)?;      // InteractionModelRevision
+    tlv.write_bool(7, false)?; // FabricFiltered
+    tlv.write_uint8(0xff, 10)?; // InteractionModelRevision
     tlv.write_struct_end()?;
     Ok(tlv.data)
 }

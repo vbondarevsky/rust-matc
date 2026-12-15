@@ -73,8 +73,12 @@ pub(crate) fn matter_cert_to_x509_tbs(matter_cert: &[u8]) -> Result<Vec<u8>> {
     let issuer_ca_id = cert
         .get_int(&[3, 20])
         .context("matter cert: issuer ca id missing")?;
-    let not_before = cert.get_int(&[4]).context("matter cert: not_before missing")? as u32;
-    let not_after = cert.get_int(&[5]).context("matter cert: not_after missing")? as u32;
+    let not_before = cert
+        .get_int(&[4])
+        .context("matter cert: not_before missing")? as u32;
+    let not_after = cert
+        .get_int(&[5])
+        .context("matter cert: not_after missing")? as u32;
     let public_key = cert
         .get_octet_string(&[9])
         .context("matter cert: public key missing")?;
@@ -380,7 +384,11 @@ mod tests {
                 _ => panic!("unsupported DER length"),
             };
             let expected_tbs = der_element(&x509[header..]);
-            assert_eq!(tbs, expected_tbs, "reconstructed TBS must match original (is_ca={})", is_ca);
+            assert_eq!(
+                tbs, expected_tbs,
+                "reconstructed TBS must match original (is_ca={})",
+                is_ca
+            );
 
             let cert_tlv = tlv::decode_tlv(&matter)?;
             let sig = cert_tlv.get_octet_string(&[11]).unwrap();

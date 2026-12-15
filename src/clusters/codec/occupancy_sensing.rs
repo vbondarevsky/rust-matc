@@ -9,7 +9,6 @@ use crate::tlv;
 use anyhow;
 use serde_json;
 
-
 // Enum definitions
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -94,7 +93,9 @@ pub fn decode_occupancy(inp: &tlv::TlvItemValue) -> anyhow::Result<Occupancy> {
 }
 
 /// Decode OccupancySensorType attribute (0x0001)
-pub fn decode_occupancy_sensor_type(inp: &tlv::TlvItemValue) -> anyhow::Result<OccupancySensorType> {
+pub fn decode_occupancy_sensor_type(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<OccupancySensorType> {
     if let tlv::TlvItemValue::Int(v) = inp {
         OccupancySensorType::from_u8(*v as u8).ok_or_else(|| anyhow::anyhow!("Invalid enum value"))
     } else {
@@ -103,7 +104,9 @@ pub fn decode_occupancy_sensor_type(inp: &tlv::TlvItemValue) -> anyhow::Result<O
 }
 
 /// Decode OccupancySensorTypeBitmap attribute (0x0002)
-pub fn decode_occupancy_sensor_type_bitmap(inp: &tlv::TlvItemValue) -> anyhow::Result<OccupancySensorTypeBitmap> {
+pub fn decode_occupancy_sensor_type_bitmap(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<OccupancySensorTypeBitmap> {
     if let tlv::TlvItemValue::Int(v) = inp {
         Ok(*v as u8)
     } else {
@@ -124,11 +127,14 @@ pub fn decode_hold_time(inp: &tlv::TlvItemValue) -> anyhow::Result<u16> {
 pub fn decode_hold_time_limits(inp: &tlv::TlvItemValue) -> anyhow::Result<HoldTimeLimits> {
     if let tlv::TlvItemValue::List(_fields) = inp {
         // Struct with fields
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(HoldTimeLimits {
-                hold_time_min: item.get_int(&[0]).map(|v| v as u16),
-                hold_time_max: item.get_int(&[1]).map(|v| v as u16),
-                hold_time_default: item.get_int(&[2]).map(|v| v as u16),
+            hold_time_min: item.get_int(&[0]).map(|v| v as u16),
+            hold_time_max: item.get_int(&[1]).map(|v| v as u16),
+            hold_time_default: item.get_int(&[2]).map(|v| v as u16),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -163,7 +169,9 @@ pub fn decode_pir_unoccupied_to_occupied_threshold(inp: &tlv::TlvItemValue) -> a
 }
 
 /// Decode UltrasonicOccupiedToUnoccupiedDelay attribute (0x0020)
-pub fn decode_ultrasonic_occupied_to_unoccupied_delay(inp: &tlv::TlvItemValue) -> anyhow::Result<u16> {
+pub fn decode_ultrasonic_occupied_to_unoccupied_delay(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<u16> {
     if let tlv::TlvItemValue::Int(v) = inp {
         Ok(*v as u16)
     } else {
@@ -172,7 +180,9 @@ pub fn decode_ultrasonic_occupied_to_unoccupied_delay(inp: &tlv::TlvItemValue) -
 }
 
 /// Decode UltrasonicUnoccupiedToOccupiedDelay attribute (0x0021)
-pub fn decode_ultrasonic_unoccupied_to_occupied_delay(inp: &tlv::TlvItemValue) -> anyhow::Result<u16> {
+pub fn decode_ultrasonic_unoccupied_to_occupied_delay(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<u16> {
     if let tlv::TlvItemValue::Int(v) = inp {
         Ok(*v as u16)
     } else {
@@ -181,7 +191,9 @@ pub fn decode_ultrasonic_unoccupied_to_occupied_delay(inp: &tlv::TlvItemValue) -
 }
 
 /// Decode UltrasonicUnoccupiedToOccupiedThreshold attribute (0x0022)
-pub fn decode_ultrasonic_unoccupied_to_occupied_threshold(inp: &tlv::TlvItemValue) -> anyhow::Result<u8> {
+pub fn decode_ultrasonic_unoccupied_to_occupied_threshold(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<u8> {
     if let tlv::TlvItemValue::Int(v) = inp {
         Ok(*v as u8)
     } else {
@@ -190,7 +202,9 @@ pub fn decode_ultrasonic_unoccupied_to_occupied_threshold(inp: &tlv::TlvItemValu
 }
 
 /// Decode PhysicalContactOccupiedToUnoccupiedDelay attribute (0x0030)
-pub fn decode_physical_contact_occupied_to_unoccupied_delay(inp: &tlv::TlvItemValue) -> anyhow::Result<u16> {
+pub fn decode_physical_contact_occupied_to_unoccupied_delay(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<u16> {
     if let tlv::TlvItemValue::Int(v) = inp {
         Ok(*v as u16)
     } else {
@@ -199,7 +213,9 @@ pub fn decode_physical_contact_occupied_to_unoccupied_delay(inp: &tlv::TlvItemVa
 }
 
 /// Decode PhysicalContactUnoccupiedToOccupiedDelay attribute (0x0031)
-pub fn decode_physical_contact_unoccupied_to_occupied_delay(inp: &tlv::TlvItemValue) -> anyhow::Result<u16> {
+pub fn decode_physical_contact_unoccupied_to_occupied_delay(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<u16> {
     if let tlv::TlvItemValue::Int(v) = inp {
         Ok(*v as u16)
     } else {
@@ -208,14 +224,15 @@ pub fn decode_physical_contact_unoccupied_to_occupied_delay(inp: &tlv::TlvItemVa
 }
 
 /// Decode PhysicalContactUnoccupiedToOccupiedThreshold attribute (0x0032)
-pub fn decode_physical_contact_unoccupied_to_occupied_threshold(inp: &tlv::TlvItemValue) -> anyhow::Result<u8> {
+pub fn decode_physical_contact_unoccupied_to_occupied_threshold(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<u8> {
     if let tlv::TlvItemValue::Int(v) = inp {
         Ok(*v as u8)
     } else {
         Err(anyhow::anyhow!("Expected UInt8"))
     }
 }
-
 
 // JSON dispatcher function
 
@@ -228,97 +245,76 @@ pub fn decode_physical_contact_unoccupied_to_occupied_threshold(inp: &tlv::TlvIt
 ///
 /// # Returns
 /// JSON string representation of the decoded value or error
-pub fn decode_attribute_json(cluster_id: u32, attribute_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_attribute_json(
+    cluster_id: u32,
+    attribute_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     // Verify this is the correct cluster
     if ![0x0406].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x0406], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x0406], got {}\"}}",
+            cluster_id
+        );
     }
 
     match attribute_id {
-        0x0000 => {
-            match decode_occupancy(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0001 => {
-            match decode_occupancy_sensor_type(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0002 => {
-            match decode_occupancy_sensor_type_bitmap(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0003 => {
-            match decode_hold_time(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0004 => {
-            match decode_hold_time_limits(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0010 => {
-            match decode_pir_occupied_to_unoccupied_delay(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0011 => {
-            match decode_pir_unoccupied_to_occupied_delay(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0012 => {
-            match decode_pir_unoccupied_to_occupied_threshold(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0020 => {
-            match decode_ultrasonic_occupied_to_unoccupied_delay(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0021 => {
-            match decode_ultrasonic_unoccupied_to_occupied_delay(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0022 => {
-            match decode_ultrasonic_unoccupied_to_occupied_threshold(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0030 => {
-            match decode_physical_contact_occupied_to_unoccupied_delay(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0031 => {
-            match decode_physical_contact_unoccupied_to_occupied_delay(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0032 => {
-            match decode_physical_contact_unoccupied_to_occupied_threshold(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x0000 => match decode_occupancy(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0001 => match decode_occupancy_sensor_type(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0002 => match decode_occupancy_sensor_type_bitmap(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0003 => match decode_hold_time(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0004 => match decode_hold_time_limits(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0010 => match decode_pir_occupied_to_unoccupied_delay(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0011 => match decode_pir_unoccupied_to_occupied_delay(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0012 => match decode_pir_unoccupied_to_occupied_threshold(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0020 => match decode_ultrasonic_occupied_to_unoccupied_delay(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0021 => match decode_ultrasonic_unoccupied_to_occupied_delay(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0022 => match decode_ultrasonic_unoccupied_to_occupied_threshold(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0030 => match decode_physical_contact_occupied_to_unoccupied_delay(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0031 => match decode_physical_contact_unoccupied_to_occupied_delay(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0032 => match decode_physical_contact_unoccupied_to_occupied_threshold(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown attribute ID: {}\"}}", attribute_id),
     }
 }
@@ -349,85 +345,169 @@ pub fn get_attribute_list() -> Vec<(u32, &'static str)> {
 // Typed facade (invokes + reads)
 
 /// Read `Occupancy` attribute from cluster `Occupancy Sensing`.
-pub async fn read_occupancy(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Occupancy> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_OCCUPANCY_SENSING, crate::clusters::defs::CLUSTER_OCCUPANCY_SENSING_ATTR_ID_OCCUPANCY).await?;
+pub async fn read_occupancy(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Occupancy> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_OCCUPANCY_SENSING,
+            crate::clusters::defs::CLUSTER_OCCUPANCY_SENSING_ATTR_ID_OCCUPANCY,
+        )
+        .await?;
     decode_occupancy(&tlv)
 }
 
 /// Read `OccupancySensorType` attribute from cluster `Occupancy Sensing`.
-pub async fn read_occupancy_sensor_type(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<OccupancySensorType> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_OCCUPANCY_SENSING, crate::clusters::defs::CLUSTER_OCCUPANCY_SENSING_ATTR_ID_OCCUPANCYSENSORTYPE).await?;
+pub async fn read_occupancy_sensor_type(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<OccupancySensorType> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_OCCUPANCY_SENSING,
+            crate::clusters::defs::CLUSTER_OCCUPANCY_SENSING_ATTR_ID_OCCUPANCYSENSORTYPE,
+        )
+        .await?;
     decode_occupancy_sensor_type(&tlv)
 }
 
 /// Read `OccupancySensorTypeBitmap` attribute from cluster `Occupancy Sensing`.
-pub async fn read_occupancy_sensor_type_bitmap(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<OccupancySensorTypeBitmap> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_OCCUPANCY_SENSING, crate::clusters::defs::CLUSTER_OCCUPANCY_SENSING_ATTR_ID_OCCUPANCYSENSORTYPEBITMAP).await?;
+pub async fn read_occupancy_sensor_type_bitmap(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<OccupancySensorTypeBitmap> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_OCCUPANCY_SENSING,
+            crate::clusters::defs::CLUSTER_OCCUPANCY_SENSING_ATTR_ID_OCCUPANCYSENSORTYPEBITMAP,
+        )
+        .await?;
     decode_occupancy_sensor_type_bitmap(&tlv)
 }
 
 /// Read `HoldTime` attribute from cluster `Occupancy Sensing`.
-pub async fn read_hold_time(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_OCCUPANCY_SENSING, crate::clusters::defs::CLUSTER_OCCUPANCY_SENSING_ATTR_ID_HOLDTIME).await?;
+pub async fn read_hold_time(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_OCCUPANCY_SENSING,
+            crate::clusters::defs::CLUSTER_OCCUPANCY_SENSING_ATTR_ID_HOLDTIME,
+        )
+        .await?;
     decode_hold_time(&tlv)
 }
 
 /// Read `HoldTimeLimits` attribute from cluster `Occupancy Sensing`.
-pub async fn read_hold_time_limits(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<HoldTimeLimits> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_OCCUPANCY_SENSING, crate::clusters::defs::CLUSTER_OCCUPANCY_SENSING_ATTR_ID_HOLDTIMELIMITS).await?;
+pub async fn read_hold_time_limits(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<HoldTimeLimits> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_OCCUPANCY_SENSING,
+            crate::clusters::defs::CLUSTER_OCCUPANCY_SENSING_ATTR_ID_HOLDTIMELIMITS,
+        )
+        .await?;
     decode_hold_time_limits(&tlv)
 }
 
 /// Read `PIROccupiedToUnoccupiedDelay` attribute from cluster `Occupancy Sensing`.
-pub async fn read_pir_occupied_to_unoccupied_delay(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_OCCUPANCY_SENSING, crate::clusters::defs::CLUSTER_OCCUPANCY_SENSING_ATTR_ID_PIROCCUPIEDTOUNOCCUPIEDDELAY).await?;
+pub async fn read_pir_occupied_to_unoccupied_delay(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_OCCUPANCY_SENSING,
+            crate::clusters::defs::CLUSTER_OCCUPANCY_SENSING_ATTR_ID_PIROCCUPIEDTOUNOCCUPIEDDELAY,
+        )
+        .await?;
     decode_pir_occupied_to_unoccupied_delay(&tlv)
 }
 
 /// Read `PIRUnoccupiedToOccupiedDelay` attribute from cluster `Occupancy Sensing`.
-pub async fn read_pir_unoccupied_to_occupied_delay(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_OCCUPANCY_SENSING, crate::clusters::defs::CLUSTER_OCCUPANCY_SENSING_ATTR_ID_PIRUNOCCUPIEDTOOCCUPIEDDELAY).await?;
+pub async fn read_pir_unoccupied_to_occupied_delay(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_OCCUPANCY_SENSING,
+            crate::clusters::defs::CLUSTER_OCCUPANCY_SENSING_ATTR_ID_PIRUNOCCUPIEDTOOCCUPIEDDELAY,
+        )
+        .await?;
     decode_pir_unoccupied_to_occupied_delay(&tlv)
 }
 
 /// Read `PIRUnoccupiedToOccupiedThreshold` attribute from cluster `Occupancy Sensing`.
-pub async fn read_pir_unoccupied_to_occupied_threshold(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u8> {
+pub async fn read_pir_unoccupied_to_occupied_threshold(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u8> {
     let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_OCCUPANCY_SENSING, crate::clusters::defs::CLUSTER_OCCUPANCY_SENSING_ATTR_ID_PIRUNOCCUPIEDTOOCCUPIEDTHRESHOLD).await?;
     decode_pir_unoccupied_to_occupied_threshold(&tlv)
 }
 
 /// Read `UltrasonicOccupiedToUnoccupiedDelay` attribute from cluster `Occupancy Sensing`.
-pub async fn read_ultrasonic_occupied_to_unoccupied_delay(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u16> {
+pub async fn read_ultrasonic_occupied_to_unoccupied_delay(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u16> {
     let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_OCCUPANCY_SENSING, crate::clusters::defs::CLUSTER_OCCUPANCY_SENSING_ATTR_ID_ULTRASONICOCCUPIEDTOUNOCCUPIEDDELAY).await?;
     decode_ultrasonic_occupied_to_unoccupied_delay(&tlv)
 }
 
 /// Read `UltrasonicUnoccupiedToOccupiedDelay` attribute from cluster `Occupancy Sensing`.
-pub async fn read_ultrasonic_unoccupied_to_occupied_delay(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u16> {
+pub async fn read_ultrasonic_unoccupied_to_occupied_delay(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u16> {
     let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_OCCUPANCY_SENSING, crate::clusters::defs::CLUSTER_OCCUPANCY_SENSING_ATTR_ID_ULTRASONICUNOCCUPIEDTOOCCUPIEDDELAY).await?;
     decode_ultrasonic_unoccupied_to_occupied_delay(&tlv)
 }
 
 /// Read `UltrasonicUnoccupiedToOccupiedThreshold` attribute from cluster `Occupancy Sensing`.
-pub async fn read_ultrasonic_unoccupied_to_occupied_threshold(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u8> {
+pub async fn read_ultrasonic_unoccupied_to_occupied_threshold(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u8> {
     let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_OCCUPANCY_SENSING, crate::clusters::defs::CLUSTER_OCCUPANCY_SENSING_ATTR_ID_ULTRASONICUNOCCUPIEDTOOCCUPIEDTHRESHOLD).await?;
     decode_ultrasonic_unoccupied_to_occupied_threshold(&tlv)
 }
 
 /// Read `PhysicalContactOccupiedToUnoccupiedDelay` attribute from cluster `Occupancy Sensing`.
-pub async fn read_physical_contact_occupied_to_unoccupied_delay(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u16> {
+pub async fn read_physical_contact_occupied_to_unoccupied_delay(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u16> {
     let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_OCCUPANCY_SENSING, crate::clusters::defs::CLUSTER_OCCUPANCY_SENSING_ATTR_ID_PHYSICALCONTACTOCCUPIEDTOUNOCCUPIEDDELAY).await?;
     decode_physical_contact_occupied_to_unoccupied_delay(&tlv)
 }
 
 /// Read `PhysicalContactUnoccupiedToOccupiedDelay` attribute from cluster `Occupancy Sensing`.
-pub async fn read_physical_contact_unoccupied_to_occupied_delay(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u16> {
+pub async fn read_physical_contact_unoccupied_to_occupied_delay(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u16> {
     let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_OCCUPANCY_SENSING, crate::clusters::defs::CLUSTER_OCCUPANCY_SENSING_ATTR_ID_PHYSICALCONTACTUNOCCUPIEDTOOCCUPIEDDELAY).await?;
     decode_physical_contact_unoccupied_to_occupied_delay(&tlv)
 }
 
 /// Read `PhysicalContactUnoccupiedToOccupiedThreshold` attribute from cluster `Occupancy Sensing`.
-pub async fn read_physical_contact_unoccupied_to_occupied_threshold(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u8> {
+pub async fn read_physical_contact_unoccupied_to_occupied_threshold(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u8> {
     let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_OCCUPANCY_SENSING, crate::clusters::defs::CLUSTER_OCCUPANCY_SENSING_ATTR_ID_PHYSICALCONTACTUNOCCUPIEDTOOCCUPIEDTHRESHOLD).await?;
     decode_physical_contact_unoccupied_to_occupied_threshold(&tlv)
 }
@@ -440,33 +520,42 @@ pub struct OccupancyChangedEvent {
 // Event decoders
 
 /// Decode OccupancyChanged event (0x00, priority: info)
-pub fn decode_occupancy_changed_event(inp: &tlv::TlvItemValue) -> anyhow::Result<OccupancyChangedEvent> {
+pub fn decode_occupancy_changed_event(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<OccupancyChangedEvent> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(OccupancyChangedEvent {
-                                occupancy: item.get_int(&[0]).map(|v| v as u8),
+            occupancy: item.get_int(&[0]).map(|v| v as u8),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
     }
 }
 
-
 // Event JSON dispatcher
 
 /// Decode event value and return as JSON string
-pub fn decode_event_json(cluster_id: u32, event_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_event_json(
+    cluster_id: u32,
+    event_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     if ![0x0406].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x0406], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x0406], got {}\"}}",
+            cluster_id
+        );
     }
 
     match event_id {
-        0x00 => {
-            match decode_occupancy_changed_event(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x00 => match decode_occupancy_changed_event(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown event ID: {}\"}}", event_id),
     }
 }
@@ -476,8 +565,5 @@ pub fn decode_event_json(cluster_id: u32, event_id: u32, tlv_value: &crate::tlv:
 /// # Returns
 /// Vector of tuples containing (event_id, event_name)
 pub fn get_event_list() -> Vec<(u32, &'static str)> {
-    vec![
-        (0x00, "OccupancyChanged"),
-    ]
+    vec![(0x00, "OccupancyChanged")]
 }
-

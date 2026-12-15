@@ -9,27 +9,34 @@ use crate::tlv;
 use anyhow;
 use serde_json;
 
-
 // Command encoders
 
 /// Encode GetSetupPIN command (0x00)
 pub fn encode_get_setup_pin(temp_account_identifier: String) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::String(temp_account_identifier)).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::String(temp_account_identifier),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
 
 /// Encode Login command (0x02)
-pub fn encode_login(temp_account_identifier: String, setup_pin: String, node: Option<u64>) -> anyhow::Result<Vec<u8>> {
+pub fn encode_login(
+    temp_account_identifier: String,
+    setup_pin: String,
+    node: Option<u64>,
+) -> anyhow::Result<Vec<u8>> {
     let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
         (0, tlv::TlvItemValueEnc::String(temp_account_identifier)).into(),
         (1, tlv::TlvItemValueEnc::String(setup_pin)).into(),
     ];
-    if let Some(x) = node { tlv_fields.push((2, tlv::TlvItemValueEnc::UInt64(x)).into()); }
+    if let Some(x) = node {
+        tlv_fields.push((2, tlv::TlvItemValueEnc::UInt64(x)).into());
+    }
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(tlv_fields),
@@ -40,7 +47,9 @@ pub fn encode_login(temp_account_identifier: String, setup_pin: String, node: Op
 /// Encode Logout command (0x03)
 pub fn encode_logout(node: Option<u64>) -> anyhow::Result<Vec<u8>> {
     let mut tlv_fields: Vec<tlv::TlvItemEnc> = Vec::new();
-    if let Some(x) = node { tlv_fields.push((0, tlv::TlvItemValueEnc::UInt64(x)).into()); }
+    if let Some(x) = node {
+        tlv_fields.push((0, tlv::TlvItemValueEnc::UInt64(x)).into());
+    }
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(tlv_fields),
@@ -51,11 +60,7 @@ pub fn encode_logout(node: Option<u64>) -> anyhow::Result<Vec<u8>> {
 // Command listing
 
 pub fn get_command_list() -> Vec<(u32, &'static str)> {
-    vec![
-        (0x00, "GetSetupPIN"),
-        (0x02, "Login"),
-        (0x03, "Logout"),
-    ]
+    vec![(0x00, "GetSetupPIN"), (0x02, "Login"), (0x03, "Logout")]
 }
 
 pub fn get_command_name(cmd_id: u32) -> Option<&'static str> {
@@ -69,17 +74,43 @@ pub fn get_command_name(cmd_id: u32) -> Option<&'static str> {
 
 pub fn get_command_schema(cmd_id: u32) -> Option<Vec<crate::clusters::codec::CommandField>> {
     match cmd_id {
-        0x00 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "temp_account_identifier", kind: crate::clusters::codec::FieldKind::String, optional: false, nullable: false },
-        ]),
+        0x00 => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "temp_account_identifier",
+            kind: crate::clusters::codec::FieldKind::String,
+            optional: false,
+            nullable: false,
+        }]),
         0x02 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "temp_account_identifier", kind: crate::clusters::codec::FieldKind::String, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "setup_pin", kind: crate::clusters::codec::FieldKind::String, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 2, name: "node", kind: crate::clusters::codec::FieldKind::U64, optional: true, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "temp_account_identifier",
+                kind: crate::clusters::codec::FieldKind::String,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "setup_pin",
+                kind: crate::clusters::codec::FieldKind::String,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 2,
+                name: "node",
+                kind: crate::clusters::codec::FieldKind::U64,
+                optional: true,
+                nullable: false,
+            },
         ]),
-        0x03 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "node", kind: crate::clusters::codec::FieldKind::U64, optional: true, nullable: false },
-        ]),
+        0x03 => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "node",
+            kind: crate::clusters::codec::FieldKind::U64,
+            optional: true,
+            nullable: false,
+        }]),
         _ => None,
     }
 }
@@ -87,18 +118,20 @@ pub fn get_command_schema(cmd_id: u32) -> Option<Vec<crate::clusters::codec::Com
 pub fn encode_command_json(cmd_id: u32, args: &serde_json::Value) -> anyhow::Result<Vec<u8>> {
     match cmd_id {
         0x00 => {
-        let temp_account_identifier = crate::clusters::codec::json_util::get_string(args, "temp_account_identifier")?;
-        encode_get_setup_pin(temp_account_identifier)
+            let temp_account_identifier =
+                crate::clusters::codec::json_util::get_string(args, "temp_account_identifier")?;
+            encode_get_setup_pin(temp_account_identifier)
         }
         0x02 => {
-        let temp_account_identifier = crate::clusters::codec::json_util::get_string(args, "temp_account_identifier")?;
-        let setup_pin = crate::clusters::codec::json_util::get_string(args, "setup_pin")?;
-        let node = crate::clusters::codec::json_util::get_opt_u64(args, "node")?;
-        encode_login(temp_account_identifier, setup_pin, node)
+            let temp_account_identifier =
+                crate::clusters::codec::json_util::get_string(args, "temp_account_identifier")?;
+            let setup_pin = crate::clusters::codec::json_util::get_string(args, "setup_pin")?;
+            let node = crate::clusters::codec::json_util::get_opt_u64(args, "node")?;
+            encode_login(temp_account_identifier, setup_pin, node)
         }
         0x03 => {
-        let node = crate::clusters::codec::json_util::get_opt_u64(args, "node")?;
-        encode_logout(node)
+            let node = crate::clusters::codec::json_util::get_opt_u64(args, "node")?;
+            encode_logout(node)
         }
         _ => Err(anyhow::anyhow!("unknown command ID: 0x{:02X}", cmd_id)),
     }
@@ -112,11 +145,16 @@ pub struct GetSetupPINResponse {
 // Command response decoders
 
 /// Decode GetSetupPINResponse command response (01)
-pub fn decode_get_setup_pin_response(inp: &tlv::TlvItemValue) -> anyhow::Result<GetSetupPINResponse> {
+pub fn decode_get_setup_pin_response(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<GetSetupPINResponse> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(GetSetupPINResponse {
-                setup_pin: item.get_string_owned(&[0]),
+            setup_pin: item.get_string_owned(&[0]),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -126,20 +164,53 @@ pub fn decode_get_setup_pin_response(inp: &tlv::TlvItemValue) -> anyhow::Result<
 // Typed facade (invokes + reads)
 
 /// Invoke `GetSetupPIN` command on cluster `Account Login`.
-pub async fn get_setup_pin(conn: &crate::controller::Connection, endpoint: u16, temp_account_identifier: String) -> anyhow::Result<GetSetupPINResponse> {
-    let tlv = conn.invoke_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ACCOUNT_LOGIN, crate::clusters::defs::CLUSTER_ACCOUNT_LOGIN_CMD_ID_GETSETUPPIN, &encode_get_setup_pin(temp_account_identifier)?).await?;
+pub async fn get_setup_pin(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    temp_account_identifier: String,
+) -> anyhow::Result<GetSetupPINResponse> {
+    let tlv = conn
+        .invoke_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_ACCOUNT_LOGIN,
+            crate::clusters::defs::CLUSTER_ACCOUNT_LOGIN_CMD_ID_GETSETUPPIN,
+            &encode_get_setup_pin(temp_account_identifier)?,
+        )
+        .await?;
     decode_get_setup_pin_response(&tlv)
 }
 
 /// Invoke `Login` command on cluster `Account Login`.
-pub async fn login(conn: &crate::controller::Connection, endpoint: u16, temp_account_identifier: String, setup_pin: String, node: Option<u64>) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_ACCOUNT_LOGIN, crate::clusters::defs::CLUSTER_ACCOUNT_LOGIN_CMD_ID_LOGIN, &encode_login(temp_account_identifier, setup_pin, node)?).await?;
+pub async fn login(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    temp_account_identifier: String,
+    setup_pin: String,
+    node: Option<u64>,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_ACCOUNT_LOGIN,
+        crate::clusters::defs::CLUSTER_ACCOUNT_LOGIN_CMD_ID_LOGIN,
+        &encode_login(temp_account_identifier, setup_pin, node)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `Logout` command on cluster `Account Login`.
-pub async fn logout(conn: &crate::controller::Connection, endpoint: u16, node: Option<u64>) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_ACCOUNT_LOGIN, crate::clusters::defs::CLUSTER_ACCOUNT_LOGIN_CMD_ID_LOGOUT, &encode_logout(node)?).await?;
+pub async fn logout(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    node: Option<u64>,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_ACCOUNT_LOGIN,
+        crate::clusters::defs::CLUSTER_ACCOUNT_LOGIN_CMD_ID_LOGOUT,
+        &encode_logout(node)?,
+    )
+    .await?;
     Ok(())
 }
 
@@ -153,31 +224,38 @@ pub struct LoggedOutEvent {
 /// Decode LoggedOut event (0x00, priority: critical)
 pub fn decode_logged_out_event(inp: &tlv::TlvItemValue) -> anyhow::Result<LoggedOutEvent> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(LoggedOutEvent {
-                                node: item.get_int(&[0]),
+            node: item.get_int(&[0]),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
     }
 }
 
-
 // Event JSON dispatcher
 
 /// Decode event value and return as JSON string
-pub fn decode_event_json(cluster_id: u32, event_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_event_json(
+    cluster_id: u32,
+    event_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     if ![0x050E].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x050E], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x050E], got {}\"}}",
+            cluster_id
+        );
     }
 
     match event_id {
-        0x00 => {
-            match decode_logged_out_event(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x00 => match decode_logged_out_event(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown event ID: {}\"}}", event_id),
     }
 }
@@ -187,8 +265,5 @@ pub fn decode_event_json(cluster_id: u32, event_id: u32, tlv_value: &crate::tlv:
 /// # Returns
 /// Vector of tuples containing (event_id, event_name)
 pub fn get_event_list() -> Vec<(u32, &'static str)> {
-    vec![
-        (0x00, "LoggedOut"),
-    ]
+    vec![(0x00, "LoggedOut")]
 }
-

@@ -9,7 +9,6 @@ use crate::tlv;
 use anyhow;
 use serde_json;
 
-
 // Enum definitions
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -99,10 +98,13 @@ pub fn decode_product_id(inp: &tlv::TlvItemValue) -> anyhow::Result<u16> {
 pub fn decode_application(inp: &tlv::TlvItemValue) -> anyhow::Result<Application> {
     if let tlv::TlvItemValue::List(_fields) = inp {
         // Struct with fields
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(Application {
-                catalog_vendor_id: item.get_int(&[0]).map(|v| v as u16),
-                application_id: item.get_string_owned(&[1]),
+            catalog_vendor_id: item.get_int(&[0]).map(|v| v as u16),
+            application_id: item.get_string_owned(&[1]),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -140,7 +142,6 @@ pub fn decode_allowed_vendor_list(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec
     Ok(res)
 }
 
-
 // JSON dispatcher function
 
 /// Decode attribute value and return as JSON string
@@ -152,61 +153,52 @@ pub fn decode_allowed_vendor_list(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec
 ///
 /// # Returns
 /// JSON string representation of the decoded value or error
-pub fn decode_attribute_json(cluster_id: u32, attribute_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_attribute_json(
+    cluster_id: u32,
+    attribute_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     // Verify this is the correct cluster
     if ![0x050D].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x050D], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x050D], got {}\"}}",
+            cluster_id
+        );
     }
 
     match attribute_id {
-        0x0000 => {
-            match decode_vendor_name(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0001 => {
-            match decode_vendor_id(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0002 => {
-            match decode_application_name(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0003 => {
-            match decode_product_id(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0004 => {
-            match decode_application(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0005 => {
-            match decode_status(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0006 => {
-            match decode_application_version(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0007 => {
-            match decode_allowed_vendor_list(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x0000 => match decode_vendor_name(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0001 => match decode_vendor_id(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0002 => match decode_application_name(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0003 => match decode_product_id(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0004 => match decode_application(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0005 => match decode_status(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0006 => match decode_application_version(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0007 => match decode_allowed_vendor_list(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown attribute ID: {}\"}}", attribute_id),
     }
 }
@@ -231,50 +223,121 @@ pub fn get_attribute_list() -> Vec<(u32, &'static str)> {
 // Typed facade (invokes + reads)
 
 /// Read `VendorName` attribute from cluster `Application Basic`.
-pub async fn read_vendor_name(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<String> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_APPLICATION_BASIC, crate::clusters::defs::CLUSTER_APPLICATION_BASIC_ATTR_ID_VENDORNAME).await?;
+pub async fn read_vendor_name(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<String> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_APPLICATION_BASIC,
+            crate::clusters::defs::CLUSTER_APPLICATION_BASIC_ATTR_ID_VENDORNAME,
+        )
+        .await?;
     decode_vendor_name(&tlv)
 }
 
 /// Read `VendorID` attribute from cluster `Application Basic`.
-pub async fn read_vendor_id(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_APPLICATION_BASIC, crate::clusters::defs::CLUSTER_APPLICATION_BASIC_ATTR_ID_VENDORID).await?;
+pub async fn read_vendor_id(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_APPLICATION_BASIC,
+            crate::clusters::defs::CLUSTER_APPLICATION_BASIC_ATTR_ID_VENDORID,
+        )
+        .await?;
     decode_vendor_id(&tlv)
 }
 
 /// Read `ApplicationName` attribute from cluster `Application Basic`.
-pub async fn read_application_name(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<String> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_APPLICATION_BASIC, crate::clusters::defs::CLUSTER_APPLICATION_BASIC_ATTR_ID_APPLICATIONNAME).await?;
+pub async fn read_application_name(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<String> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_APPLICATION_BASIC,
+            crate::clusters::defs::CLUSTER_APPLICATION_BASIC_ATTR_ID_APPLICATIONNAME,
+        )
+        .await?;
     decode_application_name(&tlv)
 }
 
 /// Read `ProductID` attribute from cluster `Application Basic`.
-pub async fn read_product_id(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_APPLICATION_BASIC, crate::clusters::defs::CLUSTER_APPLICATION_BASIC_ATTR_ID_PRODUCTID).await?;
+pub async fn read_product_id(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_APPLICATION_BASIC,
+            crate::clusters::defs::CLUSTER_APPLICATION_BASIC_ATTR_ID_PRODUCTID,
+        )
+        .await?;
     decode_product_id(&tlv)
 }
 
 /// Read `Application` attribute from cluster `Application Basic`.
-pub async fn read_application(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Application> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_APPLICATION_BASIC, crate::clusters::defs::CLUSTER_APPLICATION_BASIC_ATTR_ID_APPLICATION).await?;
+pub async fn read_application(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Application> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_APPLICATION_BASIC,
+            crate::clusters::defs::CLUSTER_APPLICATION_BASIC_ATTR_ID_APPLICATION,
+        )
+        .await?;
     decode_application(&tlv)
 }
 
 /// Read `Status` attribute from cluster `Application Basic`.
-pub async fn read_status(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<ApplicationStatus> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_APPLICATION_BASIC, crate::clusters::defs::CLUSTER_APPLICATION_BASIC_ATTR_ID_STATUS).await?;
+pub async fn read_status(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<ApplicationStatus> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_APPLICATION_BASIC,
+            crate::clusters::defs::CLUSTER_APPLICATION_BASIC_ATTR_ID_STATUS,
+        )
+        .await?;
     decode_status(&tlv)
 }
 
 /// Read `ApplicationVersion` attribute from cluster `Application Basic`.
-pub async fn read_application_version(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<String> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_APPLICATION_BASIC, crate::clusters::defs::CLUSTER_APPLICATION_BASIC_ATTR_ID_APPLICATIONVERSION).await?;
+pub async fn read_application_version(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<String> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_APPLICATION_BASIC,
+            crate::clusters::defs::CLUSTER_APPLICATION_BASIC_ATTR_ID_APPLICATIONVERSION,
+        )
+        .await?;
     decode_application_version(&tlv)
 }
 
 /// Read `AllowedVendorList` attribute from cluster `Application Basic`.
-pub async fn read_allowed_vendor_list(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<u16>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_APPLICATION_BASIC, crate::clusters::defs::CLUSTER_APPLICATION_BASIC_ATTR_ID_ALLOWEDVENDORLIST).await?;
+pub async fn read_allowed_vendor_list(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<u16>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_APPLICATION_BASIC,
+            crate::clusters::defs::CLUSTER_APPLICATION_BASIC_ATTR_ID_ALLOWEDVENDORLIST,
+        )
+        .await?;
     decode_allowed_vendor_list(&tlv)
 }
-

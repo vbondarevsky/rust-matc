@@ -9,9 +9,8 @@ use crate::tlv;
 use anyhow;
 use serde_json;
 
-
 // Import serialization helpers for octet strings
-use crate::clusters::helpers::{serialize_opt_bytes_as_hex};
+use crate::clusters::helpers::serialize_opt_bytes_as_hex;
 
 // Enum definitions
 
@@ -61,10 +60,11 @@ pub struct TargetInfo {
 
 /// Encode NavigateTarget command (0x00)
 pub fn encode_navigate_target(target: u8, data: Option<String>) -> anyhow::Result<Vec<u8>> {
-    let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
-        (0, tlv::TlvItemValueEnc::UInt8(target)).into(),
-    ];
-    if let Some(x) = data { tlv_fields.push((1, tlv::TlvItemValueEnc::String(x)).into()); }
+    let mut tlv_fields: Vec<tlv::TlvItemEnc> =
+        vec![(0, tlv::TlvItemValueEnc::UInt8(target)).into()];
+    if let Some(x) = data {
+        tlv_fields.push((1, tlv::TlvItemValueEnc::String(x)).into());
+    }
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(tlv_fields),
@@ -97,7 +97,6 @@ pub fn decode_current_target(inp: &tlv::TlvItemValue) -> anyhow::Result<u8> {
     }
 }
 
-
 // JSON dispatcher function
 
 /// Decode attribute value and return as JSON string
@@ -109,25 +108,28 @@ pub fn decode_current_target(inp: &tlv::TlvItemValue) -> anyhow::Result<u8> {
 ///
 /// # Returns
 /// JSON string representation of the decoded value or error
-pub fn decode_attribute_json(cluster_id: u32, attribute_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_attribute_json(
+    cluster_id: u32,
+    attribute_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     // Verify this is the correct cluster
     if ![0x0505].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x0505], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x0505], got {}\"}}",
+            cluster_id
+        );
     }
 
     match attribute_id {
-        0x0000 => {
-            match decode_target_list(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0001 => {
-            match decode_current_target(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x0000 => match decode_target_list(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0001 => match decode_current_target(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown attribute ID: {}\"}}", attribute_id),
     }
 }
@@ -137,18 +139,13 @@ pub fn decode_attribute_json(cluster_id: u32, attribute_id: u32, tlv_value: &cra
 /// # Returns
 /// Vector of tuples containing (attribute_id, attribute_name)
 pub fn get_attribute_list() -> Vec<(u32, &'static str)> {
-    vec![
-        (0x0000, "TargetList"),
-        (0x0001, "CurrentTarget"),
-    ]
+    vec![(0x0000, "TargetList"), (0x0001, "CurrentTarget")]
 }
 
 // Command listing
 
 pub fn get_command_list() -> Vec<(u32, &'static str)> {
-    vec![
-        (0x00, "NavigateTarget"),
-    ]
+    vec![(0x00, "NavigateTarget")]
 }
 
 pub fn get_command_name(cmd_id: u32) -> Option<&'static str> {
@@ -161,8 +158,20 @@ pub fn get_command_name(cmd_id: u32) -> Option<&'static str> {
 pub fn get_command_schema(cmd_id: u32) -> Option<Vec<crate::clusters::codec::CommandField>> {
     match cmd_id {
         0x00 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "target", kind: crate::clusters::codec::FieldKind::U8, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "data", kind: crate::clusters::codec::FieldKind::String, optional: true, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "target",
+                kind: crate::clusters::codec::FieldKind::U8,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "data",
+                kind: crate::clusters::codec::FieldKind::String,
+                optional: true,
+                nullable: false,
+            },
         ]),
         _ => None,
     }
@@ -171,9 +180,9 @@ pub fn get_command_schema(cmd_id: u32) -> Option<Vec<crate::clusters::codec::Com
 pub fn encode_command_json(cmd_id: u32, args: &serde_json::Value) -> anyhow::Result<Vec<u8>> {
     match cmd_id {
         0x00 => {
-        let target = crate::clusters::codec::json_util::get_u8(args, "target")?;
-        let data = crate::clusters::codec::json_util::get_opt_string(args, "data")?;
-        encode_navigate_target(target, data)
+            let target = crate::clusters::codec::json_util::get_u8(args, "target")?;
+            let data = crate::clusters::codec::json_util::get_opt_string(args, "data")?;
+            encode_navigate_target(target, data)
         }
         _ => Err(anyhow::anyhow!("unknown command ID: 0x{:02X}", cmd_id)),
     }
@@ -188,12 +197,17 @@ pub struct NavigateTargetResponse {
 // Command response decoders
 
 /// Decode NavigateTargetResponse command response (01)
-pub fn decode_navigate_target_response(inp: &tlv::TlvItemValue) -> anyhow::Result<NavigateTargetResponse> {
+pub fn decode_navigate_target_response(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<NavigateTargetResponse> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(NavigateTargetResponse {
-                status: item.get_int(&[0]).and_then(|v| Status::from_u8(v as u8)),
-                data: item.get_string_owned(&[1]),
+            status: item.get_int(&[0]).and_then(|v| Status::from_u8(v as u8)),
+            data: item.get_string_owned(&[1]),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -203,20 +217,50 @@ pub fn decode_navigate_target_response(inp: &tlv::TlvItemValue) -> anyhow::Resul
 // Typed facade (invokes + reads)
 
 /// Invoke `NavigateTarget` command on cluster `Target Navigator`.
-pub async fn navigate_target(conn: &crate::controller::Connection, endpoint: u16, target: u8, data: Option<String>) -> anyhow::Result<NavigateTargetResponse> {
-    let tlv = conn.invoke_request2(endpoint, crate::clusters::defs::CLUSTER_ID_TARGET_NAVIGATOR, crate::clusters::defs::CLUSTER_TARGET_NAVIGATOR_CMD_ID_NAVIGATETARGET, &encode_navigate_target(target, data)?).await?;
+pub async fn navigate_target(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    target: u8,
+    data: Option<String>,
+) -> anyhow::Result<NavigateTargetResponse> {
+    let tlv = conn
+        .invoke_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_TARGET_NAVIGATOR,
+            crate::clusters::defs::CLUSTER_TARGET_NAVIGATOR_CMD_ID_NAVIGATETARGET,
+            &encode_navigate_target(target, data)?,
+        )
+        .await?;
     decode_navigate_target_response(&tlv)
 }
 
 /// Read `TargetList` attribute from cluster `Target Navigator`.
-pub async fn read_target_list(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<TargetInfo>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_TARGET_NAVIGATOR, crate::clusters::defs::CLUSTER_TARGET_NAVIGATOR_ATTR_ID_TARGETLIST).await?;
+pub async fn read_target_list(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<TargetInfo>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_TARGET_NAVIGATOR,
+            crate::clusters::defs::CLUSTER_TARGET_NAVIGATOR_ATTR_ID_TARGETLIST,
+        )
+        .await?;
     decode_target_list(&tlv)
 }
 
 /// Read `CurrentTarget` attribute from cluster `Target Navigator`.
-pub async fn read_current_target(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u8> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_TARGET_NAVIGATOR, crate::clusters::defs::CLUSTER_TARGET_NAVIGATOR_ATTR_ID_CURRENTTARGET).await?;
+pub async fn read_current_target(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u8> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_TARGET_NAVIGATOR,
+            crate::clusters::defs::CLUSTER_TARGET_NAVIGATOR_ATTR_ID_CURRENTTARGET,
+        )
+        .await?;
     decode_current_target(&tlv)
 }
 
@@ -233,46 +277,53 @@ pub struct TargetUpdatedEvent {
 /// Decode TargetUpdated event (0x00, priority: info)
 pub fn decode_target_updated_event(inp: &tlv::TlvItemValue) -> anyhow::Result<TargetUpdatedEvent> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(TargetUpdatedEvent {
-                                target_list: {
-                    if let Some(tlv::TlvItemValue::List(l)) = item.get(&[0]) {
-                        let mut items = Vec::new();
-                        for list_item in l {
-                            items.push(TargetInfo {
-                identifier: list_item.get_int(&[0]).map(|v| v as u8),
-                name: list_item.get_string_owned(&[1]),
-                            });
-                        }
-                        Some(items)
-                    } else {
-                        None
+            target_list: {
+                if let Some(tlv::TlvItemValue::List(l)) = item.get(&[0]) {
+                    let mut items = Vec::new();
+                    for list_item in l {
+                        items.push(TargetInfo {
+                            identifier: list_item.get_int(&[0]).map(|v| v as u8),
+                            name: list_item.get_string_owned(&[1]),
+                        });
                     }
-                },
-                                current_target: item.get_int(&[1]).map(|v| v as u8),
-                                data: item.get_octet_string_owned(&[2]),
+                    Some(items)
+                } else {
+                    None
+                }
+            },
+            current_target: item.get_int(&[1]).map(|v| v as u8),
+            data: item.get_octet_string_owned(&[2]),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
     }
 }
 
-
 // Event JSON dispatcher
 
 /// Decode event value and return as JSON string
-pub fn decode_event_json(cluster_id: u32, event_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_event_json(
+    cluster_id: u32,
+    event_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     if ![0x0505].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x0505], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x0505], got {}\"}}",
+            cluster_id
+        );
     }
 
     match event_id {
-        0x00 => {
-            match decode_target_updated_event(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x00 => match decode_target_updated_event(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown event ID: {}\"}}", event_id),
     }
 }
@@ -282,8 +333,5 @@ pub fn decode_event_json(cluster_id: u32, event_id: u32, tlv_value: &crate::tlv:
 /// # Returns
 /// Vector of tuples containing (event_id, event_name)
 pub fn get_event_list() -> Vec<(u32, &'static str)> {
-    vec![
-        (0x00, "TargetUpdated"),
-    ]
+    vec![(0x00, "TargetUpdated")]
 }
-

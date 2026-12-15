@@ -5,9 +5,15 @@ use anyhow::{bail, Context, Result};
 pub struct DiscoveryCapabilities(pub u8);
 
 impl DiscoveryCapabilities {
-    pub fn has_soft_ap(self) -> bool { self.0 & 0x01 != 0 }
-    pub fn has_ble(self) -> bool { self.0 & 0x02 != 0 }
-    pub fn has_on_network(self) -> bool { self.0 & 0x04 != 0 }
+    pub fn has_soft_ap(self) -> bool {
+        self.0 & 0x01 != 0
+    }
+    pub fn has_ble(self) -> bool {
+        self.0 & 0x02 != 0
+    }
+    pub fn has_on_network(self) -> bool {
+        self.0 & 0x04 != 0
+    }
 }
 
 #[derive(Debug)]
@@ -112,13 +118,13 @@ pub fn decode_qr_payload(qr: &str) -> Result<OnboardingInfo> {
         bits |= (b as u128) << (i * 8);
     }
 
-    let _version          = (bits & 0x7) as u8;
-    let vendor_id         = ((bits >> 3) & 0xffff) as u16;
-    let product_id        = ((bits >> 19) & 0xffff) as u16;
-    let _custom_flow      = ((bits >> 35) & 0x3) as u8;
-    let disc_caps         = ((bits >> 37) & 0xff) as u8;
-    let discriminator     = ((bits >> 45) & 0xfff) as u16;
-    let passcode          = ((bits >> 57) & 0x7ff_ffff) as u32;
+    let _version = (bits & 0x7) as u8;
+    let vendor_id = ((bits >> 3) & 0xffff) as u16;
+    let product_id = ((bits >> 19) & 0xffff) as u16;
+    let _custom_flow = ((bits >> 35) & 0x3) as u8;
+    let disc_caps = ((bits >> 37) & 0xff) as u8;
+    let discriminator = ((bits >> 45) & 0xfff) as u16;
+    let passcode = ((bits >> 57) & 0x7ff_ffff) as u32;
 
     Ok(OnboardingInfo {
         discriminator,

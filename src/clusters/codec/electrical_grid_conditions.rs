@@ -9,7 +9,6 @@ use crate::tlv;
 use anyhow;
 use serde_json;
 
-
 // Enum definitions
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -70,29 +69,40 @@ pub fn decode_local_generation_available(inp: &tlv::TlvItemValue) -> anyhow::Res
 }
 
 /// Decode CurrentConditions attribute (0x0001)
-pub fn decode_current_conditions(inp: &tlv::TlvItemValue) -> anyhow::Result<Option<ElectricalGridConditions>> {
+pub fn decode_current_conditions(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<Option<ElectricalGridConditions>> {
     if let tlv::TlvItemValue::List(_fields) = inp {
         // Struct with fields
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(Some(ElectricalGridConditions {
-                period_start: item.get_int(&[0]),
-                period_end: item.get_int(&[1]),
-                grid_carbon_intensity: item.get_int(&[2]).map(|v| v as i16),
-                grid_carbon_level: item.get_int(&[3]).and_then(|v| ThreeLevel::from_u8(v as u8)),
-                local_carbon_intensity: item.get_int(&[4]).map(|v| v as i16),
-                local_carbon_level: item.get_int(&[5]).and_then(|v| ThreeLevel::from_u8(v as u8)),
+            period_start: item.get_int(&[0]),
+            period_end: item.get_int(&[1]),
+            grid_carbon_intensity: item.get_int(&[2]).map(|v| v as i16),
+            grid_carbon_level: item
+                .get_int(&[3])
+                .and_then(|v| ThreeLevel::from_u8(v as u8)),
+            local_carbon_intensity: item.get_int(&[4]).map(|v| v as i16),
+            local_carbon_level: item
+                .get_int(&[5])
+                .and_then(|v| ThreeLevel::from_u8(v as u8)),
         }))
     //} else if let tlv::TlvItemValue::Null = inp {
     //    // Null value for nullable struct
     //    Ok(None)
     } else {
-    Ok(None)
-    //    Err(anyhow::anyhow!("Expected struct fields or null"))
+        Ok(None)
+        //    Err(anyhow::anyhow!("Expected struct fields or null"))
     }
 }
 
 /// Decode ForecastConditions attribute (0x0002)
-pub fn decode_forecast_conditions(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<ElectricalGridConditions>> {
+pub fn decode_forecast_conditions(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<Vec<ElectricalGridConditions>> {
     let mut res = Vec::new();
     if let tlv::TlvItemValue::List(v) = inp {
         for item in v {
@@ -100,15 +110,18 @@ pub fn decode_forecast_conditions(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec
                 period_start: item.get_int(&[0]),
                 period_end: item.get_int(&[1]),
                 grid_carbon_intensity: item.get_int(&[2]).map(|v| v as i16),
-                grid_carbon_level: item.get_int(&[3]).and_then(|v| ThreeLevel::from_u8(v as u8)),
+                grid_carbon_level: item
+                    .get_int(&[3])
+                    .and_then(|v| ThreeLevel::from_u8(v as u8)),
                 local_carbon_intensity: item.get_int(&[4]).map(|v| v as i16),
-                local_carbon_level: item.get_int(&[5]).and_then(|v| ThreeLevel::from_u8(v as u8)),
+                local_carbon_level: item
+                    .get_int(&[5])
+                    .and_then(|v| ThreeLevel::from_u8(v as u8)),
             });
         }
     }
     Ok(res)
 }
-
 
 // JSON dispatcher function
 
@@ -121,31 +134,32 @@ pub fn decode_forecast_conditions(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec
 ///
 /// # Returns
 /// JSON string representation of the decoded value or error
-pub fn decode_attribute_json(cluster_id: u32, attribute_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_attribute_json(
+    cluster_id: u32,
+    attribute_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     // Verify this is the correct cluster
     if ![0x00A0].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x00A0], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x00A0], got {}\"}}",
+            cluster_id
+        );
     }
 
     match attribute_id {
-        0x0000 => {
-            match decode_local_generation_available(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0001 => {
-            match decode_current_conditions(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0002 => {
-            match decode_forecast_conditions(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x0000 => match decode_local_generation_available(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0001 => match decode_current_conditions(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0002 => match decode_forecast_conditions(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown attribute ID: {}\"}}", attribute_id),
     }
 }
@@ -165,20 +179,41 @@ pub fn get_attribute_list() -> Vec<(u32, &'static str)> {
 // Typed facade (invokes + reads)
 
 /// Read `LocalGenerationAvailable` attribute from cluster `Electrical Grid Conditions`.
-pub async fn read_local_generation_available(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<bool>> {
+pub async fn read_local_generation_available(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<bool>> {
     let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ELECTRICAL_GRID_CONDITIONS, crate::clusters::defs::CLUSTER_ELECTRICAL_GRID_CONDITIONS_ATTR_ID_LOCALGENERATIONAVAILABLE).await?;
     decode_local_generation_available(&tlv)
 }
 
 /// Read `CurrentConditions` attribute from cluster `Electrical Grid Conditions`.
-pub async fn read_current_conditions(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<ElectricalGridConditions>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ELECTRICAL_GRID_CONDITIONS, crate::clusters::defs::CLUSTER_ELECTRICAL_GRID_CONDITIONS_ATTR_ID_CURRENTCONDITIONS).await?;
+pub async fn read_current_conditions(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<ElectricalGridConditions>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_ELECTRICAL_GRID_CONDITIONS,
+            crate::clusters::defs::CLUSTER_ELECTRICAL_GRID_CONDITIONS_ATTR_ID_CURRENTCONDITIONS,
+        )
+        .await?;
     decode_current_conditions(&tlv)
 }
 
 /// Read `ForecastConditions` attribute from cluster `Electrical Grid Conditions`.
-pub async fn read_forecast_conditions(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<ElectricalGridConditions>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_ELECTRICAL_GRID_CONDITIONS, crate::clusters::defs::CLUSTER_ELECTRICAL_GRID_CONDITIONS_ATTR_ID_FORECASTCONDITIONS).await?;
+pub async fn read_forecast_conditions(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<ElectricalGridConditions>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_ELECTRICAL_GRID_CONDITIONS,
+            crate::clusters::defs::CLUSTER_ELECTRICAL_GRID_CONDITIONS_ATTR_ID_FORECASTCONDITIONS,
+        )
+        .await?;
     decode_forecast_conditions(&tlv)
 }
 
@@ -190,51 +225,67 @@ pub struct CurrentConditionsChangedEvent {
 // Event decoders
 
 /// Decode CurrentConditionsChanged event (0x00, priority: info)
-pub fn decode_current_conditions_changed_event(inp: &tlv::TlvItemValue) -> anyhow::Result<CurrentConditionsChangedEvent> {
+pub fn decode_current_conditions_changed_event(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<CurrentConditionsChangedEvent> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(CurrentConditionsChangedEvent {
-                                current_conditions: {
-                    if let Some(nested_tlv) = item.get(&[0]) {
-                        if let tlv::TlvItemValue::List(_) = nested_tlv {
-                            let nested_item = tlv::TlvItem { tag: 0, value: nested_tlv.clone() };
-                            Some(ElectricalGridConditions {
-                period_start: nested_item.get_int(&[0]),
-                period_end: nested_item.get_int(&[1]),
-                grid_carbon_intensity: nested_item.get_int(&[2]).map(|v| v as i16),
-                grid_carbon_level: nested_item.get_int(&[3]).and_then(|v| ThreeLevel::from_u8(v as u8)),
-                local_carbon_intensity: nested_item.get_int(&[4]).map(|v| v as i16),
-                local_carbon_level: nested_item.get_int(&[5]).and_then(|v| ThreeLevel::from_u8(v as u8)),
-                            })
-                        } else {
-                            None
-                        }
+            current_conditions: {
+                if let Some(nested_tlv) = item.get(&[0]) {
+                    if let tlv::TlvItemValue::List(_) = nested_tlv {
+                        let nested_item = tlv::TlvItem {
+                            tag: 0,
+                            value: nested_tlv.clone(),
+                        };
+                        Some(ElectricalGridConditions {
+                            period_start: nested_item.get_int(&[0]),
+                            period_end: nested_item.get_int(&[1]),
+                            grid_carbon_intensity: nested_item.get_int(&[2]).map(|v| v as i16),
+                            grid_carbon_level: nested_item
+                                .get_int(&[3])
+                                .and_then(|v| ThreeLevel::from_u8(v as u8)),
+                            local_carbon_intensity: nested_item.get_int(&[4]).map(|v| v as i16),
+                            local_carbon_level: nested_item
+                                .get_int(&[5])
+                                .and_then(|v| ThreeLevel::from_u8(v as u8)),
+                        })
                     } else {
                         None
                     }
-                },
+                } else {
+                    None
+                }
+            },
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
     }
 }
 
-
 // Event JSON dispatcher
 
 /// Decode event value and return as JSON string
-pub fn decode_event_json(cluster_id: u32, event_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_event_json(
+    cluster_id: u32,
+    event_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     if ![0x00A0].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x00A0], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x00A0], got {}\"}}",
+            cluster_id
+        );
     }
 
     match event_id {
-        0x00 => {
-            match decode_current_conditions_changed_event(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x00 => match decode_current_conditions_changed_event(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown event ID: {}\"}}", event_id),
     }
 }
@@ -244,8 +295,5 @@ pub fn decode_event_json(cluster_id: u32, event_id: u32, tlv_value: &crate::tlv:
 /// # Returns
 /// Vector of tuples containing (event_id, event_name)
 pub fn get_event_list() -> Vec<(u32, &'static str)> {
-    vec![
-        (0x00, "CurrentConditionsChanged"),
-    ]
+    vec![(0x00, "CurrentConditionsChanged")]
 }
-

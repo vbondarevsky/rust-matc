@@ -9,9 +9,8 @@ use crate::tlv;
 use anyhow;
 use serde_json;
 
-
 // Import serialization helpers for octet strings
-use crate::clusters::helpers::{serialize_opt_bytes_as_hex};
+use crate::clusters::helpers::serialize_opt_bytes_as_hex;
 
 // Enum definitions
 
@@ -143,12 +142,30 @@ pub fn encode_query_image(params: QueryImageParams) -> anyhow::Result<Vec<u8>> {
         (0, tlv::TlvItemValueEnc::UInt16(params.vendor_id)).into(),
         (1, tlv::TlvItemValueEnc::UInt16(params.product_id)).into(),
         (2, tlv::TlvItemValueEnc::UInt32(params.software_version)).into(),
-        (3, tlv::TlvItemValueEnc::StructAnon(params.protocols_supported.into_iter().map(|v| (0, tlv::TlvItemValueEnc::UInt8(v.to_u8())).into()).collect())).into(),
+        (
+            3,
+            tlv::TlvItemValueEnc::StructAnon(
+                params
+                    .protocols_supported
+                    .into_iter()
+                    .map(|v| (0, tlv::TlvItemValueEnc::UInt8(v.to_u8())).into())
+                    .collect(),
+            ),
+        )
+            .into(),
     ];
-    if let Some(x) = params.hardware_version { tlv_fields.push((4, tlv::TlvItemValueEnc::UInt16(x)).into()); }
-    if let Some(x) = params.location { tlv_fields.push((5, tlv::TlvItemValueEnc::String(x)).into()); }
-    if let Some(x) = params.requestor_can_consent { tlv_fields.push((6, tlv::TlvItemValueEnc::Bool(x)).into()); }
-    if let Some(x) = params.metadata_for_provider { tlv_fields.push((7, tlv::TlvItemValueEnc::OctetString(x)).into()); }
+    if let Some(x) = params.hardware_version {
+        tlv_fields.push((4, tlv::TlvItemValueEnc::UInt16(x)).into());
+    }
+    if let Some(x) = params.location {
+        tlv_fields.push((5, tlv::TlvItemValueEnc::String(x)).into());
+    }
+    if let Some(x) = params.requestor_can_consent {
+        tlv_fields.push((6, tlv::TlvItemValueEnc::Bool(x)).into());
+    }
+    if let Some(x) = params.metadata_for_provider {
+        tlv_fields.push((7, tlv::TlvItemValueEnc::OctetString(x)).into());
+    }
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(tlv_fields),
@@ -157,24 +174,30 @@ pub fn encode_query_image(params: QueryImageParams) -> anyhow::Result<Vec<u8>> {
 }
 
 /// Encode ApplyUpdateRequest command (0x02)
-pub fn encode_apply_update_request(update_token: Vec<u8>, new_version: u32) -> anyhow::Result<Vec<u8>> {
+pub fn encode_apply_update_request(
+    update_token: Vec<u8>,
+    new_version: u32,
+) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::OctetString(update_token)).into(),
-        (1, tlv::TlvItemValueEnc::UInt32(new_version)).into(),
+            (0, tlv::TlvItemValueEnc::OctetString(update_token)).into(),
+            (1, tlv::TlvItemValueEnc::UInt32(new_version)).into(),
         ]),
     };
     Ok(tlv.encode()?)
 }
 
 /// Encode NotifyUpdateApplied command (0x04)
-pub fn encode_notify_update_applied(update_token: Vec<u8>, software_version: u32) -> anyhow::Result<Vec<u8>> {
+pub fn encode_notify_update_applied(
+    update_token: Vec<u8>,
+    software_version: u32,
+) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::OctetString(update_token)).into(),
-        (1, tlv::TlvItemValueEnc::UInt32(software_version)).into(),
+            (0, tlv::TlvItemValueEnc::OctetString(update_token)).into(),
+            (1, tlv::TlvItemValueEnc::UInt32(software_version)).into(),
         ]),
     };
     Ok(tlv.encode()?)
@@ -202,22 +225,96 @@ pub fn get_command_name(cmd_id: u32) -> Option<&'static str> {
 pub fn get_command_schema(cmd_id: u32) -> Option<Vec<crate::clusters::codec::CommandField>> {
     match cmd_id {
         0x00 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "vendor_id", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "product_id", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 2, name: "software_version", kind: crate::clusters::codec::FieldKind::U32, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 3, name: "protocols_supported", kind: crate::clusters::codec::FieldKind::List { entry_type: "DownloadProtocolEnum" }, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 4, name: "hardware_version", kind: crate::clusters::codec::FieldKind::U16, optional: true, nullable: false },
-            crate::clusters::codec::CommandField { tag: 5, name: "location", kind: crate::clusters::codec::FieldKind::String, optional: true, nullable: false },
-            crate::clusters::codec::CommandField { tag: 6, name: "requestor_can_consent", kind: crate::clusters::codec::FieldKind::Bool, optional: true, nullable: false },
-            crate::clusters::codec::CommandField { tag: 7, name: "metadata_for_provider", kind: crate::clusters::codec::FieldKind::OctetString, optional: true, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "vendor_id",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "product_id",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 2,
+                name: "software_version",
+                kind: crate::clusters::codec::FieldKind::U32,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 3,
+                name: "protocols_supported",
+                kind: crate::clusters::codec::FieldKind::List {
+                    entry_type: "DownloadProtocolEnum",
+                },
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 4,
+                name: "hardware_version",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: true,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 5,
+                name: "location",
+                kind: crate::clusters::codec::FieldKind::String,
+                optional: true,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 6,
+                name: "requestor_can_consent",
+                kind: crate::clusters::codec::FieldKind::Bool,
+                optional: true,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 7,
+                name: "metadata_for_provider",
+                kind: crate::clusters::codec::FieldKind::OctetString,
+                optional: true,
+                nullable: false,
+            },
         ]),
         0x02 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "update_token", kind: crate::clusters::codec::FieldKind::OctetString, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "new_version", kind: crate::clusters::codec::FieldKind::U32, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "update_token",
+                kind: crate::clusters::codec::FieldKind::OctetString,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "new_version",
+                kind: crate::clusters::codec::FieldKind::U32,
+                optional: false,
+                nullable: false,
+            },
         ]),
         0x04 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "update_token", kind: crate::clusters::codec::FieldKind::OctetString, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "software_version", kind: crate::clusters::codec::FieldKind::U32, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "update_token",
+                kind: crate::clusters::codec::FieldKind::OctetString,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "software_version",
+                kind: crate::clusters::codec::FieldKind::U32,
+                optional: false,
+                nullable: false,
+            },
         ]),
         _ => None,
     }
@@ -225,16 +322,19 @@ pub fn get_command_schema(cmd_id: u32) -> Option<Vec<crate::clusters::codec::Com
 
 pub fn encode_command_json(cmd_id: u32, args: &serde_json::Value) -> anyhow::Result<Vec<u8>> {
     match cmd_id {
-        0x00 => Err(anyhow::anyhow!("command \"QueryImage\" has complex args: use raw mode")),
+        0x00 => Err(anyhow::anyhow!(
+            "command \"QueryImage\" has complex args: use raw mode"
+        )),
         0x02 => {
-        let update_token = crate::clusters::codec::json_util::get_octstr(args, "update_token")?;
-        let new_version = crate::clusters::codec::json_util::get_u32(args, "new_version")?;
-        encode_apply_update_request(update_token, new_version)
+            let update_token = crate::clusters::codec::json_util::get_octstr(args, "update_token")?;
+            let new_version = crate::clusters::codec::json_util::get_u32(args, "new_version")?;
+            encode_apply_update_request(update_token, new_version)
         }
         0x04 => {
-        let update_token = crate::clusters::codec::json_util::get_octstr(args, "update_token")?;
-        let software_version = crate::clusters::codec::json_util::get_u32(args, "software_version")?;
-        encode_notify_update_applied(update_token, software_version)
+            let update_token = crate::clusters::codec::json_util::get_octstr(args, "update_token")?;
+            let software_version =
+                crate::clusters::codec::json_util::get_u32(args, "software_version")?;
+            encode_notify_update_applied(update_token, software_version)
         }
         _ => Err(anyhow::anyhow!("unknown command ID: 0x{:02X}", cmd_id)),
     }
@@ -265,16 +365,19 @@ pub struct ApplyUpdateResponse {
 /// Decode QueryImageResponse command response (01)
 pub fn decode_query_image_response(inp: &tlv::TlvItemValue) -> anyhow::Result<QueryImageResponse> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(QueryImageResponse {
-                status: item.get_int(&[0]).and_then(|v| Status::from_u8(v as u8)),
-                delayed_action_time: item.get_int(&[1]).map(|v| v as u32),
-                image_uri: item.get_string_owned(&[2]),
-                software_version: item.get_int(&[3]).map(|v| v as u32),
-                software_version_string: item.get_string_owned(&[4]),
-                update_token: item.get_octet_string_owned(&[5]),
-                user_consent_needed: item.get_bool(&[6]),
-                metadata_for_requestor: item.get_octet_string_owned(&[7]),
+            status: item.get_int(&[0]).and_then(|v| Status::from_u8(v as u8)),
+            delayed_action_time: item.get_int(&[1]).map(|v| v as u32),
+            image_uri: item.get_string_owned(&[2]),
+            software_version: item.get_int(&[3]).map(|v| v as u32),
+            software_version_string: item.get_string_owned(&[4]),
+            update_token: item.get_octet_string_owned(&[5]),
+            user_consent_needed: item.get_bool(&[6]),
+            metadata_for_requestor: item.get_octet_string_owned(&[7]),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -282,12 +385,19 @@ pub fn decode_query_image_response(inp: &tlv::TlvItemValue) -> anyhow::Result<Qu
 }
 
 /// Decode ApplyUpdateResponse command response (03)
-pub fn decode_apply_update_response(inp: &tlv::TlvItemValue) -> anyhow::Result<ApplyUpdateResponse> {
+pub fn decode_apply_update_response(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<ApplyUpdateResponse> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(ApplyUpdateResponse {
-                action: item.get_int(&[0]).and_then(|v| ApplyUpdateAction::from_u8(v as u8)),
-                delayed_action_time: item.get_int(&[1]).map(|v| v as u32),
+            action: item
+                .get_int(&[0])
+                .and_then(|v| ApplyUpdateAction::from_u8(v as u8)),
+            delayed_action_time: item.get_int(&[1]).map(|v| v as u32),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -297,20 +407,53 @@ pub fn decode_apply_update_response(inp: &tlv::TlvItemValue) -> anyhow::Result<A
 // Typed facade (invokes + reads)
 
 /// Invoke `QueryImage` command on cluster `OTA Software Update Provider`.
-pub async fn query_image(conn: &crate::controller::Connection, endpoint: u16, params: QueryImageParams) -> anyhow::Result<QueryImageResponse> {
-    let tlv = conn.invoke_request2(endpoint, crate::clusters::defs::CLUSTER_ID_OTA_SOFTWARE_UPDATE_PROVIDER, crate::clusters::defs::CLUSTER_OTA_SOFTWARE_UPDATE_PROVIDER_CMD_ID_QUERYIMAGE, &encode_query_image(params)?).await?;
+pub async fn query_image(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    params: QueryImageParams,
+) -> anyhow::Result<QueryImageResponse> {
+    let tlv = conn
+        .invoke_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_OTA_SOFTWARE_UPDATE_PROVIDER,
+            crate::clusters::defs::CLUSTER_OTA_SOFTWARE_UPDATE_PROVIDER_CMD_ID_QUERYIMAGE,
+            &encode_query_image(params)?,
+        )
+        .await?;
     decode_query_image_response(&tlv)
 }
 
 /// Invoke `ApplyUpdateRequest` command on cluster `OTA Software Update Provider`.
-pub async fn apply_update_request(conn: &crate::controller::Connection, endpoint: u16, update_token: Vec<u8>, new_version: u32) -> anyhow::Result<ApplyUpdateResponse> {
-    let tlv = conn.invoke_request2(endpoint, crate::clusters::defs::CLUSTER_ID_OTA_SOFTWARE_UPDATE_PROVIDER, crate::clusters::defs::CLUSTER_OTA_SOFTWARE_UPDATE_PROVIDER_CMD_ID_APPLYUPDATEREQUEST, &encode_apply_update_request(update_token, new_version)?).await?;
+pub async fn apply_update_request(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    update_token: Vec<u8>,
+    new_version: u32,
+) -> anyhow::Result<ApplyUpdateResponse> {
+    let tlv = conn
+        .invoke_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_OTA_SOFTWARE_UPDATE_PROVIDER,
+            crate::clusters::defs::CLUSTER_OTA_SOFTWARE_UPDATE_PROVIDER_CMD_ID_APPLYUPDATEREQUEST,
+            &encode_apply_update_request(update_token, new_version)?,
+        )
+        .await?;
     decode_apply_update_response(&tlv)
 }
 
 /// Invoke `NotifyUpdateApplied` command on cluster `OTA Software Update Provider`.
-pub async fn notify_update_applied(conn: &crate::controller::Connection, endpoint: u16, update_token: Vec<u8>, software_version: u32) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_OTA_SOFTWARE_UPDATE_PROVIDER, crate::clusters::defs::CLUSTER_OTA_SOFTWARE_UPDATE_PROVIDER_CMD_ID_NOTIFYUPDATEAPPLIED, &encode_notify_update_applied(update_token, software_version)?).await?;
+pub async fn notify_update_applied(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    update_token: Vec<u8>,
+    software_version: u32,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_OTA_SOFTWARE_UPDATE_PROVIDER,
+        crate::clusters::defs::CLUSTER_OTA_SOFTWARE_UPDATE_PROVIDER_CMD_ID_NOTIFYUPDATEAPPLIED,
+        &encode_notify_update_applied(update_token, software_version)?,
+    )
+    .await?;
     Ok(())
 }
-

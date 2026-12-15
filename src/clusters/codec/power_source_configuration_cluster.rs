@@ -9,7 +9,6 @@ use crate::tlv;
 use anyhow;
 use serde_json;
 
-
 // Attribute decoders
 
 /// Decode Sources attribute (0x0000)
@@ -25,7 +24,6 @@ pub fn decode_sources(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<u16>> {
     Ok(res)
 }
 
-
 // JSON dispatcher function
 
 /// Decode attribute value and return as JSON string
@@ -37,19 +35,24 @@ pub fn decode_sources(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<u16>> {
 ///
 /// # Returns
 /// JSON string representation of the decoded value or error
-pub fn decode_attribute_json(cluster_id: u32, attribute_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_attribute_json(
+    cluster_id: u32,
+    attribute_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     // Verify this is the correct cluster
     if ![0x002E].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x002E], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x002E], got {}\"}}",
+            cluster_id
+        );
     }
 
     match attribute_id {
-        0x0000 => {
-            match decode_sources(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x0000 => match decode_sources(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown attribute ID: {}\"}}", attribute_id),
     }
 }
@@ -59,16 +62,22 @@ pub fn decode_attribute_json(cluster_id: u32, attribute_id: u32, tlv_value: &cra
 /// # Returns
 /// Vector of tuples containing (attribute_id, attribute_name)
 pub fn get_attribute_list() -> Vec<(u32, &'static str)> {
-    vec![
-        (0x0000, "Sources"),
-    ]
+    vec![(0x0000, "Sources")]
 }
 
 // Typed facade (invokes + reads)
 
 /// Read `Sources` attribute from cluster `Power Source Configuration`.
-pub async fn read_sources(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<u16>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_POWER_SOURCE_CONFIGURATION, crate::clusters::defs::CLUSTER_POWER_SOURCE_CONFIGURATION_ATTR_ID_SOURCES).await?;
+pub async fn read_sources(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<u16>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_POWER_SOURCE_CONFIGURATION,
+            crate::clusters::defs::CLUSTER_POWER_SOURCE_CONFIGURATION_ATTR_ID_SOURCES,
+        )
+        .await?;
     decode_sources(&tlv)
 }
-

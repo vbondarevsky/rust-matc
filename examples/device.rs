@@ -19,7 +19,6 @@ use matc::device::{AppHandler, AttrContext, CommandResult, Device, DeviceConfig}
 use matc::tlv;
 use std::net::IpAddr;
 
-
 struct OnOffHandler;
 
 impl AppHandler for OnOffHandler {
@@ -39,9 +38,16 @@ impl AppHandler for OnOffHandler {
                 let new_val = match command {
                     CLUSTER_ON_OFF_CMD_ID_OFF => false,
                     CLUSTER_ON_OFF_CMD_ID_ON => true,
-                    _ => !attrs.get_bool(endpoint, CLUSTER_ID_ON_OFF, CLUSTER_ON_OFF_ATTR_ID_ONOFF).unwrap_or(false),
+                    _ => !attrs
+                        .get_bool(endpoint, CLUSTER_ID_ON_OFF, CLUSTER_ON_OFF_ATTR_ID_ONOFF)
+                        .unwrap_or(false),
                 };
-                attrs.set_bool(endpoint, CLUSTER_ID_ON_OFF, CLUSTER_ON_OFF_ATTR_ID_ONOFF, new_val);
+                attrs.set_bool(
+                    endpoint,
+                    CLUSTER_ID_ON_OFF,
+                    CLUSTER_ON_OFF_ATTR_ID_ONOFF,
+                    new_val,
+                );
                 log::info!("OnOff: endpoint={} state={}", endpoint, new_val);
                 CommandResult::Success
             }
@@ -50,19 +56,26 @@ impl AppHandler for OnOffHandler {
     }
 }
 
-
 fn setup_app_endpoints(device: &mut Device) -> Result<()> {
     // EP1: On/Off Light (device type 0x0100)
     device.add_endpoint(1, 0x0100, 2)?;
 
     // OnOff cluster on EP1
     device.set_attribute_bool(1, CLUSTER_ID_ON_OFF, CLUSTER_ON_OFF_ATTR_ID_ONOFF, false);
-    device.set_attribute_bool(1, CLUSTER_ID_ON_OFF, CLUSTER_ON_OFF_ATTR_ID_GLOBALSCENECONTROL, true);
+    device.set_attribute_bool(
+        1,
+        CLUSTER_ID_ON_OFF,
+        CLUSTER_ON_OFF_ATTR_ID_GLOBALSCENECONTROL,
+        true,
+    );
     device.set_attribute_u16(1, CLUSTER_ID_ON_OFF, CLUSTER_ON_OFF_ATTR_ID_ONTIME, 0);
     device.set_attribute_u16(1, CLUSTER_ID_ON_OFF, CLUSTER_ON_OFF_ATTR_ID_OFFWAITTIME, 0);
     device.set_attribute_u8(1, CLUSTER_ID_ON_OFF, CLUSTER_ON_OFF_ATTR_ID_STARTUPONOFF, 0);
     device.add_cluster(
-        1, CLUSTER_ID_ON_OFF, 6, 0,
+        1,
+        CLUSTER_ID_ON_OFF,
+        6,
+        0,
         &[
             CLUSTER_ON_OFF_ATTR_ID_ONOFF,
             CLUSTER_ON_OFF_ATTR_ID_GLOBALSCENECONTROL,
@@ -70,16 +83,36 @@ fn setup_app_endpoints(device: &mut Device) -> Result<()> {
             CLUSTER_ON_OFF_ATTR_ID_OFFWAITTIME,
             CLUSTER_ON_OFF_ATTR_ID_STARTUPONOFF,
         ],
-        &[CLUSTER_ON_OFF_CMD_ID_OFF, CLUSTER_ON_OFF_CMD_ID_ON, CLUSTER_ON_OFF_CMD_ID_TOGGLE],
+        &[
+            CLUSTER_ON_OFF_CMD_ID_OFF,
+            CLUSTER_ON_OFF_CMD_ID_ON,
+            CLUSTER_ON_OFF_CMD_ID_TOGGLE,
+        ],
         &[],
     )?;
 
     // Identify cluster on EP1
-    device.set_attribute_u16(1, CLUSTER_ID_IDENTIFY, CLUSTER_IDENTIFY_ATTR_ID_IDENTIFYTIME, 0);
-    device.set_attribute_u8(1, CLUSTER_ID_IDENTIFY, CLUSTER_IDENTIFY_ATTR_ID_IDENTIFYTYPE, 0);
+    device.set_attribute_u16(
+        1,
+        CLUSTER_ID_IDENTIFY,
+        CLUSTER_IDENTIFY_ATTR_ID_IDENTIFYTIME,
+        0,
+    );
+    device.set_attribute_u8(
+        1,
+        CLUSTER_ID_IDENTIFY,
+        CLUSTER_IDENTIFY_ATTR_ID_IDENTIFYTYPE,
+        0,
+    );
     device.add_cluster(
-        1, CLUSTER_ID_IDENTIFY, 4, 0,
-        &[CLUSTER_IDENTIFY_ATTR_ID_IDENTIFYTIME, CLUSTER_IDENTIFY_ATTR_ID_IDENTIFYTYPE],
+        1,
+        CLUSTER_ID_IDENTIFY,
+        4,
+        0,
+        &[
+            CLUSTER_IDENTIFY_ATTR_ID_IDENTIFYTIME,
+            CLUSTER_IDENTIFY_ATTR_ID_IDENTIFYTYPE,
+        ],
         &[CLUSTER_IDENTIFY_CMD_ID_IDENTIFY],
         &[],
     )?;
@@ -87,7 +120,10 @@ fn setup_app_endpoints(device: &mut Device) -> Result<()> {
     // Groups cluster on EP1
     device.set_attribute_u8(1, CLUSTER_ID_GROUPS, CLUSTER_GROUPS_ATTR_ID_NAMESUPPORT, 0);
     device.add_cluster(
-        1, CLUSTER_ID_GROUPS, 4, 0,
+        1,
+        CLUSTER_ID_GROUPS,
+        4,
+        0,
         &[CLUSTER_GROUPS_ATTR_ID_NAMESUPPORT],
         &[
             CLUSTER_GROUPS_CMD_ID_ADDGROUP,
@@ -177,7 +213,9 @@ async fn main() -> Result<()> {
     };
     println!("Device listening on {}", config.listen_address);
 
-    let mut device = match Device::from_persisted_state(config.clone(), mdns.clone(), &state_dir).await {
+    let mut device = match Device::from_persisted_state(config.clone(), mdns.clone(), &state_dir)
+        .await
+    {
         Ok(d) => {
             println!("Restored device from saved state in '{}'", state_dir);
             d

@@ -8,7 +8,6 @@
 use anyhow;
 use serde_json;
 
-
 // Bitmap definitions
 
 /// Alarm bitmap type
@@ -25,9 +24,7 @@ pub mod alarm {
 // Command listing
 
 pub fn get_command_list() -> Vec<(u32, &'static str)> {
-    vec![
-        (0x01, "ModifyEnabledAlarms"),
-    ]
+    vec![(0x01, "ModifyEnabledAlarms")]
 }
 
 pub fn get_command_name(cmd_id: u32) -> Option<&'static str> {
@@ -54,8 +51,16 @@ pub fn encode_command_json(cmd_id: u32, _args: &serde_json::Value) -> anyhow::Re
 // Typed facade (invokes + reads)
 
 /// Invoke `ModifyEnabledAlarms` command on cluster `Refrigerator Alarm`.
-pub async fn modify_enabled_alarms(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_REFRIGERATOR_ALARM, crate::clusters::defs::CLUSTER_REFRIGERATOR_ALARM_CMD_ID_MODIFYENABLEDALARMS, &[]).await?;
+pub async fn modify_enabled_alarms(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_REFRIGERATOR_ALARM,
+        crate::clusters::defs::CLUSTER_REFRIGERATOR_ALARM_CMD_ID_MODIFYENABLEDALARMS,
+        &[],
+    )
+    .await?;
     Ok(())
 }
-

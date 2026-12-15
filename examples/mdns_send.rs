@@ -14,11 +14,34 @@ use std::net::{Ipv4Addr, Ipv6Addr, SocketAddr, UdpSocket};
 /// DNS record types for mDNS responses
 #[derive(Debug, Clone)]
 pub enum DnsRecord {
-    Ptr { name: String, target: String, ttl: u32 },
-    Srv { name: String, priority: u16, weight: u16, port: u16, target: String, ttl: u32 },
-    Txt { name: String, entries: Vec<String>, ttl: u32 },
-    A { name: String, addr: Ipv4Addr, ttl: u32 },
-    Aaaa { name: String, addr: Ipv6Addr, ttl: u32 },
+    Ptr {
+        name: String,
+        target: String,
+        ttl: u32,
+    },
+    Srv {
+        name: String,
+        priority: u16,
+        weight: u16,
+        port: u16,
+        target: String,
+        ttl: u32,
+    },
+    Txt {
+        name: String,
+        entries: Vec<String>,
+        ttl: u32,
+    },
+    A {
+        name: String,
+        addr: Ipv4Addr,
+        ttl: u32,
+    },
+    Aaaa {
+        name: String,
+        addr: Ipv6Addr,
+        ttl: u32,
+    },
 }
 
 /// Builder for constructing mDNS response packets
@@ -77,7 +100,11 @@ impl MdnsResponseBuilder {
 }
 
 /// Encode a single DNS record to wire format
-fn encode_record(record: &DnsRecord, out: &mut Vec<u8>, name_offsets: &mut std::collections::HashMap<String, usize>) -> Result<()> {
+fn encode_record(
+    record: &DnsRecord,
+    out: &mut Vec<u8>,
+    name_offsets: &mut std::collections::HashMap<String, usize>,
+) -> Result<()> {
     match record {
         DnsRecord::Ptr { name, target, ttl } => {
             // Encode name
@@ -94,7 +121,14 @@ fn encode_record(record: &DnsRecord, out: &mut Vec<u8>, name_offsets: &mut std::
             out.write_u16::<BigEndian>(rdata.len() as u16)?;
             out.write_all(&rdata)?;
         }
-        DnsRecord::Srv { name, priority, weight, port, target, ttl } => {
+        DnsRecord::Srv {
+            name,
+            priority,
+            weight,
+            port,
+            target,
+            ttl,
+        } => {
             // Encode name
             matc::mdns::encode_label_compressed(name, out, name_offsets)?;
             // Type SRV = 33
@@ -235,29 +269,29 @@ fn sample_response() -> Vec<u8> {
         .add_additional(DnsRecord::Txt {
             name: "mymatterdevice._matter._tcp.local".to_string(),
             entries: vec![
-                "D=840".to_string(),           // Discriminator
-                "VP=1234+5678".to_string(),    // Vendor ID + Product ID
-                "CM=1".to_string(),            // Commissioning Mode
-                "DT=259".to_string(),          // Device Type
+                "D=840".to_string(),        // Discriminator
+                "VP=1234+5678".to_string(), // Vendor ID + Product ID
+                "CM=1".to_string(),         // Commissioning Mode
+                "DT=259".to_string(),       // Device Type
             ],
             ttl: 120,
         })
         .add_additional(DnsRecord::Txt {
             name: "mymatterdevice2._matter._tcp.local".to_string(),
             entries: vec![
-                "D=840".to_string(),           // Discriminator
-                "VP=1234+5678".to_string(),    // Vendor ID + Product ID
-                "CM=1".to_string(),            // Commissioning Mode
-                "DT=259".to_string(),          // Device Type
+                "D=840".to_string(),        // Discriminator
+                "VP=1234+5678".to_string(), // Vendor ID + Product ID
+                "CM=1".to_string(),         // Commissioning Mode
+                "DT=259".to_string(),       // Device Type
             ],
             ttl: 120,
         })
-        .encode().unwrap()
+        .encode()
+        .unwrap()
 }
 
 fn main() -> Result<()> {
     let args = Args::parse();
-
 
     let data = {
         if let Some(ref hex) = args.packet_hex {

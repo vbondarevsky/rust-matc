@@ -32,10 +32,7 @@ pub struct RetrContext<'a> {
 }
 
 impl<'b> RetrContext<'b> {
-    pub fn new<'a: 'b>(
-        connection: &'a dyn ConnectionTrait,
-        session: &'a session::Session,
-    ) -> Self {
+    pub fn new<'a: 'b>(connection: &'a dyn ConnectionTrait, session: &'a session::Session) -> Self {
         Self {
             sent: HashMap::new(),
             subscribed_exchanges: HashMap::new(),
@@ -119,7 +116,10 @@ impl<'b> RetrContext<'b> {
                     Ok(resp) => resp,
                     Err(e) => {
                         log::debug!("can't decode incoming message {:?}", e);
-                        return Err(anyhow::anyhow!("failed to receive initial message in reliable exchange: {:?}", e));
+                        return Err(anyhow::anyhow!(
+                            "failed to receive initial message in reliable exchange: {:?}",
+                            e
+                        ));
                     }
                 };
                 let decoded = messages::Message::decode(&resp)?;
@@ -153,7 +153,9 @@ impl<'b> RetrContext<'b> {
             let resp = match resp {
                 Ok(v) => v,
                 Err(e) => {
-                    if e.downcast_ref::<crate::transport::ConnectionClosed>().is_some() {
+                    if e.downcast_ref::<crate::transport::ConnectionClosed>()
+                        .is_some()
+                    {
                         return Err(e);
                     }
                     self.retransmit_due().await?;
@@ -175,7 +177,10 @@ impl<'b> RetrContext<'b> {
 
             self.implicit_ack_exchange(decoded.protocol_header.exchange_id);
 
-            if !self.session.counter_is_new(decoded.message_header.message_counter) {
+            if !self
+                .session
+                .counter_is_new(decoded.message_header.message_counter)
+            {
                 // lost ack may be reason to see duplicit message
                 if decoded.protocol_header.exchange_flags
                     & messages::ProtocolMessageHeader::FLAG_RELIABILITY
@@ -261,7 +266,10 @@ mod tests {
     #[async_trait::async_trait]
     impl ConnectionTrait for TestConn {
         async fn send(&self, data: &[u8]) -> Result<()> {
-            self.sent.lock().unwrap().push((Instant::now(), data.to_vec()));
+            self.sent
+                .lock()
+                .unwrap()
+                .push((Instant::now(), data.to_vec()));
             Ok(())
         }
         async fn receive(&self, timeout: Duration) -> Result<Vec<u8>> {
@@ -272,33 +280,45 @@ mod tests {
 
     #[tokio::test(start_paused = true)]
     async fn test_retransmit_give_up() {
-        let conn = TestConn { sent: std::sync::Mutex::new(Vec::new()) };
+        let conn = TestConn {
+            sent: std::sync::Mutex::new(Vec::new()),
+        };
         let session = session::Session::new();
         let mut ctx = RetrContext::new(&conn, &session);
         ctx.send(&messages::ack(1, 2).unwrap()).await.unwrap();
 
         let err = ctx.get_next_message().await.unwrap_err();
-        assert!(err.to_string().contains("MRP retransmit limit"), "got: {}", err);
+        assert!(
+            err.to_string().contains("MRP retransmit limit"),
+            "got: {}",
+            err
+        );
 
         let sent = conn.sent.lock().unwrap();
         assert_eq!(sent.len(), mrp::MRP_MAX_TRANSMISSIONS as usize);
         // gap n follows backoff with the default 500ms idle interval
         for (n, w) in sent.windows(2).enumerate() {
             let gap = (w[1].0 - w[0].0).as_secs_f64();
-            let lower = 0.5 * mrp::MRP_BACKOFF_MARGIN
+            let lower = 0.5
+                * mrp::MRP_BACKOFF_MARGIN
                 * mrp::MRP_BACKOFF_BASE.powi(n.saturating_sub(1) as i32);
             let upper = lower * (1.0 + mrp::MRP_BACKOFF_JITTER);
             assert!(
                 gap >= lower - 1e-6 && gap <= upper + 1e-3,
                 "gap {} = {} not in [{}, {}]",
-                n, gap, lower, upper
+                n,
+                gap,
+                lower,
+                upper
             );
         }
     }
 
     #[tokio::test(start_paused = true)]
     async fn test_response_wait_timeout() {
-        let conn = TestConn { sent: std::sync::Mutex::new(Vec::new()) };
+        let conn = TestConn {
+            sent: std::sync::Mutex::new(Vec::new()),
+        };
         let session = session::Session::new();
         let mut ctx = RetrContext::new(&conn, &session);
 

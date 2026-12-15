@@ -9,7 +9,6 @@ use crate::tlv;
 use anyhow;
 use serde_json;
 
-
 // Enum definitions
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -134,8 +133,8 @@ pub fn encode_update_pin(old_pin: String, new_pin: String) -> anyhow::Result<Vec
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::String(old_pin)).into(),
-        (1, tlv::TlvItemValueEnc::String(new_pin)).into(),
+            (0, tlv::TlvItemValueEnc::String(old_pin)).into(),
+            (1, tlv::TlvItemValueEnc::String(new_pin)).into(),
         ]),
     };
     Ok(tlv.encode()?)
@@ -144,7 +143,9 @@ pub fn encode_update_pin(old_pin: String, new_pin: String) -> anyhow::Result<Vec
 /// Encode AddBonusTime command (0x05)
 pub fn encode_add_bonus_time(pin_code: Option<String>, bonus_time: u32) -> anyhow::Result<Vec<u8>> {
     let mut tlv_fields: Vec<tlv::TlvItemEnc> = Vec::new();
-    if let Some(x) = pin_code { tlv_fields.push((0, tlv::TlvItemValueEnc::String(x)).into()); }
+    if let Some(x) = pin_code {
+        tlv_fields.push((0, tlv::TlvItemValueEnc::String(x)).into());
+    }
     tlv_fields.push((1, tlv::TlvItemValueEnc::UInt32(bonus_time)).into());
     let tlv = tlv::TlvItemEnc {
         tag: 0,
@@ -157,9 +158,11 @@ pub fn encode_add_bonus_time(pin_code: Option<String>, bonus_time: u32) -> anyho
 pub fn encode_set_screen_daily_time(screen_time: u32) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt32(screen_time)).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::UInt32(screen_time),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
@@ -168,9 +171,11 @@ pub fn encode_set_screen_daily_time(screen_time: u32) -> anyhow::Result<Vec<u8>>
 pub fn encode_set_on_demand_rating_threshold(rating: String) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::String(rating)).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::String(rating),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
@@ -179,9 +184,11 @@ pub fn encode_set_on_demand_rating_threshold(rating: String) -> anyhow::Result<V
 pub fn encode_set_scheduled_content_rating_threshold(rating: String) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::String(rating)).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::String(rating),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
@@ -190,16 +197,31 @@ pub fn encode_set_scheduled_content_rating_threshold(rating: String) -> anyhow::
 pub fn encode_add_block_channels(channels: Vec<BlockChannel>) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::Array(channels.into_iter().map(|v| {
-                    let mut fields = Vec::new();
-                    if let Some(x) = v.block_channel_index { fields.push((0, tlv::TlvItemValueEnc::UInt16(x)).into()); }
-                    if let Some(x) = v.major_number { fields.push((1, tlv::TlvItemValueEnc::UInt16(x)).into()); }
-                    if let Some(x) = v.minor_number { fields.push((2, tlv::TlvItemValueEnc::UInt16(x)).into()); }
-                    if let Some(x) = v.identifier { fields.push((3, tlv::TlvItemValueEnc::String(x.clone())).into()); }
-                    (0, tlv::TlvItemValueEnc::StructAnon(fields)).into()
-                }).collect())).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::Array(
+                channels
+                    .into_iter()
+                    .map(|v| {
+                        let mut fields = Vec::new();
+                        if let Some(x) = v.block_channel_index {
+                            fields.push((0, tlv::TlvItemValueEnc::UInt16(x)).into());
+                        }
+                        if let Some(x) = v.major_number {
+                            fields.push((1, tlv::TlvItemValueEnc::UInt16(x)).into());
+                        }
+                        if let Some(x) = v.minor_number {
+                            fields.push((2, tlv::TlvItemValueEnc::UInt16(x)).into());
+                        }
+                        if let Some(x) = v.identifier {
+                            fields.push((3, tlv::TlvItemValueEnc::String(x.clone())).into());
+                        }
+                        (0, tlv::TlvItemValueEnc::StructAnon(fields)).into()
+                    })
+                    .collect(),
+            ),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
@@ -208,9 +230,16 @@ pub fn encode_add_block_channels(channels: Vec<BlockChannel>) -> anyhow::Result<
 pub fn encode_remove_block_channels(channel_indexes: Vec<u16>) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::StructAnon(channel_indexes.into_iter().map(|v| (0, tlv::TlvItemValueEnc::UInt16(v)).into()).collect())).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::StructAnon(
+                channel_indexes
+                    .into_iter()
+                    .map(|v| (0, tlv::TlvItemValueEnc::UInt16(v)).into())
+                    .collect(),
+            ),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
@@ -219,14 +248,25 @@ pub fn encode_remove_block_channels(channel_indexes: Vec<u16>) -> anyhow::Result
 pub fn encode_add_block_applications(applications: Vec<AppInfo>) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::Array(applications.into_iter().map(|v| {
-                    let mut fields = Vec::new();
-                    if let Some(x) = v.catalog_vendor_id { fields.push((0, tlv::TlvItemValueEnc::UInt16(x)).into()); }
-                    if let Some(x) = v.application_id { fields.push((1, tlv::TlvItemValueEnc::String(x.clone())).into()); }
-                    (0, tlv::TlvItemValueEnc::StructAnon(fields)).into()
-                }).collect())).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::Array(
+                applications
+                    .into_iter()
+                    .map(|v| {
+                        let mut fields = Vec::new();
+                        if let Some(x) = v.catalog_vendor_id {
+                            fields.push((0, tlv::TlvItemValueEnc::UInt16(x)).into());
+                        }
+                        if let Some(x) = v.application_id {
+                            fields.push((1, tlv::TlvItemValueEnc::String(x.clone())).into());
+                        }
+                        (0, tlv::TlvItemValueEnc::StructAnon(fields)).into()
+                    })
+                    .collect(),
+            ),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
@@ -235,51 +275,88 @@ pub fn encode_add_block_applications(applications: Vec<AppInfo>) -> anyhow::Resu
 pub fn encode_remove_block_applications(applications: Vec<AppInfo>) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::Array(applications.into_iter().map(|v| {
-                    let mut fields = Vec::new();
-                    if let Some(x) = v.catalog_vendor_id { fields.push((0, tlv::TlvItemValueEnc::UInt16(x)).into()); }
-                    if let Some(x) = v.application_id { fields.push((1, tlv::TlvItemValueEnc::String(x.clone())).into()); }
-                    (0, tlv::TlvItemValueEnc::StructAnon(fields)).into()
-                }).collect())).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::Array(
+                applications
+                    .into_iter()
+                    .map(|v| {
+                        let mut fields = Vec::new();
+                        if let Some(x) = v.catalog_vendor_id {
+                            fields.push((0, tlv::TlvItemValueEnc::UInt16(x)).into());
+                        }
+                        if let Some(x) = v.application_id {
+                            fields.push((1, tlv::TlvItemValueEnc::String(x.clone())).into());
+                        }
+                        (0, tlv::TlvItemValueEnc::StructAnon(fields)).into()
+                    })
+                    .collect(),
+            ),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
 
 /// Encode SetBlockContentTimeWindow command (0x0F)
 pub fn encode_set_block_content_time_window(time_window: TimeWindow) -> anyhow::Result<Vec<u8>> {
-            // Encode struct TimeWindowStruct
-            let mut time_window_fields = Vec::new();
-            if let Some(x) = time_window.time_window_index { time_window_fields.push((0, tlv::TlvItemValueEnc::UInt16(x)).into()); }
-            if let Some(x) = time_window.day_of_week { time_window_fields.push((1, tlv::TlvItemValueEnc::UInt8(x)).into()); }
-            if let Some(listv) = time_window.time_period {
-                let inner_vec: Vec<_> = listv.into_iter().map(|inner| {
-                    let mut nested_fields = Vec::new();
-                        if let Some(x) = inner.start_hour { nested_fields.push((0, tlv::TlvItemValueEnc::UInt8(x)).into()); }
-                        if let Some(x) = inner.start_minute { nested_fields.push((1, tlv::TlvItemValueEnc::UInt8(x)).into()); }
-                        if let Some(x) = inner.end_hour { nested_fields.push((2, tlv::TlvItemValueEnc::UInt8(x)).into()); }
-                        if let Some(x) = inner.end_minute { nested_fields.push((3, tlv::TlvItemValueEnc::UInt8(x)).into()); }
-                    (0, tlv::TlvItemValueEnc::StructAnon(nested_fields)).into()
-                }).collect();
-                time_window_fields.push((2, tlv::TlvItemValueEnc::Array(inner_vec)).into());
-            }
+    // Encode struct TimeWindowStruct
+    let mut time_window_fields = Vec::new();
+    if let Some(x) = time_window.time_window_index {
+        time_window_fields.push((0, tlv::TlvItemValueEnc::UInt16(x)).into());
+    }
+    if let Some(x) = time_window.day_of_week {
+        time_window_fields.push((1, tlv::TlvItemValueEnc::UInt8(x)).into());
+    }
+    if let Some(listv) = time_window.time_period {
+        let inner_vec: Vec<_> = listv
+            .into_iter()
+            .map(|inner| {
+                let mut nested_fields = Vec::new();
+                if let Some(x) = inner.start_hour {
+                    nested_fields.push((0, tlv::TlvItemValueEnc::UInt8(x)).into());
+                }
+                if let Some(x) = inner.start_minute {
+                    nested_fields.push((1, tlv::TlvItemValueEnc::UInt8(x)).into());
+                }
+                if let Some(x) = inner.end_hour {
+                    nested_fields.push((2, tlv::TlvItemValueEnc::UInt8(x)).into());
+                }
+                if let Some(x) = inner.end_minute {
+                    nested_fields.push((3, tlv::TlvItemValueEnc::UInt8(x)).into());
+                }
+                (0, tlv::TlvItemValueEnc::StructAnon(nested_fields)).into()
+            })
+            .collect();
+        time_window_fields.push((2, tlv::TlvItemValueEnc::Array(inner_vec)).into());
+    }
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::StructInvisible(time_window_fields)).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::StructInvisible(time_window_fields),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
 
 /// Encode RemoveBlockContentTimeWindow command (0x10)
-pub fn encode_remove_block_content_time_window(time_window_indexes: Vec<u16>) -> anyhow::Result<Vec<u8>> {
+pub fn encode_remove_block_content_time_window(
+    time_window_indexes: Vec<u16>,
+) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::StructAnon(time_window_indexes.into_iter().map(|v| (0, tlv::TlvItemValueEnc::UInt16(v)).into()).collect())).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::StructAnon(
+                time_window_indexes
+                    .into_iter()
+                    .map(|v| (0, tlv::TlvItemValueEnc::UInt16(v)).into())
+                    .collect(),
+            ),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
@@ -319,7 +396,9 @@ pub fn decode_on_demand_rating_threshold(inp: &tlv::TlvItemValue) -> anyhow::Res
 }
 
 /// Decode ScheduledContentRatings attribute (0x0003)
-pub fn decode_scheduled_content_ratings(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<RatingName>> {
+pub fn decode_scheduled_content_ratings(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<Vec<RatingName>> {
     let mut res = Vec::new();
     if let tlv::TlvItemValue::List(v) = inp {
         for item in v {
@@ -333,7 +412,9 @@ pub fn decode_scheduled_content_ratings(inp: &tlv::TlvItemValue) -> anyhow::Resu
 }
 
 /// Decode ScheduledContentRatingThreshold attribute (0x0004)
-pub fn decode_scheduled_content_rating_threshold(inp: &tlv::TlvItemValue) -> anyhow::Result<String> {
+pub fn decode_scheduled_content_rating_threshold(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<String> {
     if let tlv::TlvItemValue::String(v) = inp {
         Ok(v.clone())
     } else {
@@ -399,7 +480,9 @@ pub fn decode_block_application_list(inp: &tlv::TlvItemValue) -> anyhow::Result<
 }
 
 /// Decode BlockContentTimeWindow attribute (0x000A)
-pub fn decode_block_content_time_window(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<TimeWindow>> {
+pub fn decode_block_content_time_window(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<Vec<TimeWindow>> {
     let mut res = Vec::new();
     if let tlv::TlvItemValue::List(v) = inp {
         for item in v {
@@ -411,10 +494,10 @@ pub fn decode_block_content_time_window(inp: &tlv::TlvItemValue) -> anyhow::Resu
                         let mut items = Vec::new();
                         for list_item in l {
                             items.push(TimePeriod {
-                start_hour: list_item.get_int(&[0]).map(|v| v as u8),
-                start_minute: list_item.get_int(&[1]).map(|v| v as u8),
-                end_hour: list_item.get_int(&[2]).map(|v| v as u8),
-                end_minute: list_item.get_int(&[3]).map(|v| v as u8),
+                                start_hour: list_item.get_int(&[0]).map(|v| v as u8),
+                                start_minute: list_item.get_int(&[1]).map(|v| v as u8),
+                                end_hour: list_item.get_int(&[2]).map(|v| v as u8),
+                                end_minute: list_item.get_int(&[3]).map(|v| v as u8),
                             });
                         }
                         Some(items)
@@ -428,7 +511,6 @@ pub fn decode_block_content_time_window(inp: &tlv::TlvItemValue) -> anyhow::Resu
     Ok(res)
 }
 
-
 // JSON dispatcher function
 
 /// Decode attribute value and return as JSON string
@@ -440,79 +522,64 @@ pub fn decode_block_content_time_window(inp: &tlv::TlvItemValue) -> anyhow::Resu
 ///
 /// # Returns
 /// JSON string representation of the decoded value or error
-pub fn decode_attribute_json(cluster_id: u32, attribute_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_attribute_json(
+    cluster_id: u32,
+    attribute_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     // Verify this is the correct cluster
     if ![0x050F].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x050F], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x050F], got {}\"}}",
+            cluster_id
+        );
     }
 
     match attribute_id {
-        0x0000 => {
-            match decode_enabled(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0001 => {
-            match decode_on_demand_ratings(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0002 => {
-            match decode_on_demand_rating_threshold(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0003 => {
-            match decode_scheduled_content_ratings(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0004 => {
-            match decode_scheduled_content_rating_threshold(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0005 => {
-            match decode_screen_daily_time(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0006 => {
-            match decode_remaining_screen_time(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0007 => {
-            match decode_block_unrated(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0008 => {
-            match decode_block_channel_list(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0009 => {
-            match decode_block_application_list(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x000A => {
-            match decode_block_content_time_window(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x0000 => match decode_enabled(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0001 => match decode_on_demand_ratings(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0002 => match decode_on_demand_rating_threshold(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0003 => match decode_scheduled_content_ratings(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0004 => match decode_scheduled_content_rating_threshold(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0005 => match decode_screen_daily_time(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0006 => match decode_remaining_screen_time(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0007 => match decode_block_unrated(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0008 => match decode_block_channel_list(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0009 => match decode_block_application_list(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x000A => match decode_block_content_time_window(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown attribute ID: {}\"}}", attribute_id),
     }
 }
@@ -585,45 +652,117 @@ pub fn get_command_name(cmd_id: u32) -> Option<&'static str> {
 pub fn get_command_schema(cmd_id: u32) -> Option<Vec<crate::clusters::codec::CommandField>> {
     match cmd_id {
         0x00 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "old_pin", kind: crate::clusters::codec::FieldKind::String, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "new_pin", kind: crate::clusters::codec::FieldKind::String, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "old_pin",
+                kind: crate::clusters::codec::FieldKind::String,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "new_pin",
+                kind: crate::clusters::codec::FieldKind::String,
+                optional: false,
+                nullable: false,
+            },
         ]),
         0x01 => Some(vec![]),
         0x03 => Some(vec![]),
         0x04 => Some(vec![]),
         0x05 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "pin_code", kind: crate::clusters::codec::FieldKind::String, optional: true, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "bonus_time", kind: crate::clusters::codec::FieldKind::U32, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "pin_code",
+                kind: crate::clusters::codec::FieldKind::String,
+                optional: true,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "bonus_time",
+                kind: crate::clusters::codec::FieldKind::U32,
+                optional: false,
+                nullable: false,
+            },
         ]),
-        0x06 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "screen_time", kind: crate::clusters::codec::FieldKind::U32, optional: false, nullable: false },
-        ]),
+        0x06 => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "screen_time",
+            kind: crate::clusters::codec::FieldKind::U32,
+            optional: false,
+            nullable: false,
+        }]),
         0x07 => Some(vec![]),
         0x08 => Some(vec![]),
-        0x09 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "rating", kind: crate::clusters::codec::FieldKind::String, optional: false, nullable: false },
-        ]),
-        0x0A => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "rating", kind: crate::clusters::codec::FieldKind::String, optional: false, nullable: false },
-        ]),
-        0x0B => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "channels", kind: crate::clusters::codec::FieldKind::List { entry_type: "BlockChannelStruct" }, optional: false, nullable: false },
-        ]),
-        0x0C => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "channel_indexes", kind: crate::clusters::codec::FieldKind::List { entry_type: "uint16" }, optional: false, nullable: false },
-        ]),
-        0x0D => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "applications", kind: crate::clusters::codec::FieldKind::List { entry_type: "AppInfoStruct" }, optional: false, nullable: false },
-        ]),
-        0x0E => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "applications", kind: crate::clusters::codec::FieldKind::List { entry_type: "AppInfoStruct" }, optional: false, nullable: false },
-        ]),
-        0x0F => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "time_window", kind: crate::clusters::codec::FieldKind::Struct { name: "TimeWindowStruct" }, optional: false, nullable: false },
-        ]),
-        0x10 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "time_window_indexes", kind: crate::clusters::codec::FieldKind::List { entry_type: "uint16" }, optional: false, nullable: false },
-        ]),
+        0x09 => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "rating",
+            kind: crate::clusters::codec::FieldKind::String,
+            optional: false,
+            nullable: false,
+        }]),
+        0x0A => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "rating",
+            kind: crate::clusters::codec::FieldKind::String,
+            optional: false,
+            nullable: false,
+        }]),
+        0x0B => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "channels",
+            kind: crate::clusters::codec::FieldKind::List {
+                entry_type: "BlockChannelStruct",
+            },
+            optional: false,
+            nullable: false,
+        }]),
+        0x0C => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "channel_indexes",
+            kind: crate::clusters::codec::FieldKind::List {
+                entry_type: "uint16",
+            },
+            optional: false,
+            nullable: false,
+        }]),
+        0x0D => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "applications",
+            kind: crate::clusters::codec::FieldKind::List {
+                entry_type: "AppInfoStruct",
+            },
+            optional: false,
+            nullable: false,
+        }]),
+        0x0E => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "applications",
+            kind: crate::clusters::codec::FieldKind::List {
+                entry_type: "AppInfoStruct",
+            },
+            optional: false,
+            nullable: false,
+        }]),
+        0x0F => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "time_window",
+            kind: crate::clusters::codec::FieldKind::Struct {
+                name: "TimeWindowStruct",
+            },
+            optional: false,
+            nullable: false,
+        }]),
+        0x10 => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "time_window_indexes",
+            kind: crate::clusters::codec::FieldKind::List {
+                entry_type: "uint16",
+            },
+            optional: false,
+            nullable: false,
+        }]),
         _ => None,
     }
 }
@@ -631,38 +770,50 @@ pub fn get_command_schema(cmd_id: u32) -> Option<Vec<crate::clusters::codec::Com
 pub fn encode_command_json(cmd_id: u32, args: &serde_json::Value) -> anyhow::Result<Vec<u8>> {
     match cmd_id {
         0x00 => {
-        let old_pin = crate::clusters::codec::json_util::get_string(args, "old_pin")?;
-        let new_pin = crate::clusters::codec::json_util::get_string(args, "new_pin")?;
-        encode_update_pin(old_pin, new_pin)
+            let old_pin = crate::clusters::codec::json_util::get_string(args, "old_pin")?;
+            let new_pin = crate::clusters::codec::json_util::get_string(args, "new_pin")?;
+            encode_update_pin(old_pin, new_pin)
         }
         0x01 => Ok(vec![]),
         0x03 => Ok(vec![]),
         0x04 => Ok(vec![]),
         0x05 => {
-        let pin_code = crate::clusters::codec::json_util::get_opt_string(args, "pin_code")?;
-        let bonus_time = crate::clusters::codec::json_util::get_u32(args, "bonus_time")?;
-        encode_add_bonus_time(pin_code, bonus_time)
+            let pin_code = crate::clusters::codec::json_util::get_opt_string(args, "pin_code")?;
+            let bonus_time = crate::clusters::codec::json_util::get_u32(args, "bonus_time")?;
+            encode_add_bonus_time(pin_code, bonus_time)
         }
         0x06 => {
-        let screen_time = crate::clusters::codec::json_util::get_u32(args, "screen_time")?;
-        encode_set_screen_daily_time(screen_time)
+            let screen_time = crate::clusters::codec::json_util::get_u32(args, "screen_time")?;
+            encode_set_screen_daily_time(screen_time)
         }
         0x07 => Ok(vec![]),
         0x08 => Ok(vec![]),
         0x09 => {
-        let rating = crate::clusters::codec::json_util::get_string(args, "rating")?;
-        encode_set_on_demand_rating_threshold(rating)
+            let rating = crate::clusters::codec::json_util::get_string(args, "rating")?;
+            encode_set_on_demand_rating_threshold(rating)
         }
         0x0A => {
-        let rating = crate::clusters::codec::json_util::get_string(args, "rating")?;
-        encode_set_scheduled_content_rating_threshold(rating)
+            let rating = crate::clusters::codec::json_util::get_string(args, "rating")?;
+            encode_set_scheduled_content_rating_threshold(rating)
         }
-        0x0B => Err(anyhow::anyhow!("command \"AddBlockChannels\" has complex args: use raw mode")),
-        0x0C => Err(anyhow::anyhow!("command \"RemoveBlockChannels\" has complex args: use raw mode")),
-        0x0D => Err(anyhow::anyhow!("command \"AddBlockApplications\" has complex args: use raw mode")),
-        0x0E => Err(anyhow::anyhow!("command \"RemoveBlockApplications\" has complex args: use raw mode")),
-        0x0F => Err(anyhow::anyhow!("command \"SetBlockContentTimeWindow\" has complex args: use raw mode")),
-        0x10 => Err(anyhow::anyhow!("command \"RemoveBlockContentTimeWindow\" has complex args: use raw mode")),
+        0x0B => Err(anyhow::anyhow!(
+            "command \"AddBlockChannels\" has complex args: use raw mode"
+        )),
+        0x0C => Err(anyhow::anyhow!(
+            "command \"RemoveBlockChannels\" has complex args: use raw mode"
+        )),
+        0x0D => Err(anyhow::anyhow!(
+            "command \"AddBlockApplications\" has complex args: use raw mode"
+        )),
+        0x0E => Err(anyhow::anyhow!(
+            "command \"RemoveBlockApplications\" has complex args: use raw mode"
+        )),
+        0x0F => Err(anyhow::anyhow!(
+            "command \"SetBlockContentTimeWindow\" has complex args: use raw mode"
+        )),
+        0x10 => Err(anyhow::anyhow!(
+            "command \"RemoveBlockContentTimeWindow\" has complex args: use raw mode"
+        )),
         _ => Err(anyhow::anyhow!("unknown command ID: 0x{:02X}", cmd_id)),
     }
 }
@@ -677,9 +828,12 @@ pub struct ResetPINResponse {
 /// Decode ResetPINResponse command response (02)
 pub fn decode_reset_pin_response(inp: &tlv::TlvItemValue) -> anyhow::Result<ResetPINResponse> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(ResetPINResponse {
-                pin_code: item.get_string_owned(&[0]),
+            pin_code: item.get_string_owned(&[0]),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -689,174 +843,431 @@ pub fn decode_reset_pin_response(inp: &tlv::TlvItemValue) -> anyhow::Result<Rese
 // Typed facade (invokes + reads)
 
 /// Invoke `UpdatePIN` command on cluster `Content Control`.
-pub async fn update_pin(conn: &crate::controller::Connection, endpoint: u16, old_pin: String, new_pin: String) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_CONTENT_CONTROL, crate::clusters::defs::CLUSTER_CONTENT_CONTROL_CMD_ID_UPDATEPIN, &encode_update_pin(old_pin, new_pin)?).await?;
+pub async fn update_pin(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    old_pin: String,
+    new_pin: String,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_CONTENT_CONTROL,
+        crate::clusters::defs::CLUSTER_CONTENT_CONTROL_CMD_ID_UPDATEPIN,
+        &encode_update_pin(old_pin, new_pin)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `ResetPIN` command on cluster `Content Control`.
-pub async fn reset_pin(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<ResetPINResponse> {
-    let tlv = conn.invoke_request2(endpoint, crate::clusters::defs::CLUSTER_ID_CONTENT_CONTROL, crate::clusters::defs::CLUSTER_CONTENT_CONTROL_CMD_ID_RESETPIN, &[]).await?;
+pub async fn reset_pin(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<ResetPINResponse> {
+    let tlv = conn
+        .invoke_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_CONTENT_CONTROL,
+            crate::clusters::defs::CLUSTER_CONTENT_CONTROL_CMD_ID_RESETPIN,
+            &[],
+        )
+        .await?;
     decode_reset_pin_response(&tlv)
 }
 
 /// Invoke `Enable` command on cluster `Content Control`.
 pub async fn enable(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_CONTENT_CONTROL, crate::clusters::defs::CLUSTER_CONTENT_CONTROL_CMD_ID_ENABLE, &[]).await?;
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_CONTENT_CONTROL,
+        crate::clusters::defs::CLUSTER_CONTENT_CONTROL_CMD_ID_ENABLE,
+        &[],
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `Disable` command on cluster `Content Control`.
 pub async fn disable(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_CONTENT_CONTROL, crate::clusters::defs::CLUSTER_CONTENT_CONTROL_CMD_ID_DISABLE, &[]).await?;
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_CONTENT_CONTROL,
+        crate::clusters::defs::CLUSTER_CONTENT_CONTROL_CMD_ID_DISABLE,
+        &[],
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `AddBonusTime` command on cluster `Content Control`.
-pub async fn add_bonus_time(conn: &crate::controller::Connection, endpoint: u16, pin_code: Option<String>, bonus_time: u32) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_CONTENT_CONTROL, crate::clusters::defs::CLUSTER_CONTENT_CONTROL_CMD_ID_ADDBONUSTIME, &encode_add_bonus_time(pin_code, bonus_time)?).await?;
+pub async fn add_bonus_time(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    pin_code: Option<String>,
+    bonus_time: u32,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_CONTENT_CONTROL,
+        crate::clusters::defs::CLUSTER_CONTENT_CONTROL_CMD_ID_ADDBONUSTIME,
+        &encode_add_bonus_time(pin_code, bonus_time)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `SetScreenDailyTime` command on cluster `Content Control`.
-pub async fn set_screen_daily_time(conn: &crate::controller::Connection, endpoint: u16, screen_time: u32) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_CONTENT_CONTROL, crate::clusters::defs::CLUSTER_CONTENT_CONTROL_CMD_ID_SETSCREENDAILYTIME, &encode_set_screen_daily_time(screen_time)?).await?;
+pub async fn set_screen_daily_time(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    screen_time: u32,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_CONTENT_CONTROL,
+        crate::clusters::defs::CLUSTER_CONTENT_CONTROL_CMD_ID_SETSCREENDAILYTIME,
+        &encode_set_screen_daily_time(screen_time)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `BlockUnratedContent` command on cluster `Content Control`.
-pub async fn block_unrated_content(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_CONTENT_CONTROL, crate::clusters::defs::CLUSTER_CONTENT_CONTROL_CMD_ID_BLOCKUNRATEDCONTENT, &[]).await?;
+pub async fn block_unrated_content(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_CONTENT_CONTROL,
+        crate::clusters::defs::CLUSTER_CONTENT_CONTROL_CMD_ID_BLOCKUNRATEDCONTENT,
+        &[],
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `UnblockUnratedContent` command on cluster `Content Control`.
-pub async fn unblock_unrated_content(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_CONTENT_CONTROL, crate::clusters::defs::CLUSTER_CONTENT_CONTROL_CMD_ID_UNBLOCKUNRATEDCONTENT, &[]).await?;
+pub async fn unblock_unrated_content(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_CONTENT_CONTROL,
+        crate::clusters::defs::CLUSTER_CONTENT_CONTROL_CMD_ID_UNBLOCKUNRATEDCONTENT,
+        &[],
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `SetOnDemandRatingThreshold` command on cluster `Content Control`.
-pub async fn set_on_demand_rating_threshold(conn: &crate::controller::Connection, endpoint: u16, rating: String) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_CONTENT_CONTROL, crate::clusters::defs::CLUSTER_CONTENT_CONTROL_CMD_ID_SETONDEMANDRATINGTHRESHOLD, &encode_set_on_demand_rating_threshold(rating)?).await?;
+pub async fn set_on_demand_rating_threshold(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    rating: String,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_CONTENT_CONTROL,
+        crate::clusters::defs::CLUSTER_CONTENT_CONTROL_CMD_ID_SETONDEMANDRATINGTHRESHOLD,
+        &encode_set_on_demand_rating_threshold(rating)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `SetScheduledContentRatingThreshold` command on cluster `Content Control`.
-pub async fn set_scheduled_content_rating_threshold(conn: &crate::controller::Connection, endpoint: u16, rating: String) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_CONTENT_CONTROL, crate::clusters::defs::CLUSTER_CONTENT_CONTROL_CMD_ID_SETSCHEDULEDCONTENTRATINGTHRESHOLD, &encode_set_scheduled_content_rating_threshold(rating)?).await?;
+pub async fn set_scheduled_content_rating_threshold(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    rating: String,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_CONTENT_CONTROL,
+        crate::clusters::defs::CLUSTER_CONTENT_CONTROL_CMD_ID_SETSCHEDULEDCONTENTRATINGTHRESHOLD,
+        &encode_set_scheduled_content_rating_threshold(rating)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `AddBlockChannels` command on cluster `Content Control`.
-pub async fn add_block_channels(conn: &crate::controller::Connection, endpoint: u16, channels: Vec<BlockChannel>) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_CONTENT_CONTROL, crate::clusters::defs::CLUSTER_CONTENT_CONTROL_CMD_ID_ADDBLOCKCHANNELS, &encode_add_block_channels(channels)?).await?;
+pub async fn add_block_channels(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    channels: Vec<BlockChannel>,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_CONTENT_CONTROL,
+        crate::clusters::defs::CLUSTER_CONTENT_CONTROL_CMD_ID_ADDBLOCKCHANNELS,
+        &encode_add_block_channels(channels)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `RemoveBlockChannels` command on cluster `Content Control`.
-pub async fn remove_block_channels(conn: &crate::controller::Connection, endpoint: u16, channel_indexes: Vec<u16>) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_CONTENT_CONTROL, crate::clusters::defs::CLUSTER_CONTENT_CONTROL_CMD_ID_REMOVEBLOCKCHANNELS, &encode_remove_block_channels(channel_indexes)?).await?;
+pub async fn remove_block_channels(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    channel_indexes: Vec<u16>,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_CONTENT_CONTROL,
+        crate::clusters::defs::CLUSTER_CONTENT_CONTROL_CMD_ID_REMOVEBLOCKCHANNELS,
+        &encode_remove_block_channels(channel_indexes)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `AddBlockApplications` command on cluster `Content Control`.
-pub async fn add_block_applications(conn: &crate::controller::Connection, endpoint: u16, applications: Vec<AppInfo>) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_CONTENT_CONTROL, crate::clusters::defs::CLUSTER_CONTENT_CONTROL_CMD_ID_ADDBLOCKAPPLICATIONS, &encode_add_block_applications(applications)?).await?;
+pub async fn add_block_applications(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    applications: Vec<AppInfo>,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_CONTENT_CONTROL,
+        crate::clusters::defs::CLUSTER_CONTENT_CONTROL_CMD_ID_ADDBLOCKAPPLICATIONS,
+        &encode_add_block_applications(applications)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `RemoveBlockApplications` command on cluster `Content Control`.
-pub async fn remove_block_applications(conn: &crate::controller::Connection, endpoint: u16, applications: Vec<AppInfo>) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_CONTENT_CONTROL, crate::clusters::defs::CLUSTER_CONTENT_CONTROL_CMD_ID_REMOVEBLOCKAPPLICATIONS, &encode_remove_block_applications(applications)?).await?;
+pub async fn remove_block_applications(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    applications: Vec<AppInfo>,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_CONTENT_CONTROL,
+        crate::clusters::defs::CLUSTER_CONTENT_CONTROL_CMD_ID_REMOVEBLOCKAPPLICATIONS,
+        &encode_remove_block_applications(applications)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `SetBlockContentTimeWindow` command on cluster `Content Control`.
-pub async fn set_block_content_time_window(conn: &crate::controller::Connection, endpoint: u16, time_window: TimeWindow) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_CONTENT_CONTROL, crate::clusters::defs::CLUSTER_CONTENT_CONTROL_CMD_ID_SETBLOCKCONTENTTIMEWINDOW, &encode_set_block_content_time_window(time_window)?).await?;
+pub async fn set_block_content_time_window(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    time_window: TimeWindow,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_CONTENT_CONTROL,
+        crate::clusters::defs::CLUSTER_CONTENT_CONTROL_CMD_ID_SETBLOCKCONTENTTIMEWINDOW,
+        &encode_set_block_content_time_window(time_window)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `RemoveBlockContentTimeWindow` command on cluster `Content Control`.
-pub async fn remove_block_content_time_window(conn: &crate::controller::Connection, endpoint: u16, time_window_indexes: Vec<u16>) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_CONTENT_CONTROL, crate::clusters::defs::CLUSTER_CONTENT_CONTROL_CMD_ID_REMOVEBLOCKCONTENTTIMEWINDOW, &encode_remove_block_content_time_window(time_window_indexes)?).await?;
+pub async fn remove_block_content_time_window(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    time_window_indexes: Vec<u16>,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_CONTENT_CONTROL,
+        crate::clusters::defs::CLUSTER_CONTENT_CONTROL_CMD_ID_REMOVEBLOCKCONTENTTIMEWINDOW,
+        &encode_remove_block_content_time_window(time_window_indexes)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Read `Enabled` attribute from cluster `Content Control`.
-pub async fn read_enabled(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<bool> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_CONTENT_CONTROL, crate::clusters::defs::CLUSTER_CONTENT_CONTROL_ATTR_ID_ENABLED).await?;
+pub async fn read_enabled(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<bool> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_CONTENT_CONTROL,
+            crate::clusters::defs::CLUSTER_CONTENT_CONTROL_ATTR_ID_ENABLED,
+        )
+        .await?;
     decode_enabled(&tlv)
 }
 
 /// Read `OnDemandRatings` attribute from cluster `Content Control`.
-pub async fn read_on_demand_ratings(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<RatingName>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_CONTENT_CONTROL, crate::clusters::defs::CLUSTER_CONTENT_CONTROL_ATTR_ID_ONDEMANDRATINGS).await?;
+pub async fn read_on_demand_ratings(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<RatingName>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_CONTENT_CONTROL,
+            crate::clusters::defs::CLUSTER_CONTENT_CONTROL_ATTR_ID_ONDEMANDRATINGS,
+        )
+        .await?;
     decode_on_demand_ratings(&tlv)
 }
 
 /// Read `OnDemandRatingThreshold` attribute from cluster `Content Control`.
-pub async fn read_on_demand_rating_threshold(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<String> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_CONTENT_CONTROL, crate::clusters::defs::CLUSTER_CONTENT_CONTROL_ATTR_ID_ONDEMANDRATINGTHRESHOLD).await?;
+pub async fn read_on_demand_rating_threshold(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<String> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_CONTENT_CONTROL,
+            crate::clusters::defs::CLUSTER_CONTENT_CONTROL_ATTR_ID_ONDEMANDRATINGTHRESHOLD,
+        )
+        .await?;
     decode_on_demand_rating_threshold(&tlv)
 }
 
 /// Read `ScheduledContentRatings` attribute from cluster `Content Control`.
-pub async fn read_scheduled_content_ratings(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<RatingName>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_CONTENT_CONTROL, crate::clusters::defs::CLUSTER_CONTENT_CONTROL_ATTR_ID_SCHEDULEDCONTENTRATINGS).await?;
+pub async fn read_scheduled_content_ratings(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<RatingName>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_CONTENT_CONTROL,
+            crate::clusters::defs::CLUSTER_CONTENT_CONTROL_ATTR_ID_SCHEDULEDCONTENTRATINGS,
+        )
+        .await?;
     decode_scheduled_content_ratings(&tlv)
 }
 
 /// Read `ScheduledContentRatingThreshold` attribute from cluster `Content Control`.
-pub async fn read_scheduled_content_rating_threshold(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<String> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_CONTENT_CONTROL, crate::clusters::defs::CLUSTER_CONTENT_CONTROL_ATTR_ID_SCHEDULEDCONTENTRATINGTHRESHOLD).await?;
+pub async fn read_scheduled_content_rating_threshold(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<String> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_CONTENT_CONTROL,
+            crate::clusters::defs::CLUSTER_CONTENT_CONTROL_ATTR_ID_SCHEDULEDCONTENTRATINGTHRESHOLD,
+        )
+        .await?;
     decode_scheduled_content_rating_threshold(&tlv)
 }
 
 /// Read `ScreenDailyTime` attribute from cluster `Content Control`.
-pub async fn read_screen_daily_time(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u32> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_CONTENT_CONTROL, crate::clusters::defs::CLUSTER_CONTENT_CONTROL_ATTR_ID_SCREENDAILYTIME).await?;
+pub async fn read_screen_daily_time(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u32> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_CONTENT_CONTROL,
+            crate::clusters::defs::CLUSTER_CONTENT_CONTROL_ATTR_ID_SCREENDAILYTIME,
+        )
+        .await?;
     decode_screen_daily_time(&tlv)
 }
 
 /// Read `RemainingScreenTime` attribute from cluster `Content Control`.
-pub async fn read_remaining_screen_time(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u32> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_CONTENT_CONTROL, crate::clusters::defs::CLUSTER_CONTENT_CONTROL_ATTR_ID_REMAININGSCREENTIME).await?;
+pub async fn read_remaining_screen_time(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u32> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_CONTENT_CONTROL,
+            crate::clusters::defs::CLUSTER_CONTENT_CONTROL_ATTR_ID_REMAININGSCREENTIME,
+        )
+        .await?;
     decode_remaining_screen_time(&tlv)
 }
 
 /// Read `BlockUnrated` attribute from cluster `Content Control`.
-pub async fn read_block_unrated(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<bool> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_CONTENT_CONTROL, crate::clusters::defs::CLUSTER_CONTENT_CONTROL_ATTR_ID_BLOCKUNRATED).await?;
+pub async fn read_block_unrated(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<bool> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_CONTENT_CONTROL,
+            crate::clusters::defs::CLUSTER_CONTENT_CONTROL_ATTR_ID_BLOCKUNRATED,
+        )
+        .await?;
     decode_block_unrated(&tlv)
 }
 
 /// Read `BlockChannelList` attribute from cluster `Content Control`.
-pub async fn read_block_channel_list(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<BlockChannel>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_CONTENT_CONTROL, crate::clusters::defs::CLUSTER_CONTENT_CONTROL_ATTR_ID_BLOCKCHANNELLIST).await?;
+pub async fn read_block_channel_list(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<BlockChannel>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_CONTENT_CONTROL,
+            crate::clusters::defs::CLUSTER_CONTENT_CONTROL_ATTR_ID_BLOCKCHANNELLIST,
+        )
+        .await?;
     decode_block_channel_list(&tlv)
 }
 
 /// Read `BlockApplicationList` attribute from cluster `Content Control`.
-pub async fn read_block_application_list(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<AppInfo>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_CONTENT_CONTROL, crate::clusters::defs::CLUSTER_CONTENT_CONTROL_ATTR_ID_BLOCKAPPLICATIONLIST).await?;
+pub async fn read_block_application_list(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<AppInfo>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_CONTENT_CONTROL,
+            crate::clusters::defs::CLUSTER_CONTENT_CONTROL_ATTR_ID_BLOCKAPPLICATIONLIST,
+        )
+        .await?;
     decode_block_application_list(&tlv)
 }
 
 /// Read `BlockContentTimeWindow` attribute from cluster `Content Control`.
-pub async fn read_block_content_time_window(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<TimeWindow>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_CONTENT_CONTROL, crate::clusters::defs::CLUSTER_CONTENT_CONTROL_ATTR_ID_BLOCKCONTENTTIMEWINDOW).await?;
+pub async fn read_block_content_time_window(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<TimeWindow>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_CONTENT_CONTROL,
+            crate::clusters::defs::CLUSTER_CONTENT_CONTROL_ATTR_ID_BLOCKCONTENTTIMEWINDOW,
+        )
+        .await?;
     decode_block_content_time_window(&tlv)
 }
-
 
 // Event JSON dispatcher
 
 /// Decode event value and return as JSON string
-pub fn decode_event_json(cluster_id: u32, event_id: u32, _tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_event_json(
+    cluster_id: u32,
+    event_id: u32,
+    _tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     if ![0x050F].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x050F], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x050F], got {}\"}}",
+            cluster_id
+        );
     }
 
     match event_id {
@@ -876,4 +1287,3 @@ pub fn get_event_list() -> Vec<(u32, &'static str)> {
         (0x01, "EnteringBlockContentTimeWindow"),
     ]
 }
-

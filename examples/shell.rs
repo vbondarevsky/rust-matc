@@ -37,7 +37,13 @@ use rustyline::{
     validate::Validator,
     Context, Editor, Helper,
 };
-use std::{borrow::Cow, collections::HashMap, io::Write, sync::{Arc, Mutex}, time::Duration};
+use std::{
+    borrow::Cow,
+    collections::HashMap,
+    io::Write,
+    sync::{Arc, Mutex},
+    time::Duration,
+};
 
 const DEFAULT_DATA_DIR: &str = "./matter-data";
 const DEFAULT_LOCAL_ADDRESS: &str = "0.0.0.0:5555";
@@ -46,26 +52,60 @@ const DISCOVER_TIMEOUT_SECS: u64 = 5;
 // ── Rustyline helper (completion + history hints) ─────────────────────────────
 
 const COMMANDS: &[&str] = &[
-    "help", "quit", "exit",
-    "list", "status",
+    "help",
+    "quit",
+    "exit",
+    "list",
+    "status",
     "commission",
     "commission-discover",
     "commission-ble-wifi",
     "commission-ble-thread",
     "discover",
-    "connect", "connect-all", "disconnect",
-    "on", "off", "toggle", "level", "hue",
-    "read", "read-all", "clusters", "parts", "invoke",
-    "subscribe", "subscribe-onoff", "subscribe-all", "subscribe-events", "unsubscribe", "subscriptions",
-    "rename", "remove",
+    "connect",
+    "connect-all",
+    "disconnect",
+    "on",
+    "off",
+    "toggle",
+    "level",
+    "hue",
+    "read",
+    "read-all",
+    "clusters",
+    "parts",
+    "invoke",
+    "subscribe",
+    "subscribe-onoff",
+    "subscribe-all",
+    "subscribe-events",
+    "unsubscribe",
+    "subscriptions",
+    "rename",
+    "remove",
 ];
 
 /// Commands whose first argument is a device name/id.
 const DEVICE_COMMANDS: &[&str] = &[
-    "on", "off", "toggle", "level", "hue",
-    "read", "read-all", "clusters", "parts", "invoke",
-    "subscribe", "subscribe-onoff", "subscribe-all", "subscribe-events", "unsubscribe",
-    "connect", "disconnect", "rename", "remove",
+    "on",
+    "off",
+    "toggle",
+    "level",
+    "hue",
+    "read",
+    "read-all",
+    "clusters",
+    "parts",
+    "invoke",
+    "subscribe",
+    "subscribe-onoff",
+    "subscribe-all",
+    "subscribe-events",
+    "unsubscribe",
+    "connect",
+    "disconnect",
+    "rename",
+    "remove",
 ];
 
 struct ShellHelper {
@@ -96,7 +136,10 @@ impl Completer for ShellHelper {
             let candidates = COMMANDS
                 .iter()
                 .filter(|c| c.starts_with(prefix))
-                .map(|c| Pair { display: c.to_string(), replacement: c.to_string() })
+                .map(|c| Pair {
+                    display: c.to_string(),
+                    replacement: c.to_string(),
+                })
                 .collect();
             return Ok((start, candidates));
         }
@@ -106,13 +149,20 @@ impl Completer for ShellHelper {
         let completing_second =
             (tokens.len() == 1 && after_space) || (tokens.len() == 2 && !after_space);
         if DEVICE_COMMANDS.contains(&cmd) && completing_second {
-            let prefix = if after_space { "" } else { tokens.last().copied().unwrap_or("") };
+            let prefix = if after_space {
+                ""
+            } else {
+                tokens.last().copied().unwrap_or("")
+            };
             let start = pos - prefix.len();
             let names = self.device_names.lock().unwrap();
             let candidates = names
                 .iter()
                 .filter(|n| n.starts_with(prefix))
-                .map(|n| Pair { display: n.clone(), replacement: n.clone() })
+                .map(|n| Pair {
+                    display: n.clone(),
+                    replacement: n.clone(),
+                })
                 .collect();
             return Ok((start, candidates));
         }
@@ -167,7 +217,11 @@ fn parse_args() -> Args {
             _ => {}
         }
     }
-    Args { data_dir, verbose, run_once }
+    Args {
+        data_dir,
+        verbose,
+        run_once,
+    }
 }
 
 // ── Shell state ───────────────────────────────────────────────────────────────
@@ -191,7 +245,12 @@ struct DeviceSubscriptions {
 
 impl DeviceSubscriptions {
     fn new() -> Self {
-        Self { entries: Vec::new(), handles: Vec::new(), wildcard: None, wildcard_events: vec![] }
+        Self {
+            entries: Vec::new(),
+            handles: Vec::new(),
+            wildcard: None,
+            wildcard_events: vec![],
+        }
     }
 }
 
@@ -205,7 +264,11 @@ struct Shell {
 
 impl Shell {
     fn new(dm: DeviceManager) -> Self {
-        Self { dm, connections: HashMap::new(), subscriptions: HashMap::new() }
+        Self {
+            dm,
+            connections: HashMap::new(),
+            subscriptions: HashMap::new(),
+        }
     }
 
     /// Resolve "name or node_id" string → node_id.
@@ -216,14 +279,19 @@ impl Shell {
             }
         }
         // try hex
-        if let Some(hex) = device.strip_prefix("0x").or_else(|| device.strip_prefix("0X")) {
+        if let Some(hex) = device
+            .strip_prefix("0x")
+            .or_else(|| device.strip_prefix("0X"))
+        {
             if let Ok(id) = u64::from_str_radix(hex, 16) {
                 if self.dm.get_device(id)?.is_some() {
                     return Ok(id);
                 }
             }
         }
-        let dev = self.dm.get_device_by_name(device)?
+        let dev = self
+            .dm
+            .get_device_by_name(device)?
             .ok_or_else(|| anyhow::anyhow!("device '{}' not found", device))?;
         Ok(dev.node_id)
     }
@@ -241,7 +309,10 @@ impl Shell {
 
         // Try with cached connection first
         let try1: Result<(), anyhow::Error> = if let Some(conn) = self.connections.get(&node_id) {
-            match conn.invoke_request(endpoint, cluster, command, payload).await {
+            match conn
+                .invoke_request(endpoint, cluster, command, payload)
+                .await
+            {
                 Ok(_) => return Ok(()),
                 Err(e) => Err(e),
             }
@@ -256,7 +327,8 @@ impl Shell {
         let conn = Arc::new(self.dm.connect(node_id).await?);
         self.connections.insert(node_id, conn);
         let conn = self.connections.get(&node_id).unwrap();
-        conn.invoke_request(endpoint, cluster, command, payload).await?;
+        conn.invoke_request(endpoint, cluster, command, payload)
+            .await?;
         Ok(())
     }
 
@@ -276,7 +348,9 @@ impl Shell {
             Err(anyhow::anyhow!("no connection"))
         };
 
-        if let Ok(v) = try1 { return Ok(v) }
+        if let Ok(v) = try1 {
+            return Ok(v);
+        }
 
         self.connections.remove(&node_id);
         println!("  reconnecting to {} (node {})…", device, node_id);
@@ -432,7 +506,11 @@ async fn cmd_init(args: &[String], data_dir: &str) -> Result<()> {
         }
         i += 1;
     }
-    let config = ManagerConfig { fabric_id, controller_id, local_address };
+    let config = ManagerConfig {
+        fabric_id,
+        controller_id,
+        local_address,
+    };
     manager::initialize(data_dir, config).await?;
     println!("Device manager initialized in '{}'.", data_dir);
     Ok(())
@@ -453,7 +531,11 @@ async fn cmd_commission(shell: &mut Shell, args: &[String]) -> Result<()> {
 
     // Show supported clusters on endpoint 0
     if let Ok(matc::tlv::TlvItemValue::List(l)) = conn
-        .read_request2(0, CLUSTER_ID_DESCRIPTOR, CLUSTER_DESCRIPTOR_ATTR_ID_SERVERLIST)
+        .read_request2(
+            0,
+            CLUSTER_ID_DESCRIPTOR,
+            CLUSTER_DESCRIPTOR_ATTR_ID_SERVERLIST,
+        )
         .await
     {
         println!("Supported clusters on ep0:");
@@ -478,7 +560,10 @@ async fn cmd_commission_discover(shell: &mut Shell, args: &[String]) -> Result<(
     let code = &args[0];
     let node_id = parse_u64(&args[1])?;
     let name = &args[2];
-    println!("Discovering and commissioning '{}' (node {}) …", name, node_id);
+    println!(
+        "Discovering and commissioning '{}' (node {}) …",
+        name, node_id
+    );
     let conn = Arc::new(shell.dm.commission_with_code(code, node_id, name).await?);
     println!("Commissioned '{}' (node {}).", name, node_id);
     shell.connections.insert(node_id, conn);
@@ -497,13 +582,20 @@ async fn cmd_commission_ble_wifi(shell: &mut Shell, args: &[String]) -> Result<(
     let ssid = &args[3];
     let password = &args[4];
     println!("Scanning BLE for '{}' (node {}) …", name, node_id);
-    let conn = Arc::new(shell.dm.commission_ble_with_code(
-        code, node_id, name,
-        matc::NetworkCreds::WiFi {
-            ssid: ssid.as_bytes().to_vec(),
-            creds: password.as_bytes().to_vec(),
-        },
-    ).await?);
+    let conn = Arc::new(
+        shell
+            .dm
+            .commission_ble_with_code(
+                code,
+                node_id,
+                name,
+                matc::NetworkCreds::WiFi {
+                    ssid: ssid.as_bytes().to_vec(),
+                    creds: password.as_bytes().to_vec(),
+                },
+            )
+            .await?,
+    );
     println!("Commissioned '{}' (node {}).", name, node_id);
     shell.connections.insert(node_id, conn);
     Ok(())
@@ -524,13 +616,15 @@ async fn cmd_commission_ble_thread(shell: &mut Shell, args: &[String]) -> Result
     let code = &args[0];
     let node_id = parse_u64(&args[1])?;
     let name = &args[2];
-    let dataset = hex::decode(&args[3])
-        .map_err(|e| anyhow::anyhow!("dataset hex decode: {}", e))?;
+    let dataset =
+        hex::decode(&args[3]).map_err(|e| anyhow::anyhow!("dataset hex decode: {}", e))?;
     println!("Scanning BLE for '{}' (node {}) …", name, node_id);
-    let conn = Arc::new(shell.dm.commission_ble_with_code(
-        code, node_id, name,
-        matc::NetworkCreds::Thread { dataset },
-    ).await?);
+    let conn = Arc::new(
+        shell
+            .dm
+            .commission_ble_with_code(code, node_id, name, matc::NetworkCreds::Thread { dataset })
+            .await?,
+    );
     println!("Commissioned '{}' (node {}).", name, node_id);
     shell.connections.insert(node_id, conn);
     Ok(())
@@ -555,7 +649,10 @@ fn cmd_list(shell: &Shell) -> Result<()> {
             } else {
                 "offline"
             };
-            println!("{:<10} {:<8} {:<25} {}", d.node_id, status, d.address, d.name);
+            println!(
+                "{:<10} {:<8} {:<25} {}",
+                d.node_id, status, d.address, d.name
+            );
         }
     }
     Ok(())
@@ -564,10 +661,17 @@ fn cmd_list(shell: &Shell) -> Result<()> {
 fn cmd_status(shell: &Shell) -> Result<()> {
     let devices = shell.dm.list_devices()?;
     let total = devices.len();
-    let connected = devices.iter().filter(|d| shell.connections.contains_key(&d.node_id)).count();
+    let connected = devices
+        .iter()
+        .filter(|d| shell.connections.contains_key(&d.node_id))
+        .count();
     println!("{} device(s) registered, {} connected.", total, connected);
     for d in &devices {
-        let icon = if shell.connections.contains_key(&d.node_id) { "●" } else { "○" };
+        let icon = if shell.connections.contains_key(&d.node_id) {
+            "●"
+        } else {
+            "○"
+        };
         println!("  {} {} (node {}) — {}", icon, d.name, d.node_id, d.address);
     }
     Ok(())
@@ -636,69 +740,131 @@ fn cmd_disconnect(shell: &mut Shell, args: &[String]) -> Result<()> {
 }
 
 async fn cmd_on(shell: &mut Shell, args: &[String]) -> Result<()> {
-    if args.is_empty() { println!("usage: on <device> [endpoint]"); return Ok(()); }
+    if args.is_empty() {
+        println!("usage: on <device> [endpoint]");
+        return Ok(());
+    }
     let device = &args[0];
-    let endpoint: u16 = if args.len() > 1 { parse_u16(&args[1])? } else { 1 };
-    shell.invoke_with_retry(device, endpoint, CLUSTER_ID_ON_OFF, CLUSTER_ON_OFF_CMD_ID_ON, &[]).await?;
+    let endpoint: u16 = if args.len() > 1 {
+        parse_u16(&args[1])?
+    } else {
+        1
+    };
+    shell
+        .invoke_with_retry(
+            device,
+            endpoint,
+            CLUSTER_ID_ON_OFF,
+            CLUSTER_ON_OFF_CMD_ID_ON,
+            &[],
+        )
+        .await?;
     println!("ON → '{}'", device);
     Ok(())
 }
 
 async fn cmd_off(shell: &mut Shell, args: &[String]) -> Result<()> {
-    if args.is_empty() { println!("usage: off <device> [endpoint]"); return Ok(()); }
+    if args.is_empty() {
+        println!("usage: off <device> [endpoint]");
+        return Ok(());
+    }
     let device = &args[0];
-    let endpoint: u16 = if args.len() > 1 { parse_u16(&args[1])? } else { 1 };
-    shell.invoke_with_retry(device, endpoint, CLUSTER_ID_ON_OFF, CLUSTER_ON_OFF_CMD_ID_OFF, &[]).await?;
+    let endpoint: u16 = if args.len() > 1 {
+        parse_u16(&args[1])?
+    } else {
+        1
+    };
+    shell
+        .invoke_with_retry(
+            device,
+            endpoint,
+            CLUSTER_ID_ON_OFF,
+            CLUSTER_ON_OFF_CMD_ID_OFF,
+            &[],
+        )
+        .await?;
     println!("OFF → '{}'", device);
     Ok(())
 }
 
 async fn cmd_toggle(shell: &mut Shell, args: &[String]) -> Result<()> {
-    if args.is_empty() { println!("usage: toggle <device> [endpoint]"); return Ok(()); }
+    if args.is_empty() {
+        println!("usage: toggle <device> [endpoint]");
+        return Ok(());
+    }
     let device = &args[0];
-    let endpoint: u16 = if args.len() > 1 { parse_u16(&args[1])? } else { 1 };
-    shell.invoke_with_retry(device, endpoint, CLUSTER_ID_ON_OFF, CLUSTER_ON_OFF_CMD_ID_TOGGLE, &[]).await?;
+    let endpoint: u16 = if args.len() > 1 {
+        parse_u16(&args[1])?
+    } else {
+        1
+    };
+    shell
+        .invoke_with_retry(
+            device,
+            endpoint,
+            CLUSTER_ID_ON_OFF,
+            CLUSTER_ON_OFF_CMD_ID_TOGGLE,
+            &[],
+        )
+        .await?;
     println!("TOGGLE → '{}'", device);
     Ok(())
 }
 
 async fn cmd_level(shell: &mut Shell, args: &[String]) -> Result<()> {
-    if args.len() < 2 { println!("usage: level <device> <level 0-254> [endpoint]"); return Ok(()); }
+    if args.len() < 2 {
+        println!("usage: level <device> <level 0-254> [endpoint]");
+        return Ok(());
+    }
     let device = &args[0];
     let level: u8 = args[1].parse()?;
-    let endpoint: u16 = if args.len() > 2 { parse_u16(&args[2])? } else { 1 };
-    let payload = clusters::codec::level_control::encode_move_to_level(
-        level,
-        Some(0),
-        0,
-        0,
-    )?;
-    shell.invoke_with_retry(
-        device, endpoint,
-        CLUSTER_ID_LEVEL_CONTROL,
-        CLUSTER_LEVEL_CONTROL_CMD_ID_MOVETOLEVEL,
-        &payload,
-    ).await?;
+    let endpoint: u16 = if args.len() > 2 {
+        parse_u16(&args[2])?
+    } else {
+        1
+    };
+    let payload = clusters::codec::level_control::encode_move_to_level(level, Some(0), 0, 0)?;
+    shell
+        .invoke_with_retry(
+            device,
+            endpoint,
+            CLUSTER_ID_LEVEL_CONTROL,
+            CLUSTER_LEVEL_CONTROL_CMD_ID_MOVETOLEVEL,
+            &payload,
+        )
+        .await?;
     println!("LEVEL {} → '{}'", level, device);
     Ok(())
 }
 
 async fn cmd_hue(shell: &mut Shell, args: &[String]) -> Result<()> {
-    if args.len() < 2 { println!("usage: hue <device> <hue 0-254> [endpoint]"); return Ok(()); }
+    if args.len() < 2 {
+        println!("usage: hue <device> <hue 0-254> [endpoint]");
+        return Ok(());
+    }
     let device = &args[0];
     let hue: u8 = args[1].parse()?;
-    let endpoint: u16 = if args.len() > 2 { parse_u16(&args[2])? } else { 1 };
+    let endpoint: u16 = if args.len() > 2 {
+        parse_u16(&args[2])?
+    } else {
+        1
+    };
     let payload = clusters::codec::color_control::encode_move_to_hue(
         hue,
         clusters::codec::color_control::Direction::Shortest,
-        0, 0, 0,
+        0,
+        0,
+        0,
     )?;
-    shell.invoke_with_retry(
-        device, endpoint,
-        CLUSTER_ID_COLOR_CONTROL,
-        CLUSTER_COLOR_CONTROL_CMD_ID_MOVETOHUE,
-        &payload,
-    ).await?;
+    shell
+        .invoke_with_retry(
+            device,
+            endpoint,
+            CLUSTER_ID_COLOR_CONTROL,
+            CLUSTER_COLOR_CONTROL_CMD_ID_MOVETOHUE,
+            &payload,
+        )
+        .await?;
     println!("HUE {} → '{}'", hue, device);
     Ok(())
 }
@@ -712,7 +878,9 @@ async fn cmd_read(shell: &mut Shell, args: &[String]) -> Result<()> {
     let endpoint = parse_u16(&args[1])?;
     let cluster = parse_u32(&args[2])?;
     let attr = parse_u32(&args[3])?;
-    let value = shell.read_with_retry(device, endpoint, cluster, attr).await?;
+    let value = shell
+        .read_with_retry(device, endpoint, cluster, attr)
+        .await?;
     let json = clusters::codec::decode_attribute_json(cluster, attr, &value);
     let attr_name = clusters::codec::get_attribute_list(cluster)
         .into_iter()
@@ -728,7 +896,10 @@ async fn cmd_read(shell: &mut Shell, args: &[String]) -> Result<()> {
 }
 
 async fn cmd_read_all(shell: &mut Shell, args: &[String]) -> Result<()> {
-    if args.is_empty() { println!("usage: read-all <device>"); return Ok(()); }
+    if args.is_empty() {
+        println!("usage: read-all <device>");
+        return Ok(());
+    }
     let device = args[0].clone();
     let node_id = shell.resolve_node_id(&device)?;
 
@@ -742,11 +913,24 @@ async fn cmd_read_all(shell: &mut Shell, args: &[String]) -> Result<()> {
     let conn = shell.connections.get(&node_id).unwrap();
 
     // Get parts list (endpoints)
-    let parts_tlv = conn.read_request2(0, CLUSTER_ID_DESCRIPTOR, CLUSTER_DESCRIPTOR_ATTR_ID_PARTSLIST).await?;
+    let parts_tlv = conn
+        .read_request2(
+            0,
+            CLUSTER_ID_DESCRIPTOR,
+            CLUSTER_DESCRIPTOR_ATTR_ID_PARTSLIST,
+        )
+        .await?;
     let mut endpoints: Vec<u16> = match parts_tlv {
-        matc::tlv::TlvItemValue::List(items) => items.iter().filter_map(|i| {
-            if let matc::tlv::TlvItemValue::Int(v) = i.value { Some(v as u16) } else { None }
-        }).collect(),
+        matc::tlv::TlvItemValue::List(items) => items
+            .iter()
+            .filter_map(|i| {
+                if let matc::tlv::TlvItemValue::Int(v) = i.value {
+                    Some(v as u16)
+                } else {
+                    None
+                }
+            })
+            .collect(),
         _ => vec![],
     };
     endpoints.push(0);
@@ -755,11 +939,24 @@ async fn cmd_read_all(shell: &mut Shell, args: &[String]) -> Result<()> {
 
     for ep in endpoints {
         // Get server cluster list for this endpoint
-        let cluster_tlv = conn.read_request2(ep, CLUSTER_ID_DESCRIPTOR, CLUSTER_DESCRIPTOR_ATTR_ID_SERVERLIST).await;
+        let cluster_tlv = conn
+            .read_request2(
+                ep,
+                CLUSTER_ID_DESCRIPTOR,
+                CLUSTER_DESCRIPTOR_ATTR_ID_SERVERLIST,
+            )
+            .await;
         let cluster_list = match cluster_tlv {
-            Ok(matc::tlv::TlvItemValue::List(items)) => items.iter().filter_map(|i| {
-                if let matc::tlv::TlvItemValue::Int(v) = i.value { Some(v as u32) } else { None }
-            }).collect::<Vec<u32>>(),
+            Ok(matc::tlv::TlvItemValue::List(items)) => items
+                .iter()
+                .filter_map(|i| {
+                    if let matc::tlv::TlvItemValue::Int(v) = i.value {
+                        Some(v as u32)
+                    } else {
+                        None
+                    }
+                })
+                .collect::<Vec<u32>>(),
             _ => continue,
         };
 
@@ -767,8 +964,7 @@ async fn cmd_read_all(shell: &mut Shell, args: &[String]) -> Result<()> {
         for cluster in cluster_list {
             let attr_list = clusters::codec::get_attribute_list(cluster);
             if attr_list.is_empty() {
-                let cname = clusters::names::get_cluster_name(cluster)
-                    .unwrap_or("?");
+                let cname = clusters::names::get_cluster_name(cluster).unwrap_or("?");
                 println!("    [{}] (no decoded attributes)", cname);
                 continue;
             }
@@ -789,10 +985,24 @@ async fn cmd_read_all(shell: &mut Shell, args: &[String]) -> Result<()> {
 }
 
 async fn cmd_clusters(shell: &mut Shell, args: &[String]) -> Result<()> {
-    if args.is_empty() { println!("usage: clusters <device> [endpoint]"); return Ok(()); }
+    if args.is_empty() {
+        println!("usage: clusters <device> [endpoint]");
+        return Ok(());
+    }
     let device = &args[0];
-    let endpoint: u16 = if args.len() > 1 { parse_u16(&args[1])? } else { 0 };
-    let value = shell.read_with_retry(device, endpoint, CLUSTER_ID_DESCRIPTOR, CLUSTER_DESCRIPTOR_ATTR_ID_SERVERLIST).await?;
+    let endpoint: u16 = if args.len() > 1 {
+        parse_u16(&args[1])?
+    } else {
+        0
+    };
+    let value = shell
+        .read_with_retry(
+            device,
+            endpoint,
+            CLUSTER_ID_DESCRIPTOR,
+            CLUSTER_DESCRIPTOR_ATTR_ID_SERVERLIST,
+        )
+        .await?;
     println!("Clusters on endpoint {} of '{}':", endpoint, device);
     if let matc::tlv::TlvItemValue::List(items) = value {
         for item in items {
@@ -808,9 +1018,19 @@ async fn cmd_clusters(shell: &mut Shell, args: &[String]) -> Result<()> {
 }
 
 async fn cmd_parts(shell: &mut Shell, args: &[String]) -> Result<()> {
-    if args.is_empty() { println!("usage: parts <device>"); return Ok(()); }
+    if args.is_empty() {
+        println!("usage: parts <device>");
+        return Ok(());
+    }
     let device = &args[0];
-    let value = shell.read_with_retry(device, 0, CLUSTER_ID_DESCRIPTOR, CLUSTER_DESCRIPTOR_ATTR_ID_PARTSLIST).await?;
+    let value = shell
+        .read_with_retry(
+            device,
+            0,
+            CLUSTER_ID_DESCRIPTOR,
+            CLUSTER_DESCRIPTOR_ATTR_ID_PARTSLIST,
+        )
+        .await?;
     print!("Endpoints on '{}':", device);
     if let matc::tlv::TlvItemValue::List(items) = value {
         for item in items {
@@ -842,11 +1062,17 @@ async fn cmd_discover(args: &[String]) -> Result<()> {
     } else {
         println!("Found {} device(s):", infos.len());
         for info in infos {
-            let ip_port = info.ips.first()
+            let ip_port = info
+                .ips
+                .first()
                 .map(|ip| format!("{}:{}", ip, info.port.unwrap_or(5540)))
                 .unwrap_or_else(|| "?".to_string());
-            println!("  {} — {} (disc: {:?})", ip_port, info.instance,
-                     info.discriminator.as_deref().unwrap_or("?"));
+            println!(
+                "  {} — {} (disc: {:?})",
+                ip_port,
+                info.instance,
+                info.discriminator.as_deref().unwrap_or("?")
+            );
         }
     }
     Ok(())
@@ -866,8 +1092,13 @@ async fn cmd_invoke(shell: &mut Shell, args: &[String]) -> Result<()> {
     } else {
         vec![]
     };
-    shell.invoke_with_retry(device, endpoint, cluster, command, &payload).await?;
-    println!("invoke OK: ep{} cluster=0x{:04x} cmd=0x{:04x}", endpoint, cluster, command);
+    shell
+        .invoke_with_retry(device, endpoint, cluster, command, &payload)
+        .await?;
+    println!(
+        "invoke OK: ep{} cluster=0x{:04x} cmd=0x{:04x}",
+        endpoint, cluster, command
+    );
     Ok(())
 }
 
@@ -889,16 +1120,31 @@ fn event_label(cluster: u32, event: u32) -> String {
 
 /// Print one decoded attribute report.
 fn print_attr_report(device_name: &str, rep: &im::AttributeReport, suffix: &str) {
-    let (Some(ep), Some(cl), Some(att)) = (rep.path.endpoint, rep.path.cluster, rep.path.attribute) else {
+    let (Some(ep), Some(cl), Some(att)) = (rep.path.endpoint, rep.path.cluster, rep.path.attribute)
+    else {
         return;
     };
     match &rep.data {
         im::AttributeData::Value(val) => {
             let json = matc::clusters::codec::decode_attribute_json(cl, att, val);
-            println!("[{}] ep{} {} = {}{}", device_name, ep, attr_label(cl, att), json, suffix);
+            println!(
+                "[{}] ep{} {} = {}{}",
+                device_name,
+                ep,
+                attr_label(cl, att),
+                json,
+                suffix
+            );
         }
         im::AttributeData::Status { status, .. } => {
-            println!("[{}] ep{} {} status {}{}", device_name, ep, attr_label(cl, att), status, suffix);
+            println!(
+                "[{}] ep{} {} status {}{}",
+                device_name,
+                ep,
+                attr_label(cl, att),
+                status,
+                suffix
+            );
         }
     }
 }
@@ -911,14 +1157,25 @@ fn print_event_report(device_name: &str, ev: &im::EventReport, suffix: &str) {
     let num = ev.event_number.unwrap_or(0);
     if let Some(val) = &ev.data {
         let json = matc::clusters::codec::decode_event_json(cl, evt, val);
-        println!("[{}] ep{} EVENT {} #{} = {}{}", device_name, ep, event_label(cl, evt), num, json, suffix);
+        println!(
+            "[{}] ep{} EVENT {} #{} = {}{}",
+            device_name,
+            ep,
+            event_label(cl, evt),
+            num,
+            json,
+            suffix
+        );
     }
 }
 
 /// Spawn a background task printing decoded updates from one subscription.
 /// Updates are acked automatically by the library; the task ends when the
 /// connection closes or is re-authenticated.
-fn spawn_subscription_listener(mut sub: Subscription, device_name: String) -> tokio::task::JoinHandle<()> {
+fn spawn_subscription_listener(
+    mut sub: Subscription,
+    device_name: String,
+) -> tokio::task::JoinHandle<()> {
     tokio::spawn(async move {
         while let Some(update) = sub.next().await {
             for rep in &update.attribute_reports {
@@ -953,12 +1210,17 @@ async fn do_subscribe(
 
     // Keep existing subscriptions alive when adding a second one on the same connection.
     let keep = shell.subscriptions.contains_key(&node_id);
-    let sub = conn.subscribe_attrs(Some(endpoint), Some(cluster), Some(attr), keep).await?;
+    let sub = conn
+        .subscribe_attrs(Some(endpoint), Some(cluster), Some(attr), keep)
+        .await?;
 
     // Print priming report (current state)
     let label = attr_label(cluster, attr);
     if sub.priming_attribute_reports.is_empty() {
-        println!("[{}] ep{} {} subscribed (no initial value)", device, endpoint, label);
+        println!(
+            "[{}] ep{} {} subscribed (no initial value)",
+            device, endpoint, label
+        );
     } else {
         for rep in &sub.priming_attribute_reports {
             print_attr_report(device, rep, " (current)");
@@ -966,11 +1228,20 @@ async fn do_subscribe(
     }
 
     let handle = spawn_subscription_listener(sub, device.to_string());
-    let ds = shell.subscriptions.entry(node_id).or_insert_with(DeviceSubscriptions::new);
+    let ds = shell
+        .subscriptions
+        .entry(node_id)
+        .or_insert_with(DeviceSubscriptions::new);
     ds.handles.push(handle);
-    ds.entries.push(SubscriptionEntry { endpoint, label: label.clone() });
+    ds.entries.push(SubscriptionEntry {
+        endpoint,
+        label: label.clone(),
+    });
 
-    println!("Subscribed: [{}] ep{} {}. Use 'unsubscribe {}' to stop.", device, endpoint, label, device);
+    println!(
+        "Subscribed: [{}] ep{} {}. Use 'unsubscribe {}' to stop.",
+        device, endpoint, label, device
+    );
     Ok(())
 }
 
@@ -992,8 +1263,19 @@ async fn cmd_subscribe_onoff(shell: &mut Shell, args: &[String]) -> Result<()> {
         return Ok(());
     }
     let device = args[0].clone();
-    let endpoint: u16 = if args.len() > 1 { parse_u16(&args[1])? } else { 1 };
-    do_subscribe(shell, &device, endpoint, CLUSTER_ID_ON_OFF, CLUSTER_ON_OFF_ATTR_ID_ONOFF).await
+    let endpoint: u16 = if args.len() > 1 {
+        parse_u16(&args[1])?
+    } else {
+        1
+    };
+    do_subscribe(
+        shell,
+        &device,
+        endpoint,
+        CLUSTER_ID_ON_OFF,
+        CLUSTER_ON_OFF_ATTR_ID_ONOFF,
+    )
+    .await
 }
 async fn cmd_subscribe_all(shell: &mut Shell, args: &[String]) -> Result<()> {
     if args.is_empty() {
@@ -1001,7 +1283,11 @@ async fn cmd_subscribe_all(shell: &mut Shell, args: &[String]) -> Result<()> {
         return Ok(());
     }
     let device = args[0].clone();
-    let endpoint: Option<u16> = if args.len() > 1 { Some(parse_u16(&args[1])?) } else { None };
+    let endpoint: Option<u16> = if args.len() > 1 {
+        Some(parse_u16(&args[1])?)
+    } else {
+        None
+    };
 
     let node_id = shell.resolve_node_id(&device)?;
     if !shell.connections.contains_key(&node_id) {
@@ -1023,13 +1309,22 @@ async fn cmd_subscribe_all(shell: &mut Shell, args: &[String]) -> Result<()> {
     }
 
     let handle = spawn_subscription_listener(sub, device.clone());
-    let ds = shell.subscriptions.entry(node_id).or_insert_with(DeviceSubscriptions::new);
+    let ds = shell
+        .subscriptions
+        .entry(node_id)
+        .or_insert_with(DeviceSubscriptions::new);
     ds.handles.push(handle);
     ds.wildcard = Some(endpoint);
 
     match endpoint {
-        Some(ep) => println!("Subscribed (wildcard ep{}): [{}]. Use 'unsubscribe {}' to stop.", ep, device, device),
-        None     => println!("Subscribed (wildcard all): [{}]. Use 'unsubscribe {}' to stop.", device, device),
+        Some(ep) => println!(
+            "Subscribed (wildcard ep{}): [{}]. Use 'unsubscribe {}' to stop.",
+            ep, device, device
+        ),
+        None => println!(
+            "Subscribed (wildcard all): [{}]. Use 'unsubscribe {}' to stop.",
+            device, device
+        ),
     }
     Ok(())
 }
@@ -1040,7 +1335,11 @@ async fn cmd_subscribe_events(shell: &mut Shell, args: &[String]) -> Result<()> 
         return Ok(());
     }
     let device = args[0].clone();
-    let endpoint: Option<u16> = if args.len() > 1 { Some(parse_u16(&args[1])?) } else { None };
+    let endpoint: Option<u16> = if args.len() > 1 {
+        Some(parse_u16(&args[1])?)
+    } else {
+        None
+    };
 
     let node_id = shell.resolve_node_id(&device)?;
     if !shell.connections.contains_key(&node_id) {
@@ -1062,13 +1361,22 @@ async fn cmd_subscribe_events(shell: &mut Shell, args: &[String]) -> Result<()> 
     }
 
     let handle = spawn_subscription_listener(sub, device.clone());
-    let ds = shell.subscriptions.entry(node_id).or_insert_with(DeviceSubscriptions::new);
+    let ds = shell
+        .subscriptions
+        .entry(node_id)
+        .or_insert_with(DeviceSubscriptions::new);
     ds.handles.push(handle);
     ds.wildcard_events.push(endpoint);
 
     match endpoint {
-        Some(ep) => println!("Subscribed (events ep{}): [{}]. Use 'unsubscribe {}' to stop.", ep, device, device),
-        None     => println!("Subscribed (events all): [{}]. Use 'unsubscribe {}' to stop.", device, device),
+        Some(ep) => println!(
+            "Subscribed (events ep{}): [{}]. Use 'unsubscribe {}' to stop.",
+            ep, device, device
+        ),
+        None => println!(
+            "Subscribed (events all): [{}]. Use 'unsubscribe {}' to stop.",
+            device, device
+        ),
     }
     Ok(())
 }
@@ -1100,8 +1408,11 @@ fn cmd_subscriptions(shell: &Shell) -> Result<()> {
         return Ok(());
     }
     for (node_id, ds) in &shell.subscriptions {
-        let name = shell.dm.get_device(*node_id)
-            .ok().flatten()
+        let name = shell
+            .dm
+            .get_device(*node_id)
+            .ok()
+            .flatten()
             .map(|d| d.name)
             .unwrap_or_else(|| node_id.to_string());
         for e in ds.entries.iter() {
@@ -1109,13 +1420,13 @@ fn cmd_subscriptions(shell: &Shell) -> Result<()> {
         }
         match ds.wildcard {
             Some(Some(ep)) => println!("  {} (node {}) ep{} <all attributes>", name, node_id, ep),
-            Some(None)     => println!("  {} (node {}) ep* <all attributes>", name, node_id),
-            None           => {}
+            Some(None) => println!("  {} (node {}) ep* <all attributes>", name, node_id),
+            None => {}
         }
         for ep_filter in &ds.wildcard_events {
             match ep_filter {
                 Some(ep) => println!("  {} (node {}) ep{} <all events>", name, node_id, ep),
-                None     => println!("  {} (node {}) ep* <all events>", name, node_id),
+                None => println!("  {} (node {}) ep* <all events>", name, node_id),
             }
         }
     }
@@ -1123,7 +1434,10 @@ fn cmd_subscriptions(shell: &Shell) -> Result<()> {
 }
 
 fn cmd_rename(shell: &Shell, args: &[String]) -> Result<()> {
-    if args.len() < 2 { println!("usage: rename <device> <new_name>"); return Ok(()); }
+    if args.len() < 2 {
+        println!("usage: rename <device> <new_name>");
+        return Ok(());
+    }
     let node_id = shell.resolve_node_id(&args[0])?;
     shell.dm.rename_device(node_id, &args[1])?;
     println!("Renamed node {} → '{}'.", node_id, args[1]);
@@ -1131,7 +1445,10 @@ fn cmd_rename(shell: &Shell, args: &[String]) -> Result<()> {
 }
 
 fn cmd_remove(shell: &mut Shell, args: &[String]) -> Result<()> {
-    if args.is_empty() { println!("usage: remove <device>"); return Ok(()); }
+    if args.is_empty() {
+        println!("usage: remove <device>");
+        return Ok(());
+    }
     let node_id = shell.resolve_node_id(&args[0])?;
     if let Some(ds) = shell.subscriptions.remove(&node_id) {
         for handle in ds.handles {
@@ -1193,7 +1510,10 @@ async fn dispatch(shell: &mut Shell, tokens: &[String]) -> Result<bool> {
         "subscriptions" => cmd_subscriptions(shell)?,
 
         other => {
-            println!("Unknown command: '{}'. Type 'help' for a list of commands.", other);
+            println!(
+                "Unknown command: '{}'. Type 'help' for a list of commands.",
+                other
+            );
         }
     }
     Ok(true)
@@ -1260,8 +1580,7 @@ async fn main() -> Result<()> {
     loop {
         // Refresh device names for completion before each prompt.
         if let Ok(devices) = shell.dm.list_devices() {
-            *device_names.lock().unwrap() =
-                devices.iter().map(|d| d.name.clone()).collect();
+            *device_names.lock().unwrap() = devices.iter().map(|d| d.name.clone()).collect();
         }
 
         let prompt = {

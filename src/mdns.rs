@@ -1,6 +1,10 @@
 //! Very simple mdns client library
 
-use std::{borrow::Cow, collections::HashMap, io::{Cursor, Read, Write}};
+use std::{
+    borrow::Cow,
+    collections::HashMap,
+    io::{Cursor, Read, Write},
+};
 
 use anyhow::{Context, Result};
 
@@ -120,14 +124,18 @@ fn read_label(data: &[u8], cursor: &mut Cursor<&[u8]>) -> Result<String> {
     Ok(std::str::from_utf8(&out)?.to_owned())
 }
 
-
 #[derive(Debug, Eq, PartialEq, Hash, Clone)]
 pub enum RRData {
     A(std::net::Ipv4Addr),
     AAAA(std::net::Ipv6Addr),
     PTR(String),
     TXT(Vec<String>),
-    SRV { priority: u16, weight: u16, port: u16, target: String },
+    SRV {
+        priority: u16,
+        weight: u16,
+        port: u16,
+        target: String,
+    },
     Unknown(Vec<u8>),
 }
 
@@ -189,7 +197,9 @@ impl std::fmt::Display for RR {
         write!(
             f,
             "{} {} TTL:{}",
-            self.name, rr_type_to_string(self.typ), self.ttl
+            self.name,
+            rr_type_to_string(self.typ),
+            self.ttl
         )
     }
 }
@@ -237,20 +247,41 @@ fn parse_rr(data: &[u8], cursor: &mut Cursor<&[u8]>) -> Result<RR> {
     cursor.read_exact(&mut rdata)?;
     let mut target = None;
     if typ == TYPE_SRV && rdata.len() >= 6 {
-        target = Some(read_label(data, &mut Cursor::new(&rdata[6..])).context("can't parse target from SRV")?);
+        target = Some(
+            read_label(data, &mut Cursor::new(&rdata[6..]))
+                .context("can't parse target from SRV")?,
+        );
     }
     let rrdata = match typ {
-        TYPE_A if rdata.len() == 4 => RRData::A(std::net::Ipv4Addr::from_octets(rdata[0..4].try_into().context("invalid A rdata length")?)),
-        TYPE_AAAA if rdata.len() == 16 => RRData::AAAA(std::net::Ipv6Addr::from_octets(rdata[0..16].try_into().context("invalid AAAA rdata length")?)),
-        TYPE_PTR => RRData::PTR(read_label(data, &mut Cursor::new(&rdata)).context("can't parse PTR rdata")?),
-        TYPE_TXT => RRData::TXT(rdata.split(|b| *b == 0).filter_map(|s| std::str::from_utf8(s).ok().map(|s| s.to_owned())).collect()),
+        TYPE_A if rdata.len() == 4 => RRData::A(std::net::Ipv4Addr::from_octets(
+            rdata[0..4].try_into().context("invalid A rdata length")?,
+        )),
+        TYPE_AAAA if rdata.len() == 16 => RRData::AAAA(std::net::Ipv6Addr::from_octets(
+            rdata[0..16]
+                .try_into()
+                .context("invalid AAAA rdata length")?,
+        )),
+        TYPE_PTR => RRData::PTR(
+            read_label(data, &mut Cursor::new(&rdata)).context("can't parse PTR rdata")?,
+        ),
+        TYPE_TXT => RRData::TXT(
+            rdata
+                .split(|b| *b == 0)
+                .filter_map(|s| std::str::from_utf8(s).ok().map(|s| s.to_owned()))
+                .collect(),
+        ),
         TYPE_SRV if rdata.len() >= 6 => {
             let mut cursor = Cursor::new(rdata.as_slice());
             let priority = cursor.read_u16::<BigEndian>()?;
             let weight = cursor.read_u16::<BigEndian>()?;
             let port = cursor.read_u16::<BigEndian>()?;
             let target = read_label(data, &mut cursor).context("can't parse target from SRV")?;
-            RRData::SRV { priority, weight, port, target }
+            RRData::SRV {
+                priority,
+                weight,
+                port,
+                target,
+            }
         }
         _ => RRData::Unknown(rdata.clone()),
     };

@@ -9,7 +9,6 @@ use crate::tlv;
 use anyhow;
 use serde_json;
 
-
 // Bitmap definitions
 
 /// NameSupport bitmap type
@@ -28,8 +27,8 @@ pub fn encode_add_group(group_id: u16, group_name: String) -> anyhow::Result<Vec
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt16(group_id)).into(),
-        (1, tlv::TlvItemValueEnc::String(group_name)).into(),
+            (0, tlv::TlvItemValueEnc::UInt16(group_id)).into(),
+            (1, tlv::TlvItemValueEnc::String(group_name)).into(),
         ]),
     };
     Ok(tlv.encode()?)
@@ -39,9 +38,11 @@ pub fn encode_add_group(group_id: u16, group_name: String) -> anyhow::Result<Vec
 pub fn encode_view_group(group_id: u16) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt16(group_id)).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::UInt16(group_id),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
@@ -50,9 +51,16 @@ pub fn encode_view_group(group_id: u16) -> anyhow::Result<Vec<u8>> {
 pub fn encode_get_group_membership(group_list: Vec<u16>) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::StructAnon(group_list.into_iter().map(|v| (0, tlv::TlvItemValueEnc::UInt16(v)).into()).collect())).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::StructAnon(
+                group_list
+                    .into_iter()
+                    .map(|v| (0, tlv::TlvItemValueEnc::UInt16(v)).into())
+                    .collect(),
+            ),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
@@ -61,20 +69,25 @@ pub fn encode_get_group_membership(group_list: Vec<u16>) -> anyhow::Result<Vec<u
 pub fn encode_remove_group(group_id: u16) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt16(group_id)).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::UInt16(group_id),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
 
 /// Encode AddGroupIfIdentifying command (0x05)
-pub fn encode_add_group_if_identifying(group_id: u16, group_name: String) -> anyhow::Result<Vec<u8>> {
+pub fn encode_add_group_if_identifying(
+    group_id: u16,
+    group_name: String,
+) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt16(group_id)).into(),
-        (1, tlv::TlvItemValueEnc::String(group_name)).into(),
+            (0, tlv::TlvItemValueEnc::UInt16(group_id)).into(),
+            (1, tlv::TlvItemValueEnc::String(group_name)).into(),
         ]),
     };
     Ok(tlv.encode()?)
@@ -91,7 +104,6 @@ pub fn decode_name_support(inp: &tlv::TlvItemValue) -> anyhow::Result<NameSuppor
     }
 }
 
-
 // JSON dispatcher function
 
 /// Decode attribute value and return as JSON string
@@ -103,19 +115,24 @@ pub fn decode_name_support(inp: &tlv::TlvItemValue) -> anyhow::Result<NameSuppor
 ///
 /// # Returns
 /// JSON string representation of the decoded value or error
-pub fn decode_attribute_json(cluster_id: u32, attribute_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_attribute_json(
+    cluster_id: u32,
+    attribute_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     // Verify this is the correct cluster
     if ![0x0004].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x0004], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x0004], got {}\"}}",
+            cluster_id
+        );
     }
 
     match attribute_id {
-        0x0000 => {
-            match decode_name_support(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x0000 => match decode_name_support(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown attribute ID: {}\"}}", attribute_id),
     }
 }
@@ -125,9 +142,7 @@ pub fn decode_attribute_json(cluster_id: u32, attribute_id: u32, tlv_value: &cra
 /// # Returns
 /// Vector of tuples containing (attribute_id, attribute_name)
 pub fn get_attribute_list() -> Vec<(u32, &'static str)> {
-    vec![
-        (0x0000, "NameSupport"),
-    ]
+    vec![(0x0000, "NameSupport")]
 }
 
 // Command listing
@@ -158,22 +173,60 @@ pub fn get_command_name(cmd_id: u32) -> Option<&'static str> {
 pub fn get_command_schema(cmd_id: u32) -> Option<Vec<crate::clusters::codec::CommandField>> {
     match cmd_id {
         0x00 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "group_id", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "group_name", kind: crate::clusters::codec::FieldKind::String, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "group_id",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "group_name",
+                kind: crate::clusters::codec::FieldKind::String,
+                optional: false,
+                nullable: false,
+            },
         ]),
-        0x01 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "group_id", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-        ]),
-        0x02 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "group_list", kind: crate::clusters::codec::FieldKind::List { entry_type: "group-id" }, optional: false, nullable: false },
-        ]),
-        0x03 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "group_id", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-        ]),
+        0x01 => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "group_id",
+            kind: crate::clusters::codec::FieldKind::U16,
+            optional: false,
+            nullable: false,
+        }]),
+        0x02 => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "group_list",
+            kind: crate::clusters::codec::FieldKind::List {
+                entry_type: "group-id",
+            },
+            optional: false,
+            nullable: false,
+        }]),
+        0x03 => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "group_id",
+            kind: crate::clusters::codec::FieldKind::U16,
+            optional: false,
+            nullable: false,
+        }]),
         0x04 => Some(vec![]),
         0x05 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "group_id", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "group_name", kind: crate::clusters::codec::FieldKind::String, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "group_id",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "group_name",
+                kind: crate::clusters::codec::FieldKind::String,
+                optional: false,
+                nullable: false,
+            },
         ]),
         _ => None,
     }
@@ -182,24 +235,26 @@ pub fn get_command_schema(cmd_id: u32) -> Option<Vec<crate::clusters::codec::Com
 pub fn encode_command_json(cmd_id: u32, args: &serde_json::Value) -> anyhow::Result<Vec<u8>> {
     match cmd_id {
         0x00 => {
-        let group_id = crate::clusters::codec::json_util::get_u16(args, "group_id")?;
-        let group_name = crate::clusters::codec::json_util::get_string(args, "group_name")?;
-        encode_add_group(group_id, group_name)
+            let group_id = crate::clusters::codec::json_util::get_u16(args, "group_id")?;
+            let group_name = crate::clusters::codec::json_util::get_string(args, "group_name")?;
+            encode_add_group(group_id, group_name)
         }
         0x01 => {
-        let group_id = crate::clusters::codec::json_util::get_u16(args, "group_id")?;
-        encode_view_group(group_id)
+            let group_id = crate::clusters::codec::json_util::get_u16(args, "group_id")?;
+            encode_view_group(group_id)
         }
-        0x02 => Err(anyhow::anyhow!("command \"GetGroupMembership\" has complex args: use raw mode")),
+        0x02 => Err(anyhow::anyhow!(
+            "command \"GetGroupMembership\" has complex args: use raw mode"
+        )),
         0x03 => {
-        let group_id = crate::clusters::codec::json_util::get_u16(args, "group_id")?;
-        encode_remove_group(group_id)
+            let group_id = crate::clusters::codec::json_util::get_u16(args, "group_id")?;
+            encode_remove_group(group_id)
         }
         0x04 => Ok(vec![]),
         0x05 => {
-        let group_id = crate::clusters::codec::json_util::get_u16(args, "group_id")?;
-        let group_name = crate::clusters::codec::json_util::get_string(args, "group_name")?;
-        encode_add_group_if_identifying(group_id, group_name)
+            let group_id = crate::clusters::codec::json_util::get_u16(args, "group_id")?;
+            let group_name = crate::clusters::codec::json_util::get_string(args, "group_name")?;
+            encode_add_group_if_identifying(group_id, group_name)
         }
         _ => Err(anyhow::anyhow!("unknown command ID: 0x{:02X}", cmd_id)),
     }
@@ -235,10 +290,13 @@ pub struct RemoveGroupResponse {
 /// Decode AddGroupResponse command response (00)
 pub fn decode_add_group_response(inp: &tlv::TlvItemValue) -> anyhow::Result<AddGroupResponse> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(AddGroupResponse {
-                status: item.get_int(&[0]).map(|v| v as u8),
-                group_id: item.get_int(&[1]).map(|v| v as u16),
+            status: item.get_int(&[0]).map(|v| v as u8),
+            group_id: item.get_int(&[1]).map(|v| v as u16),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -248,11 +306,14 @@ pub fn decode_add_group_response(inp: &tlv::TlvItemValue) -> anyhow::Result<AddG
 /// Decode ViewGroupResponse command response (01)
 pub fn decode_view_group_response(inp: &tlv::TlvItemValue) -> anyhow::Result<ViewGroupResponse> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(ViewGroupResponse {
-                status: item.get_int(&[0]).map(|v| v as u8),
-                group_id: item.get_int(&[1]).map(|v| v as u16),
-                group_name: item.get_string_owned(&[2]),
+            status: item.get_int(&[0]).map(|v| v as u8),
+            group_id: item.get_int(&[1]).map(|v| v as u16),
+            group_name: item.get_string_owned(&[2]),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -260,19 +321,33 @@ pub fn decode_view_group_response(inp: &tlv::TlvItemValue) -> anyhow::Result<Vie
 }
 
 /// Decode GetGroupMembershipResponse command response (02)
-pub fn decode_get_group_membership_response(inp: &tlv::TlvItemValue) -> anyhow::Result<GetGroupMembershipResponse> {
+pub fn decode_get_group_membership_response(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<GetGroupMembershipResponse> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(GetGroupMembershipResponse {
-                capacity: item.get_int(&[0]).map(|v| v as u8),
-                group_list: {
-                    if let Some(tlv::TlvItemValue::List(l)) = item.get(&[1]) {
-                        let items: Vec<u16> = l.iter().filter_map(|e| { if let tlv::TlvItemValue::Int(v) = &e.value { Some(*v as u16) } else { None } }).collect();
-                        Some(items)
-                    } else {
-                        None
-                    }
-                },
+            capacity: item.get_int(&[0]).map(|v| v as u8),
+            group_list: {
+                if let Some(tlv::TlvItemValue::List(l)) = item.get(&[1]) {
+                    let items: Vec<u16> = l
+                        .iter()
+                        .filter_map(|e| {
+                            if let tlv::TlvItemValue::Int(v) = &e.value {
+                                Some(*v as u16)
+                            } else {
+                                None
+                            }
+                        })
+                        .collect();
+                    Some(items)
+                } else {
+                    None
+                }
+            },
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -280,12 +355,17 @@ pub fn decode_get_group_membership_response(inp: &tlv::TlvItemValue) -> anyhow::
 }
 
 /// Decode RemoveGroupResponse command response (03)
-pub fn decode_remove_group_response(inp: &tlv::TlvItemValue) -> anyhow::Result<RemoveGroupResponse> {
+pub fn decode_remove_group_response(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<RemoveGroupResponse> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(RemoveGroupResponse {
-                status: item.get_int(&[0]).map(|v| v as u8),
-                group_id: item.get_int(&[1]).map(|v| v as u16),
+            status: item.get_int(&[0]).map(|v| v as u8),
+            group_id: item.get_int(&[1]).map(|v| v as u16),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -295,44 +375,117 @@ pub fn decode_remove_group_response(inp: &tlv::TlvItemValue) -> anyhow::Result<R
 // Typed facade (invokes + reads)
 
 /// Invoke `AddGroup` command on cluster `Groups`.
-pub async fn add_group(conn: &crate::controller::Connection, endpoint: u16, group_id: u16, group_name: String) -> anyhow::Result<AddGroupResponse> {
-    let tlv = conn.invoke_request2(endpoint, crate::clusters::defs::CLUSTER_ID_GROUPS, crate::clusters::defs::CLUSTER_GROUPS_CMD_ID_ADDGROUP, &encode_add_group(group_id, group_name)?).await?;
+pub async fn add_group(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    group_id: u16,
+    group_name: String,
+) -> anyhow::Result<AddGroupResponse> {
+    let tlv = conn
+        .invoke_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_GROUPS,
+            crate::clusters::defs::CLUSTER_GROUPS_CMD_ID_ADDGROUP,
+            &encode_add_group(group_id, group_name)?,
+        )
+        .await?;
     decode_add_group_response(&tlv)
 }
 
 /// Invoke `ViewGroup` command on cluster `Groups`.
-pub async fn view_group(conn: &crate::controller::Connection, endpoint: u16, group_id: u16) -> anyhow::Result<ViewGroupResponse> {
-    let tlv = conn.invoke_request2(endpoint, crate::clusters::defs::CLUSTER_ID_GROUPS, crate::clusters::defs::CLUSTER_GROUPS_CMD_ID_VIEWGROUP, &encode_view_group(group_id)?).await?;
+pub async fn view_group(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    group_id: u16,
+) -> anyhow::Result<ViewGroupResponse> {
+    let tlv = conn
+        .invoke_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_GROUPS,
+            crate::clusters::defs::CLUSTER_GROUPS_CMD_ID_VIEWGROUP,
+            &encode_view_group(group_id)?,
+        )
+        .await?;
     decode_view_group_response(&tlv)
 }
 
 /// Invoke `GetGroupMembership` command on cluster `Groups`.
-pub async fn get_group_membership(conn: &crate::controller::Connection, endpoint: u16, group_list: Vec<u16>) -> anyhow::Result<GetGroupMembershipResponse> {
-    let tlv = conn.invoke_request2(endpoint, crate::clusters::defs::CLUSTER_ID_GROUPS, crate::clusters::defs::CLUSTER_GROUPS_CMD_ID_GETGROUPMEMBERSHIP, &encode_get_group_membership(group_list)?).await?;
+pub async fn get_group_membership(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    group_list: Vec<u16>,
+) -> anyhow::Result<GetGroupMembershipResponse> {
+    let tlv = conn
+        .invoke_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_GROUPS,
+            crate::clusters::defs::CLUSTER_GROUPS_CMD_ID_GETGROUPMEMBERSHIP,
+            &encode_get_group_membership(group_list)?,
+        )
+        .await?;
     decode_get_group_membership_response(&tlv)
 }
 
 /// Invoke `RemoveGroup` command on cluster `Groups`.
-pub async fn remove_group(conn: &crate::controller::Connection, endpoint: u16, group_id: u16) -> anyhow::Result<RemoveGroupResponse> {
-    let tlv = conn.invoke_request2(endpoint, crate::clusters::defs::CLUSTER_ID_GROUPS, crate::clusters::defs::CLUSTER_GROUPS_CMD_ID_REMOVEGROUP, &encode_remove_group(group_id)?).await?;
+pub async fn remove_group(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    group_id: u16,
+) -> anyhow::Result<RemoveGroupResponse> {
+    let tlv = conn
+        .invoke_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_GROUPS,
+            crate::clusters::defs::CLUSTER_GROUPS_CMD_ID_REMOVEGROUP,
+            &encode_remove_group(group_id)?,
+        )
+        .await?;
     decode_remove_group_response(&tlv)
 }
 
 /// Invoke `RemoveAllGroups` command on cluster `Groups`.
-pub async fn remove_all_groups(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_GROUPS, crate::clusters::defs::CLUSTER_GROUPS_CMD_ID_REMOVEALLGROUPS, &[]).await?;
+pub async fn remove_all_groups(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_GROUPS,
+        crate::clusters::defs::CLUSTER_GROUPS_CMD_ID_REMOVEALLGROUPS,
+        &[],
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `AddGroupIfIdentifying` command on cluster `Groups`.
-pub async fn add_group_if_identifying(conn: &crate::controller::Connection, endpoint: u16, group_id: u16, group_name: String) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_GROUPS, crate::clusters::defs::CLUSTER_GROUPS_CMD_ID_ADDGROUPIFIDENTIFYING, &encode_add_group_if_identifying(group_id, group_name)?).await?;
+pub async fn add_group_if_identifying(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    group_id: u16,
+    group_name: String,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_GROUPS,
+        crate::clusters::defs::CLUSTER_GROUPS_CMD_ID_ADDGROUPIFIDENTIFYING,
+        &encode_add_group_if_identifying(group_id, group_name)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Read `NameSupport` attribute from cluster `Groups`.
-pub async fn read_name_support(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<NameSupport> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_GROUPS, crate::clusters::defs::CLUSTER_GROUPS_ATTR_ID_NAMESUPPORT).await?;
+pub async fn read_name_support(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<NameSupport> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_GROUPS,
+            crate::clusters::defs::CLUSTER_GROUPS_ATTR_ID_NAMESUPPORT,
+        )
+        .await?;
     decode_name_support(&tlv)
 }
-

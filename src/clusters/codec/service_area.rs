@@ -9,7 +9,6 @@ use crate::tlv;
 use anyhow;
 use serde_json;
 
-
 // Enum definitions
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -171,9 +170,16 @@ pub struct LocationDescriptor {
 pub fn encode_select_areas(new_areas: Vec<u32>) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::StructAnon(new_areas.into_iter().map(|v| (0, tlv::TlvItemValueEnc::UInt32(v)).into()).collect())).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::StructAnon(
+                new_areas
+                    .into_iter()
+                    .map(|v| (0, tlv::TlvItemValueEnc::UInt32(v)).into())
+                    .collect(),
+            ),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
@@ -182,9 +188,11 @@ pub fn encode_select_areas(new_areas: Vec<u32>) -> anyhow::Result<Vec<u8>> {
 pub fn encode_skip_area(skipped_area: u32) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt32(skipped_area)).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::UInt32(skipped_area),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
@@ -202,39 +210,56 @@ pub fn decode_supported_areas(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<Are
                 area_info: {
                     if let Some(nested_tlv) = item.get(&[2]) {
                         if let tlv::TlvItemValue::List(_) = nested_tlv {
-                            let nested_item = tlv::TlvItem { tag: 2, value: nested_tlv.clone() };
+                            let nested_item = tlv::TlvItem {
+                                tag: 2,
+                                value: nested_tlv.clone(),
+                            };
                             Some(AreaInfo {
-                location_info: {
-                    if let Some(nested_tlv) = nested_item.get(&[0]) {
-                        if let tlv::TlvItemValue::List(_) = nested_tlv {
-                            let nested_item = tlv::TlvItem { tag: 0, value: nested_tlv.clone() };
-                            Some(LocationDescriptor {
-                location_name: nested_item.get_string_owned(&[0]),
-                floor_number: nested_item.get_int(&[1]).map(|v| v as u16),
-                area_type: nested_item.get_int(&[2]).map(|v| v as u8),
-                            })
-                        } else {
-                            None
-                        }
-                    } else {
-                        None
-                    }
-                },
-                landmark_info: {
-                    if let Some(nested_tlv) = nested_item.get(&[1]) {
-                        if let tlv::TlvItemValue::List(_) = nested_tlv {
-                            let nested_item = tlv::TlvItem { tag: 1, value: nested_tlv.clone() };
-                            Some(LandmarkInfo {
-                landmark_tag: nested_item.get_int(&[0]).map(|v| v as u8),
-                relative_position_tag: nested_item.get_int(&[1]).map(|v| v as u8),
-                            })
-                        } else {
-                            None
-                        }
-                    } else {
-                        None
-                    }
-                },
+                                location_info: {
+                                    if let Some(nested_tlv) = nested_item.get(&[0]) {
+                                        if let tlv::TlvItemValue::List(_) = nested_tlv {
+                                            let nested_item = tlv::TlvItem {
+                                                tag: 0,
+                                                value: nested_tlv.clone(),
+                                            };
+                                            Some(LocationDescriptor {
+                                                location_name: nested_item.get_string_owned(&[0]),
+                                                floor_number: nested_item
+                                                    .get_int(&[1])
+                                                    .map(|v| v as u16),
+                                                area_type: nested_item
+                                                    .get_int(&[2])
+                                                    .map(|v| v as u8),
+                                            })
+                                        } else {
+                                            None
+                                        }
+                                    } else {
+                                        None
+                                    }
+                                },
+                                landmark_info: {
+                                    if let Some(nested_tlv) = nested_item.get(&[1]) {
+                                        if let tlv::TlvItemValue::List(_) = nested_tlv {
+                                            let nested_item = tlv::TlvItem {
+                                                tag: 1,
+                                                value: nested_tlv.clone(),
+                                            };
+                                            Some(LandmarkInfo {
+                                                landmark_tag: nested_item
+                                                    .get_int(&[0])
+                                                    .map(|v| v as u8),
+                                                relative_position_tag: nested_item
+                                                    .get_int(&[1])
+                                                    .map(|v| v as u8),
+                                            })
+                                        } else {
+                                            None
+                                        }
+                                    } else {
+                                        None
+                                    }
+                                },
                             })
                         } else {
                             None
@@ -301,7 +326,9 @@ pub fn decode_progress(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<Progress>>
         for item in v {
             res.push(Progress {
                 area_id: item.get_int(&[0]).map(|v| v as u32),
-                status: item.get_int(&[1]).and_then(|v| OperationalStatus::from_u8(v as u8)),
+                status: item
+                    .get_int(&[1])
+                    .and_then(|v| OperationalStatus::from_u8(v as u8)),
                 total_operational_time: item.get_int(&[2]).map(|v| v as u32),
                 estimated_time: item.get_int(&[3]).map(|v| v as u32),
             });
@@ -309,7 +336,6 @@ pub fn decode_progress(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<Progress>>
     }
     Ok(res)
 }
-
 
 // JSON dispatcher function
 
@@ -322,49 +348,44 @@ pub fn decode_progress(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<Progress>>
 ///
 /// # Returns
 /// JSON string representation of the decoded value or error
-pub fn decode_attribute_json(cluster_id: u32, attribute_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_attribute_json(
+    cluster_id: u32,
+    attribute_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     // Verify this is the correct cluster
     if ![0x0150].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x0150], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x0150], got {}\"}}",
+            cluster_id
+        );
     }
 
     match attribute_id {
-        0x0000 => {
-            match decode_supported_areas(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0001 => {
-            match decode_supported_maps(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0002 => {
-            match decode_selected_areas(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0003 => {
-            match decode_current_area(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0004 => {
-            match decode_estimated_end_time(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0005 => {
-            match decode_progress(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x0000 => match decode_supported_areas(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0001 => match decode_supported_maps(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0002 => match decode_selected_areas(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0003 => match decode_current_area(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0004 => match decode_estimated_end_time(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0005 => match decode_progress(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown attribute ID: {}\"}}", attribute_id),
     }
 }
@@ -387,10 +408,7 @@ pub fn get_attribute_list() -> Vec<(u32, &'static str)> {
 // Command listing
 
 pub fn get_command_list() -> Vec<(u32, &'static str)> {
-    vec![
-        (0x00, "SelectAreas"),
-        (0x02, "SkipArea"),
-    ]
+    vec![(0x00, "SelectAreas"), (0x02, "SkipArea")]
 }
 
 pub fn get_command_name(cmd_id: u32) -> Option<&'static str> {
@@ -403,22 +421,34 @@ pub fn get_command_name(cmd_id: u32) -> Option<&'static str> {
 
 pub fn get_command_schema(cmd_id: u32) -> Option<Vec<crate::clusters::codec::CommandField>> {
     match cmd_id {
-        0x00 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "new_areas", kind: crate::clusters::codec::FieldKind::List { entry_type: "uint32" }, optional: false, nullable: false },
-        ]),
-        0x02 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "skipped_area", kind: crate::clusters::codec::FieldKind::U32, optional: false, nullable: false },
-        ]),
+        0x00 => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "new_areas",
+            kind: crate::clusters::codec::FieldKind::List {
+                entry_type: "uint32",
+            },
+            optional: false,
+            nullable: false,
+        }]),
+        0x02 => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "skipped_area",
+            kind: crate::clusters::codec::FieldKind::U32,
+            optional: false,
+            nullable: false,
+        }]),
         _ => None,
     }
 }
 
 pub fn encode_command_json(cmd_id: u32, args: &serde_json::Value) -> anyhow::Result<Vec<u8>> {
     match cmd_id {
-        0x00 => Err(anyhow::anyhow!("command \"SelectAreas\" has complex args: use raw mode")),
+        0x00 => Err(anyhow::anyhow!(
+            "command \"SelectAreas\" has complex args: use raw mode"
+        )),
         0x02 => {
-        let skipped_area = crate::clusters::codec::json_util::get_u32(args, "skipped_area")?;
-        encode_skip_area(skipped_area)
+            let skipped_area = crate::clusters::codec::json_util::get_u32(args, "skipped_area")?;
+            encode_skip_area(skipped_area)
         }
         _ => Err(anyhow::anyhow!("unknown command ID: 0x{:02X}", cmd_id)),
     }
@@ -439,12 +469,17 @@ pub struct SkipAreaResponse {
 // Command response decoders
 
 /// Decode SelectAreasResponse command response (01)
-pub fn decode_select_areas_response(inp: &tlv::TlvItemValue) -> anyhow::Result<SelectAreasResponse> {
+pub fn decode_select_areas_response(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<SelectAreasResponse> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(SelectAreasResponse {
-                status: item.get_int(&[0]).map(|v| v as u8),
-                status_text: item.get_string_owned(&[1]),
+            status: item.get_int(&[0]).map(|v| v as u8),
+            status_text: item.get_string_owned(&[1]),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -454,10 +489,13 @@ pub fn decode_select_areas_response(inp: &tlv::TlvItemValue) -> anyhow::Result<S
 /// Decode SkipAreaResponse command response (03)
 pub fn decode_skip_area_response(inp: &tlv::TlvItemValue) -> anyhow::Result<SkipAreaResponse> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(SkipAreaResponse {
-                status: item.get_int(&[0]).map(|v| v as u8),
-                status_text: item.get_string_owned(&[1]),
+            status: item.get_int(&[0]).map(|v| v as u8),
+            status_text: item.get_string_owned(&[1]),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -467,50 +505,125 @@ pub fn decode_skip_area_response(inp: &tlv::TlvItemValue) -> anyhow::Result<Skip
 // Typed facade (invokes + reads)
 
 /// Invoke `SelectAreas` command on cluster `Service Area`.
-pub async fn select_areas(conn: &crate::controller::Connection, endpoint: u16, new_areas: Vec<u32>) -> anyhow::Result<SelectAreasResponse> {
-    let tlv = conn.invoke_request2(endpoint, crate::clusters::defs::CLUSTER_ID_SERVICE_AREA, crate::clusters::defs::CLUSTER_SERVICE_AREA_CMD_ID_SELECTAREAS, &encode_select_areas(new_areas)?).await?;
+pub async fn select_areas(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    new_areas: Vec<u32>,
+) -> anyhow::Result<SelectAreasResponse> {
+    let tlv = conn
+        .invoke_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_SERVICE_AREA,
+            crate::clusters::defs::CLUSTER_SERVICE_AREA_CMD_ID_SELECTAREAS,
+            &encode_select_areas(new_areas)?,
+        )
+        .await?;
     decode_select_areas_response(&tlv)
 }
 
 /// Invoke `SkipArea` command on cluster `Service Area`.
-pub async fn skip_area(conn: &crate::controller::Connection, endpoint: u16, skipped_area: u32) -> anyhow::Result<SkipAreaResponse> {
-    let tlv = conn.invoke_request2(endpoint, crate::clusters::defs::CLUSTER_ID_SERVICE_AREA, crate::clusters::defs::CLUSTER_SERVICE_AREA_CMD_ID_SKIPAREA, &encode_skip_area(skipped_area)?).await?;
+pub async fn skip_area(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    skipped_area: u32,
+) -> anyhow::Result<SkipAreaResponse> {
+    let tlv = conn
+        .invoke_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_SERVICE_AREA,
+            crate::clusters::defs::CLUSTER_SERVICE_AREA_CMD_ID_SKIPAREA,
+            &encode_skip_area(skipped_area)?,
+        )
+        .await?;
     decode_skip_area_response(&tlv)
 }
 
 /// Read `SupportedAreas` attribute from cluster `Service Area`.
-pub async fn read_supported_areas(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<Area>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_SERVICE_AREA, crate::clusters::defs::CLUSTER_SERVICE_AREA_ATTR_ID_SUPPORTEDAREAS).await?;
+pub async fn read_supported_areas(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<Area>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_SERVICE_AREA,
+            crate::clusters::defs::CLUSTER_SERVICE_AREA_ATTR_ID_SUPPORTEDAREAS,
+        )
+        .await?;
     decode_supported_areas(&tlv)
 }
 
 /// Read `SupportedMaps` attribute from cluster `Service Area`.
-pub async fn read_supported_maps(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<Map>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_SERVICE_AREA, crate::clusters::defs::CLUSTER_SERVICE_AREA_ATTR_ID_SUPPORTEDMAPS).await?;
+pub async fn read_supported_maps(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<Map>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_SERVICE_AREA,
+            crate::clusters::defs::CLUSTER_SERVICE_AREA_ATTR_ID_SUPPORTEDMAPS,
+        )
+        .await?;
     decode_supported_maps(&tlv)
 }
 
 /// Read `SelectedAreas` attribute from cluster `Service Area`.
-pub async fn read_selected_areas(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<u32>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_SERVICE_AREA, crate::clusters::defs::CLUSTER_SERVICE_AREA_ATTR_ID_SELECTEDAREAS).await?;
+pub async fn read_selected_areas(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<u32>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_SERVICE_AREA,
+            crate::clusters::defs::CLUSTER_SERVICE_AREA_ATTR_ID_SELECTEDAREAS,
+        )
+        .await?;
     decode_selected_areas(&tlv)
 }
 
 /// Read `CurrentArea` attribute from cluster `Service Area`.
-pub async fn read_current_area(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u32>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_SERVICE_AREA, crate::clusters::defs::CLUSTER_SERVICE_AREA_ATTR_ID_CURRENTAREA).await?;
+pub async fn read_current_area(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u32>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_SERVICE_AREA,
+            crate::clusters::defs::CLUSTER_SERVICE_AREA_ATTR_ID_CURRENTAREA,
+        )
+        .await?;
     decode_current_area(&tlv)
 }
 
 /// Read `EstimatedEndTime` attribute from cluster `Service Area`.
-pub async fn read_estimated_end_time(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u64>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_SERVICE_AREA, crate::clusters::defs::CLUSTER_SERVICE_AREA_ATTR_ID_ESTIMATEDENDTIME).await?;
+pub async fn read_estimated_end_time(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u64>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_SERVICE_AREA,
+            crate::clusters::defs::CLUSTER_SERVICE_AREA_ATTR_ID_ESTIMATEDENDTIME,
+        )
+        .await?;
     decode_estimated_end_time(&tlv)
 }
 
 /// Read `Progress` attribute from cluster `Service Area`.
-pub async fn read_progress(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<Progress>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_SERVICE_AREA, crate::clusters::defs::CLUSTER_SERVICE_AREA_ATTR_ID_PROGRESS).await?;
+pub async fn read_progress(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<Progress>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_SERVICE_AREA,
+            crate::clusters::defs::CLUSTER_SERVICE_AREA_ATTR_ID_PROGRESS,
+        )
+        .await?;
     decode_progress(&tlv)
 }
-

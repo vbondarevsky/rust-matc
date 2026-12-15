@@ -9,9 +9,8 @@ use crate::tlv;
 use anyhow;
 use serde_json;
 
-
 // Import serialization helpers for octet strings
-use crate::clusters::helpers::{serialize_opt_bytes_as_hex};
+use crate::clusters::helpers::serialize_opt_bytes_as_hex;
 
 // Enum definitions
 
@@ -299,44 +298,84 @@ pub struct DatastoreStatusEntry {
 
 /// Encode AddKeySet command (0x00)
 pub fn encode_add_key_set(group_key_set: DatastoreGroupKeySet) -> anyhow::Result<Vec<u8>> {
-            // Encode struct DatastoreGroupKeySetStruct
-            let mut group_key_set_fields = Vec::new();
-            if let Some(x) = group_key_set.group_key_set_id { group_key_set_fields.push((0, tlv::TlvItemValueEnc::UInt16(x)).into()); }
-            if let Some(x) = group_key_set.group_key_security_policy { group_key_set_fields.push((1, tlv::TlvItemValueEnc::UInt8(x.to_u8())).into()); }
-            if let Some(x) = group_key_set.epoch_key0 { group_key_set_fields.push((2, tlv::TlvItemValueEnc::OctetString(x.clone())).into()); }
-            if let Some(x) = group_key_set.epoch_start_time0 { group_key_set_fields.push((3, tlv::TlvItemValueEnc::UInt64(x)).into()); }
-            if let Some(x) = group_key_set.epoch_key1 { group_key_set_fields.push((4, tlv::TlvItemValueEnc::OctetString(x.clone())).into()); }
-            if let Some(x) = group_key_set.epoch_start_time1 { group_key_set_fields.push((5, tlv::TlvItemValueEnc::UInt64(x)).into()); }
-            if let Some(x) = group_key_set.epoch_key2 { group_key_set_fields.push((6, tlv::TlvItemValueEnc::OctetString(x.clone())).into()); }
-            if let Some(x) = group_key_set.epoch_start_time2 { group_key_set_fields.push((7, tlv::TlvItemValueEnc::UInt64(x)).into()); }
-            if let Some(x) = group_key_set.group_key_multicast_policy { group_key_set_fields.push((8, tlv::TlvItemValueEnc::UInt8(x.to_u8())).into()); }
+    // Encode struct DatastoreGroupKeySetStruct
+    let mut group_key_set_fields = Vec::new();
+    if let Some(x) = group_key_set.group_key_set_id {
+        group_key_set_fields.push((0, tlv::TlvItemValueEnc::UInt16(x)).into());
+    }
+    if let Some(x) = group_key_set.group_key_security_policy {
+        group_key_set_fields.push((1, tlv::TlvItemValueEnc::UInt8(x.to_u8())).into());
+    }
+    if let Some(x) = group_key_set.epoch_key0 {
+        group_key_set_fields.push((2, tlv::TlvItemValueEnc::OctetString(x.clone())).into());
+    }
+    if let Some(x) = group_key_set.epoch_start_time0 {
+        group_key_set_fields.push((3, tlv::TlvItemValueEnc::UInt64(x)).into());
+    }
+    if let Some(x) = group_key_set.epoch_key1 {
+        group_key_set_fields.push((4, tlv::TlvItemValueEnc::OctetString(x.clone())).into());
+    }
+    if let Some(x) = group_key_set.epoch_start_time1 {
+        group_key_set_fields.push((5, tlv::TlvItemValueEnc::UInt64(x)).into());
+    }
+    if let Some(x) = group_key_set.epoch_key2 {
+        group_key_set_fields.push((6, tlv::TlvItemValueEnc::OctetString(x.clone())).into());
+    }
+    if let Some(x) = group_key_set.epoch_start_time2 {
+        group_key_set_fields.push((7, tlv::TlvItemValueEnc::UInt64(x)).into());
+    }
+    if let Some(x) = group_key_set.group_key_multicast_policy {
+        group_key_set_fields.push((8, tlv::TlvItemValueEnc::UInt8(x.to_u8())).into());
+    }
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::StructInvisible(group_key_set_fields)).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::StructInvisible(group_key_set_fields),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
 
 /// Encode UpdateKeySet command (0x01)
 pub fn encode_update_key_set(group_key_set: DatastoreGroupKeySet) -> anyhow::Result<Vec<u8>> {
-            // Encode struct DatastoreGroupKeySetStruct
-            let mut group_key_set_fields = Vec::new();
-            if let Some(x) = group_key_set.group_key_set_id { group_key_set_fields.push((0, tlv::TlvItemValueEnc::UInt16(x)).into()); }
-            if let Some(x) = group_key_set.group_key_security_policy { group_key_set_fields.push((1, tlv::TlvItemValueEnc::UInt8(x.to_u8())).into()); }
-            if let Some(x) = group_key_set.epoch_key0 { group_key_set_fields.push((2, tlv::TlvItemValueEnc::OctetString(x.clone())).into()); }
-            if let Some(x) = group_key_set.epoch_start_time0 { group_key_set_fields.push((3, tlv::TlvItemValueEnc::UInt64(x)).into()); }
-            if let Some(x) = group_key_set.epoch_key1 { group_key_set_fields.push((4, tlv::TlvItemValueEnc::OctetString(x.clone())).into()); }
-            if let Some(x) = group_key_set.epoch_start_time1 { group_key_set_fields.push((5, tlv::TlvItemValueEnc::UInt64(x)).into()); }
-            if let Some(x) = group_key_set.epoch_key2 { group_key_set_fields.push((6, tlv::TlvItemValueEnc::OctetString(x.clone())).into()); }
-            if let Some(x) = group_key_set.epoch_start_time2 { group_key_set_fields.push((7, tlv::TlvItemValueEnc::UInt64(x)).into()); }
-            if let Some(x) = group_key_set.group_key_multicast_policy { group_key_set_fields.push((8, tlv::TlvItemValueEnc::UInt8(x.to_u8())).into()); }
+    // Encode struct DatastoreGroupKeySetStruct
+    let mut group_key_set_fields = Vec::new();
+    if let Some(x) = group_key_set.group_key_set_id {
+        group_key_set_fields.push((0, tlv::TlvItemValueEnc::UInt16(x)).into());
+    }
+    if let Some(x) = group_key_set.group_key_security_policy {
+        group_key_set_fields.push((1, tlv::TlvItemValueEnc::UInt8(x.to_u8())).into());
+    }
+    if let Some(x) = group_key_set.epoch_key0 {
+        group_key_set_fields.push((2, tlv::TlvItemValueEnc::OctetString(x.clone())).into());
+    }
+    if let Some(x) = group_key_set.epoch_start_time0 {
+        group_key_set_fields.push((3, tlv::TlvItemValueEnc::UInt64(x)).into());
+    }
+    if let Some(x) = group_key_set.epoch_key1 {
+        group_key_set_fields.push((4, tlv::TlvItemValueEnc::OctetString(x.clone())).into());
+    }
+    if let Some(x) = group_key_set.epoch_start_time1 {
+        group_key_set_fields.push((5, tlv::TlvItemValueEnc::UInt64(x)).into());
+    }
+    if let Some(x) = group_key_set.epoch_key2 {
+        group_key_set_fields.push((6, tlv::TlvItemValueEnc::OctetString(x.clone())).into());
+    }
+    if let Some(x) = group_key_set.epoch_start_time2 {
+        group_key_set_fields.push((7, tlv::TlvItemValueEnc::UInt64(x)).into());
+    }
+    if let Some(x) = group_key_set.group_key_multicast_policy {
+        group_key_set_fields.push((8, tlv::TlvItemValueEnc::UInt8(x.to_u8())).into());
+    }
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::StructInvisible(group_key_set_fields)).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::StructInvisible(group_key_set_fields),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
@@ -345,40 +384,80 @@ pub fn encode_update_key_set(group_key_set: DatastoreGroupKeySet) -> anyhow::Res
 pub fn encode_remove_key_set(group_key_set_id: u16) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt16(group_key_set_id)).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::UInt16(group_key_set_id),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
 
 /// Encode AddGroup command (0x03)
-pub fn encode_add_group(group_id: u16, friendly_name: String, group_key_set_id: Option<u16>, group_cat: Option<u16>, group_cat_version: Option<u16>, group_permission: DatastoreAccessControlEntryPrivilege) -> anyhow::Result<Vec<u8>> {
+pub fn encode_add_group(
+    group_id: u16,
+    friendly_name: String,
+    group_key_set_id: Option<u16>,
+    group_cat: Option<u16>,
+    group_cat_version: Option<u16>,
+    group_permission: DatastoreAccessControlEntryPrivilege,
+) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt16(group_id)).into(),
-        (1, tlv::TlvItemValueEnc::String(friendly_name)).into(),
-        (2, tlv::TlvItemValueEnc::UInt16(group_key_set_id.unwrap_or(0))).into(),
-        (3, tlv::TlvItemValueEnc::UInt16(group_cat.unwrap_or(0))).into(),
-        (4, tlv::TlvItemValueEnc::UInt16(group_cat_version.unwrap_or(0))).into(),
-        (5, tlv::TlvItemValueEnc::UInt8(group_permission.to_u8())).into(),
+            (0, tlv::TlvItemValueEnc::UInt16(group_id)).into(),
+            (1, tlv::TlvItemValueEnc::String(friendly_name)).into(),
+            (
+                2,
+                tlv::TlvItemValueEnc::UInt16(group_key_set_id.unwrap_or(0)),
+            )
+                .into(),
+            (3, tlv::TlvItemValueEnc::UInt16(group_cat.unwrap_or(0))).into(),
+            (
+                4,
+                tlv::TlvItemValueEnc::UInt16(group_cat_version.unwrap_or(0)),
+            )
+                .into(),
+            (5, tlv::TlvItemValueEnc::UInt8(group_permission.to_u8())).into(),
         ]),
     };
     Ok(tlv.encode()?)
 }
 
 /// Encode UpdateGroup command (0x04)
-pub fn encode_update_group(group_id: u16, friendly_name: Option<String>, group_key_set_id: Option<u16>, group_cat: Option<u16>, group_cat_version: Option<u16>, group_permission: Option<DatastoreAccessControlEntryPrivilege>) -> anyhow::Result<Vec<u8>> {
+pub fn encode_update_group(
+    group_id: u16,
+    friendly_name: Option<String>,
+    group_key_set_id: Option<u16>,
+    group_cat: Option<u16>,
+    group_cat_version: Option<u16>,
+    group_permission: Option<DatastoreAccessControlEntryPrivilege>,
+) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt16(group_id)).into(),
-        (1, tlv::TlvItemValueEnc::String(friendly_name.unwrap_or("".to_string()))).into(),
-        (2, tlv::TlvItemValueEnc::UInt16(group_key_set_id.unwrap_or(0))).into(),
-        (3, tlv::TlvItemValueEnc::UInt16(group_cat.unwrap_or(0))).into(),
-        (4, tlv::TlvItemValueEnc::UInt16(group_cat_version.unwrap_or(0))).into(),
-        (5, tlv::TlvItemValueEnc::UInt8(group_permission.map(|e| e.to_u8()).unwrap_or(0))).into(),
+            (0, tlv::TlvItemValueEnc::UInt16(group_id)).into(),
+            (
+                1,
+                tlv::TlvItemValueEnc::String(friendly_name.unwrap_or("".to_string())),
+            )
+                .into(),
+            (
+                2,
+                tlv::TlvItemValueEnc::UInt16(group_key_set_id.unwrap_or(0)),
+            )
+                .into(),
+            (3, tlv::TlvItemValueEnc::UInt16(group_cat.unwrap_or(0))).into(),
+            (
+                4,
+                tlv::TlvItemValueEnc::UInt16(group_cat_version.unwrap_or(0)),
+            )
+                .into(),
+            (
+                5,
+                tlv::TlvItemValueEnc::UInt8(group_permission.map(|e| e.to_u8()).unwrap_or(0)),
+            )
+                .into(),
         ]),
     };
     Ok(tlv.encode()?)
@@ -388,34 +467,48 @@ pub fn encode_update_group(group_id: u16, friendly_name: Option<String>, group_k
 pub fn encode_remove_group(group_id: u16) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt16(group_id)).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::UInt16(group_id),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
 
 /// Encode AddAdmin command (0x06)
-pub fn encode_add_admin(node_id: u64, friendly_name: String, vendor_id: u16, icac: Vec<u8>) -> anyhow::Result<Vec<u8>> {
+pub fn encode_add_admin(
+    node_id: u64,
+    friendly_name: String,
+    vendor_id: u16,
+    icac: Vec<u8>,
+) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt64(node_id)).into(),
-        (1, tlv::TlvItemValueEnc::String(friendly_name)).into(),
-        (2, tlv::TlvItemValueEnc::UInt16(vendor_id)).into(),
-        (3, tlv::TlvItemValueEnc::OctetString(icac)).into(),
+            (0, tlv::TlvItemValueEnc::UInt64(node_id)).into(),
+            (1, tlv::TlvItemValueEnc::String(friendly_name)).into(),
+            (2, tlv::TlvItemValueEnc::UInt16(vendor_id)).into(),
+            (3, tlv::TlvItemValueEnc::OctetString(icac)).into(),
         ]),
     };
     Ok(tlv.encode()?)
 }
 
 /// Encode UpdateAdmin command (0x07)
-pub fn encode_update_admin(node_id: u64, friendly_name: Option<String>, icac: Option<Vec<u8>>) -> anyhow::Result<Vec<u8>> {
-    let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
-        (0, tlv::TlvItemValueEnc::UInt64(node_id)).into(),
-    ];
-    if let Some(x) = friendly_name { tlv_fields.push((1, tlv::TlvItemValueEnc::String(x)).into()); }
-    if let Some(x) = icac { tlv_fields.push((2, tlv::TlvItemValueEnc::OctetString(x)).into()); }
+pub fn encode_update_admin(
+    node_id: u64,
+    friendly_name: Option<String>,
+    icac: Option<Vec<u8>>,
+) -> anyhow::Result<Vec<u8>> {
+    let mut tlv_fields: Vec<tlv::TlvItemEnc> =
+        vec![(0, tlv::TlvItemValueEnc::UInt64(node_id)).into()];
+    if let Some(x) = friendly_name {
+        tlv_fields.push((1, tlv::TlvItemValueEnc::String(x)).into());
+    }
+    if let Some(x) = icac {
+        tlv_fields.push((2, tlv::TlvItemValueEnc::OctetString(x)).into());
+    }
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(tlv_fields),
@@ -427,9 +520,11 @@ pub fn encode_update_admin(node_id: u64, friendly_name: Option<String>, icac: Op
 pub fn encode_remove_admin(node_id: u64) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt64(node_id)).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::UInt64(node_id),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
@@ -439,8 +534,8 @@ pub fn encode_add_pending_node(node_id: u64, friendly_name: String) -> anyhow::R
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt64(node_id)).into(),
-        (1, tlv::TlvItemValueEnc::String(friendly_name)).into(),
+            (0, tlv::TlvItemValueEnc::UInt64(node_id)).into(),
+            (1, tlv::TlvItemValueEnc::String(friendly_name)).into(),
         ]),
     };
     Ok(tlv.encode()?)
@@ -450,9 +545,11 @@ pub fn encode_add_pending_node(node_id: u64, friendly_name: String) -> anyhow::R
 pub fn encode_refresh_node(node_id: u64) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt64(node_id)).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::UInt64(node_id),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
@@ -462,8 +559,8 @@ pub fn encode_update_node(node_id: u64, friendly_name: String) -> anyhow::Result
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt64(node_id)).into(),
-        (1, tlv::TlvItemValueEnc::String(friendly_name)).into(),
+            (0, tlv::TlvItemValueEnc::UInt64(node_id)).into(),
+            (1, tlv::TlvItemValueEnc::String(friendly_name)).into(),
         ]),
     };
     Ok(tlv.encode()?)
@@ -473,106 +570,165 @@ pub fn encode_update_node(node_id: u64, friendly_name: String) -> anyhow::Result
 pub fn encode_remove_node(node_id: u64) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt64(node_id)).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::UInt64(node_id),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
 
 /// Encode UpdateEndpointForNode command (0x0D)
-pub fn encode_update_endpoint_for_node(endpoint_id: u16, node_id: u64, friendly_name: String) -> anyhow::Result<Vec<u8>> {
+pub fn encode_update_endpoint_for_node(
+    endpoint_id: u16,
+    node_id: u64,
+    friendly_name: String,
+) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt16(endpoint_id)).into(),
-        (1, tlv::TlvItemValueEnc::UInt64(node_id)).into(),
-        (2, tlv::TlvItemValueEnc::String(friendly_name)).into(),
+            (0, tlv::TlvItemValueEnc::UInt16(endpoint_id)).into(),
+            (1, tlv::TlvItemValueEnc::UInt64(node_id)).into(),
+            (2, tlv::TlvItemValueEnc::String(friendly_name)).into(),
         ]),
     };
     Ok(tlv.encode()?)
 }
 
 /// Encode AddGroupIDToEndpointForNode command (0x0E)
-pub fn encode_add_group_id_to_endpoint_for_node(node_id: u64, endpoint_id: u16, group_id: u16) -> anyhow::Result<Vec<u8>> {
+pub fn encode_add_group_id_to_endpoint_for_node(
+    node_id: u64,
+    endpoint_id: u16,
+    group_id: u16,
+) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt64(node_id)).into(),
-        (1, tlv::TlvItemValueEnc::UInt16(endpoint_id)).into(),
-        (2, tlv::TlvItemValueEnc::UInt16(group_id)).into(),
+            (0, tlv::TlvItemValueEnc::UInt64(node_id)).into(),
+            (1, tlv::TlvItemValueEnc::UInt16(endpoint_id)).into(),
+            (2, tlv::TlvItemValueEnc::UInt16(group_id)).into(),
         ]),
     };
     Ok(tlv.encode()?)
 }
 
 /// Encode RemoveGroupIDFromEndpointForNode command (0x0F)
-pub fn encode_remove_group_id_from_endpoint_for_node(node_id: u64, endpoint_id: u16, group_id: u16) -> anyhow::Result<Vec<u8>> {
+pub fn encode_remove_group_id_from_endpoint_for_node(
+    node_id: u64,
+    endpoint_id: u16,
+    group_id: u16,
+) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt64(node_id)).into(),
-        (1, tlv::TlvItemValueEnc::UInt16(endpoint_id)).into(),
-        (2, tlv::TlvItemValueEnc::UInt16(group_id)).into(),
+            (0, tlv::TlvItemValueEnc::UInt64(node_id)).into(),
+            (1, tlv::TlvItemValueEnc::UInt16(endpoint_id)).into(),
+            (2, tlv::TlvItemValueEnc::UInt16(group_id)).into(),
         ]),
     };
     Ok(tlv.encode()?)
 }
 
 /// Encode AddBindingToEndpointForNode command (0x10)
-pub fn encode_add_binding_to_endpoint_for_node(node_id: u64, endpoint_id: u16, binding: DatastoreBindingTarget) -> anyhow::Result<Vec<u8>> {
-            // Encode struct DatastoreBindingTargetStruct
-            let mut binding_fields = Vec::new();
-            if let Some(x) = binding.node { binding_fields.push((1, tlv::TlvItemValueEnc::UInt64(x)).into()); }
-            if let Some(x) = binding.group { binding_fields.push((2, tlv::TlvItemValueEnc::UInt16(x)).into()); }
-            if let Some(x) = binding.endpoint { binding_fields.push((3, tlv::TlvItemValueEnc::UInt16(x)).into()); }
-            if let Some(x) = binding.cluster { binding_fields.push((4, tlv::TlvItemValueEnc::UInt32(x)).into()); }
+pub fn encode_add_binding_to_endpoint_for_node(
+    node_id: u64,
+    endpoint_id: u16,
+    binding: DatastoreBindingTarget,
+) -> anyhow::Result<Vec<u8>> {
+    // Encode struct DatastoreBindingTargetStruct
+    let mut binding_fields = Vec::new();
+    if let Some(x) = binding.node {
+        binding_fields.push((1, tlv::TlvItemValueEnc::UInt64(x)).into());
+    }
+    if let Some(x) = binding.group {
+        binding_fields.push((2, tlv::TlvItemValueEnc::UInt16(x)).into());
+    }
+    if let Some(x) = binding.endpoint {
+        binding_fields.push((3, tlv::TlvItemValueEnc::UInt16(x)).into());
+    }
+    if let Some(x) = binding.cluster {
+        binding_fields.push((4, tlv::TlvItemValueEnc::UInt32(x)).into());
+    }
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt64(node_id)).into(),
-        (1, tlv::TlvItemValueEnc::UInt16(endpoint_id)).into(),
-        (2, tlv::TlvItemValueEnc::StructInvisible(binding_fields)).into(),
+            (0, tlv::TlvItemValueEnc::UInt64(node_id)).into(),
+            (1, tlv::TlvItemValueEnc::UInt16(endpoint_id)).into(),
+            (2, tlv::TlvItemValueEnc::StructInvisible(binding_fields)).into(),
         ]),
     };
     Ok(tlv.encode()?)
 }
 
 /// Encode RemoveBindingFromEndpointForNode command (0x11)
-pub fn encode_remove_binding_from_endpoint_for_node(list_id: u16, endpoint_id: u16, node_id: u64) -> anyhow::Result<Vec<u8>> {
+pub fn encode_remove_binding_from_endpoint_for_node(
+    list_id: u16,
+    endpoint_id: u16,
+    node_id: u64,
+) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt16(list_id)).into(),
-        (1, tlv::TlvItemValueEnc::UInt16(endpoint_id)).into(),
-        (2, tlv::TlvItemValueEnc::UInt64(node_id)).into(),
+            (0, tlv::TlvItemValueEnc::UInt16(list_id)).into(),
+            (1, tlv::TlvItemValueEnc::UInt16(endpoint_id)).into(),
+            (2, tlv::TlvItemValueEnc::UInt64(node_id)).into(),
         ]),
     };
     Ok(tlv.encode()?)
 }
 
 /// Encode AddACLToNode command (0x12)
-pub fn encode_add_acl_to_node(node_id: u64, acl_entry: DatastoreAccessControlEntry) -> anyhow::Result<Vec<u8>> {
-            // Encode struct DatastoreAccessControlEntryStruct
-            let mut acl_entry_fields = Vec::new();
-            if let Some(x) = acl_entry.privilege { acl_entry_fields.push((1, tlv::TlvItemValueEnc::UInt8(x.to_u8())).into()); }
-            if let Some(x) = acl_entry.auth_mode { acl_entry_fields.push((2, tlv::TlvItemValueEnc::UInt8(x.to_u8())).into()); }
-            if let Some(listv) = acl_entry.subjects { acl_entry_fields.push((3, tlv::TlvItemValueEnc::StructAnon(listv.into_iter().map(|x| (0, tlv::TlvItemValueEnc::UInt64(x)).into()).collect())).into()); }
-            if let Some(listv) = acl_entry.targets {
-                let inner_vec: Vec<_> = listv.into_iter().map(|inner| {
-                    let mut nested_fields = Vec::new();
-                        if let Some(x) = inner.cluster { nested_fields.push((0, tlv::TlvItemValueEnc::UInt32(x)).into()); }
-                        if let Some(x) = inner.endpoint { nested_fields.push((1, tlv::TlvItemValueEnc::UInt16(x)).into()); }
-                        if let Some(x) = inner.device_type { nested_fields.push((2, tlv::TlvItemValueEnc::UInt32(x)).into()); }
-                    (0, tlv::TlvItemValueEnc::StructAnon(nested_fields)).into()
-                }).collect();
-                acl_entry_fields.push((4, tlv::TlvItemValueEnc::Array(inner_vec)).into());
-            }
+pub fn encode_add_acl_to_node(
+    node_id: u64,
+    acl_entry: DatastoreAccessControlEntry,
+) -> anyhow::Result<Vec<u8>> {
+    // Encode struct DatastoreAccessControlEntryStruct
+    let mut acl_entry_fields = Vec::new();
+    if let Some(x) = acl_entry.privilege {
+        acl_entry_fields.push((1, tlv::TlvItemValueEnc::UInt8(x.to_u8())).into());
+    }
+    if let Some(x) = acl_entry.auth_mode {
+        acl_entry_fields.push((2, tlv::TlvItemValueEnc::UInt8(x.to_u8())).into());
+    }
+    if let Some(listv) = acl_entry.subjects {
+        acl_entry_fields.push(
+            (
+                3,
+                tlv::TlvItemValueEnc::StructAnon(
+                    listv
+                        .into_iter()
+                        .map(|x| (0, tlv::TlvItemValueEnc::UInt64(x)).into())
+                        .collect(),
+                ),
+            )
+                .into(),
+        );
+    }
+    if let Some(listv) = acl_entry.targets {
+        let inner_vec: Vec<_> = listv
+            .into_iter()
+            .map(|inner| {
+                let mut nested_fields = Vec::new();
+                if let Some(x) = inner.cluster {
+                    nested_fields.push((0, tlv::TlvItemValueEnc::UInt32(x)).into());
+                }
+                if let Some(x) = inner.endpoint {
+                    nested_fields.push((1, tlv::TlvItemValueEnc::UInt16(x)).into());
+                }
+                if let Some(x) = inner.device_type {
+                    nested_fields.push((2, tlv::TlvItemValueEnc::UInt32(x)).into());
+                }
+                (0, tlv::TlvItemValueEnc::StructAnon(nested_fields)).into()
+            })
+            .collect();
+        acl_entry_fields.push((4, tlv::TlvItemValueEnc::Array(inner_vec)).into());
+    }
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt64(node_id)).into(),
-        (1, tlv::TlvItemValueEnc::StructInvisible(acl_entry_fields)).into(),
+            (0, tlv::TlvItemValueEnc::UInt64(node_id)).into(),
+            (1, tlv::TlvItemValueEnc::StructInvisible(acl_entry_fields)).into(),
         ]),
     };
     Ok(tlv.encode()?)
@@ -583,8 +739,8 @@ pub fn encode_remove_acl_from_node(list_id: u16, node_id: u64) -> anyhow::Result
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt16(list_id)).into(),
-        (1, tlv::TlvItemValueEnc::UInt64(node_id)).into(),
+            (0, tlv::TlvItemValueEnc::UInt16(list_id)).into(),
+            (1, tlv::TlvItemValueEnc::UInt64(node_id)).into(),
         ]),
     };
     Ok(tlv.encode()?)
@@ -629,20 +785,26 @@ pub fn decode_friendly_name(inp: &tlv::TlvItemValue) -> anyhow::Result<String> {
 }
 
 /// Decode GroupKeySetList attribute (0x0004)
-pub fn decode_group_key_set_list(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<DatastoreGroupKeySet>> {
+pub fn decode_group_key_set_list(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<Vec<DatastoreGroupKeySet>> {
     let mut res = Vec::new();
     if let tlv::TlvItemValue::List(v) = inp {
         for item in v {
             res.push(DatastoreGroupKeySet {
                 group_key_set_id: item.get_int(&[0]).map(|v| v as u16),
-                group_key_security_policy: item.get_int(&[1]).and_then(|v| DatastoreGroupKeySecurityPolicy::from_u8(v as u8)),
+                group_key_security_policy: item
+                    .get_int(&[1])
+                    .and_then(|v| DatastoreGroupKeySecurityPolicy::from_u8(v as u8)),
                 epoch_key0: item.get_octet_string_owned(&[2]),
                 epoch_start_time0: item.get_int(&[3]),
                 epoch_key1: item.get_octet_string_owned(&[4]),
                 epoch_start_time1: item.get_int(&[5]),
                 epoch_key2: item.get_octet_string_owned(&[6]),
                 epoch_start_time2: item.get_int(&[7]),
-                group_key_multicast_policy: item.get_int(&[8]).and_then(|v| DatastoreGroupKeyMulticastPolicy::from_u8(v as u8)),
+                group_key_multicast_policy: item
+                    .get_int(&[8])
+                    .and_then(|v| DatastoreGroupKeyMulticastPolicy::from_u8(v as u8)),
             });
         }
     }
@@ -650,7 +812,9 @@ pub fn decode_group_key_set_list(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<
 }
 
 /// Decode GroupList attribute (0x0005)
-pub fn decode_group_list(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<DatastoreGroupInformationEntry>> {
+pub fn decode_group_list(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<Vec<DatastoreGroupInformationEntry>> {
     let mut res = Vec::new();
     if let tlv::TlvItemValue::List(v) = inp {
         for item in v {
@@ -660,7 +824,9 @@ pub fn decode_group_list(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<Datastor
                 group_key_set_id: item.get_int(&[2]).map(|v| v as u16),
                 group_cat: item.get_int(&[3]).map(|v| v as u16),
                 group_cat_version: item.get_int(&[4]).map(|v| v as u16),
-                group_permission: item.get_int(&[5]).and_then(|v| DatastoreAccessControlEntryPrivilege::from_u8(v as u8)),
+                group_permission: item
+                    .get_int(&[5])
+                    .and_then(|v| DatastoreAccessControlEntryPrivilege::from_u8(v as u8)),
             });
         }
     }
@@ -668,7 +834,9 @@ pub fn decode_group_list(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<Datastor
 }
 
 /// Decode NodeList attribute (0x0006)
-pub fn decode_node_list(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<DatastoreNodeInformationEntry>> {
+pub fn decode_node_list(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<Vec<DatastoreNodeInformationEntry>> {
     let mut res = Vec::new();
     if let tlv::TlvItemValue::List(v) = inp {
         for item in v {
@@ -678,11 +846,16 @@ pub fn decode_node_list(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<Datastore
                 commissioning_status_entry: {
                     if let Some(nested_tlv) = item.get(&[2]) {
                         if let tlv::TlvItemValue::List(_) = nested_tlv {
-                            let nested_item = tlv::TlvItem { tag: 2, value: nested_tlv.clone() };
+                            let nested_item = tlv::TlvItem {
+                                tag: 2,
+                                value: nested_tlv.clone(),
+                            };
                             Some(DatastoreStatusEntry {
-                state: nested_item.get_int(&[0]).and_then(|v| DatastoreState::from_u8(v as u8)),
-                update_timestamp: nested_item.get_int(&[1]),
-                failure_code: nested_item.get_int(&[2]).map(|v| v as u8),
+                                state: nested_item
+                                    .get_int(&[0])
+                                    .and_then(|v| DatastoreState::from_u8(v as u8)),
+                                update_timestamp: nested_item.get_int(&[1]),
+                                failure_code: nested_item.get_int(&[2]).map(|v| v as u8),
                             })
                         } else {
                             None
@@ -698,7 +871,9 @@ pub fn decode_node_list(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<Datastore
 }
 
 /// Decode AdminList attribute (0x0007)
-pub fn decode_admin_list(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<DatastoreAdministratorInformationEntry>> {
+pub fn decode_admin_list(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<Vec<DatastoreAdministratorInformationEntry>> {
     let mut res = Vec::new();
     if let tlv::TlvItemValue::List(v) = inp {
         for item in v {
@@ -717,11 +892,16 @@ pub fn decode_admin_list(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<Datastor
 pub fn decode_status(inp: &tlv::TlvItemValue) -> anyhow::Result<DatastoreStatusEntry> {
     if let tlv::TlvItemValue::List(_fields) = inp {
         // Struct with fields
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(DatastoreStatusEntry {
-                state: item.get_int(&[0]).and_then(|v| DatastoreState::from_u8(v as u8)),
-                update_timestamp: item.get_int(&[1]),
-                failure_code: item.get_int(&[2]).map(|v| v as u8),
+            state: item
+                .get_int(&[0])
+                .and_then(|v| DatastoreState::from_u8(v as u8)),
+            update_timestamp: item.get_int(&[1]),
+            failure_code: item.get_int(&[2]).map(|v| v as u8),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -729,7 +909,9 @@ pub fn decode_status(inp: &tlv::TlvItemValue) -> anyhow::Result<DatastoreStatusE
 }
 
 /// Decode EndpointGroupIDList attribute (0x0009)
-pub fn decode_endpoint_group_id_list(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<DatastoreEndpointGroupIDEntry>> {
+pub fn decode_endpoint_group_id_list(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<Vec<DatastoreEndpointGroupIDEntry>> {
     let mut res = Vec::new();
     if let tlv::TlvItemValue::List(v) = inp {
         for item in v {
@@ -740,11 +922,16 @@ pub fn decode_endpoint_group_id_list(inp: &tlv::TlvItemValue) -> anyhow::Result<
                 status_entry: {
                     if let Some(nested_tlv) = item.get(&[3]) {
                         if let tlv::TlvItemValue::List(_) = nested_tlv {
-                            let nested_item = tlv::TlvItem { tag: 3, value: nested_tlv.clone() };
+                            let nested_item = tlv::TlvItem {
+                                tag: 3,
+                                value: nested_tlv.clone(),
+                            };
                             Some(DatastoreStatusEntry {
-                state: nested_item.get_int(&[0]).and_then(|v| DatastoreState::from_u8(v as u8)),
-                update_timestamp: nested_item.get_int(&[1]),
-                failure_code: nested_item.get_int(&[2]).map(|v| v as u8),
+                                state: nested_item
+                                    .get_int(&[0])
+                                    .and_then(|v| DatastoreState::from_u8(v as u8)),
+                                update_timestamp: nested_item.get_int(&[1]),
+                                failure_code: nested_item.get_int(&[2]).map(|v| v as u8),
                             })
                         } else {
                             None
@@ -760,7 +947,9 @@ pub fn decode_endpoint_group_id_list(inp: &tlv::TlvItemValue) -> anyhow::Result<
 }
 
 /// Decode EndpointBindingList attribute (0x000A)
-pub fn decode_endpoint_binding_list(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<DatastoreEndpointBindingEntry>> {
+pub fn decode_endpoint_binding_list(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<Vec<DatastoreEndpointBindingEntry>> {
     let mut res = Vec::new();
     if let tlv::TlvItemValue::List(v) = inp {
         for item in v {
@@ -771,12 +960,15 @@ pub fn decode_endpoint_binding_list(inp: &tlv::TlvItemValue) -> anyhow::Result<V
                 binding: {
                     if let Some(nested_tlv) = item.get(&[3]) {
                         if let tlv::TlvItemValue::List(_) = nested_tlv {
-                            let nested_item = tlv::TlvItem { tag: 3, value: nested_tlv.clone() };
+                            let nested_item = tlv::TlvItem {
+                                tag: 3,
+                                value: nested_tlv.clone(),
+                            };
                             Some(DatastoreBindingTarget {
-                node: nested_item.get_int(&[1]),
-                group: nested_item.get_int(&[2]).map(|v| v as u16),
-                endpoint: nested_item.get_int(&[3]).map(|v| v as u16),
-                cluster: nested_item.get_int(&[4]).map(|v| v as u32),
+                                node: nested_item.get_int(&[1]),
+                                group: nested_item.get_int(&[2]).map(|v| v as u16),
+                                endpoint: nested_item.get_int(&[3]).map(|v| v as u16),
+                                cluster: nested_item.get_int(&[4]).map(|v| v as u32),
                             })
                         } else {
                             None
@@ -788,11 +980,16 @@ pub fn decode_endpoint_binding_list(inp: &tlv::TlvItemValue) -> anyhow::Result<V
                 status_entry: {
                     if let Some(nested_tlv) = item.get(&[4]) {
                         if let tlv::TlvItemValue::List(_) = nested_tlv {
-                            let nested_item = tlv::TlvItem { tag: 4, value: nested_tlv.clone() };
+                            let nested_item = tlv::TlvItem {
+                                tag: 4,
+                                value: nested_tlv.clone(),
+                            };
                             Some(DatastoreStatusEntry {
-                state: nested_item.get_int(&[0]).and_then(|v| DatastoreState::from_u8(v as u8)),
-                update_timestamp: nested_item.get_int(&[1]),
-                failure_code: nested_item.get_int(&[2]).map(|v| v as u8),
+                                state: nested_item
+                                    .get_int(&[0])
+                                    .and_then(|v| DatastoreState::from_u8(v as u8)),
+                                update_timestamp: nested_item.get_int(&[1]),
+                                failure_code: nested_item.get_int(&[2]).map(|v| v as u8),
                             })
                         } else {
                             None
@@ -808,7 +1005,9 @@ pub fn decode_endpoint_binding_list(inp: &tlv::TlvItemValue) -> anyhow::Result<V
 }
 
 /// Decode NodeKeySetList attribute (0x000B)
-pub fn decode_node_key_set_list(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<DatastoreNodeKeySetEntry>> {
+pub fn decode_node_key_set_list(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<Vec<DatastoreNodeKeySetEntry>> {
     let mut res = Vec::new();
     if let tlv::TlvItemValue::List(v) = inp {
         for item in v {
@@ -818,11 +1017,16 @@ pub fn decode_node_key_set_list(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<D
                 status_entry: {
                     if let Some(nested_tlv) = item.get(&[2]) {
                         if let tlv::TlvItemValue::List(_) = nested_tlv {
-                            let nested_item = tlv::TlvItem { tag: 2, value: nested_tlv.clone() };
+                            let nested_item = tlv::TlvItem {
+                                tag: 2,
+                                value: nested_tlv.clone(),
+                            };
                             Some(DatastoreStatusEntry {
-                state: nested_item.get_int(&[0]).and_then(|v| DatastoreState::from_u8(v as u8)),
-                update_timestamp: nested_item.get_int(&[1]),
-                failure_code: nested_item.get_int(&[2]).map(|v| v as u8),
+                                state: nested_item
+                                    .get_int(&[0])
+                                    .and_then(|v| DatastoreState::from_u8(v as u8)),
+                                update_timestamp: nested_item.get_int(&[1]),
+                                failure_code: nested_item.get_int(&[2]).map(|v| v as u8),
                             })
                         } else {
                             None
@@ -848,33 +1052,53 @@ pub fn decode_node_acl_list(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<Datas
                 acl_entry: {
                     if let Some(nested_tlv) = item.get(&[2]) {
                         if let tlv::TlvItemValue::List(_) = nested_tlv {
-                            let nested_item = tlv::TlvItem { tag: 2, value: nested_tlv.clone() };
+                            let nested_item = tlv::TlvItem {
+                                tag: 2,
+                                value: nested_tlv.clone(),
+                            };
                             Some(DatastoreAccessControlEntry {
-                privilege: nested_item.get_int(&[1]).and_then(|v| DatastoreAccessControlEntryPrivilege::from_u8(v as u8)),
-                auth_mode: nested_item.get_int(&[2]).and_then(|v| DatastoreAccessControlEntryAuthMode::from_u8(v as u8)),
-                subjects: {
-                    if let Some(tlv::TlvItemValue::List(l)) = nested_item.get(&[3]) {
-                        let items: Vec<u64> = l.iter().filter_map(|e| { if let tlv::TlvItemValue::Int(v) = &e.value { Some(*v) } else { None } }).collect();
-                        Some(items)
-                    } else {
-                        None
-                    }
-                },
-                targets: {
-                    if let Some(tlv::TlvItemValue::List(l)) = nested_item.get(&[4]) {
-                        let mut items = Vec::new();
-                        for list_item in l {
-                            items.push(DatastoreAccessControlTarget {
-                cluster: list_item.get_int(&[0]).map(|v| v as u32),
-                endpoint: list_item.get_int(&[1]).map(|v| v as u16),
-                device_type: list_item.get_int(&[2]).map(|v| v as u32),
-                            });
-                        }
-                        Some(items)
-                    } else {
-                        None
-                    }
-                },
+                                privilege: nested_item.get_int(&[1]).and_then(|v| {
+                                    DatastoreAccessControlEntryPrivilege::from_u8(v as u8)
+                                }),
+                                auth_mode: nested_item.get_int(&[2]).and_then(|v| {
+                                    DatastoreAccessControlEntryAuthMode::from_u8(v as u8)
+                                }),
+                                subjects: {
+                                    if let Some(tlv::TlvItemValue::List(l)) = nested_item.get(&[3])
+                                    {
+                                        let items: Vec<u64> = l
+                                            .iter()
+                                            .filter_map(|e| {
+                                                if let tlv::TlvItemValue::Int(v) = &e.value {
+                                                    Some(*v)
+                                                } else {
+                                                    None
+                                                }
+                                            })
+                                            .collect();
+                                        Some(items)
+                                    } else {
+                                        None
+                                    }
+                                },
+                                targets: {
+                                    if let Some(tlv::TlvItemValue::List(l)) = nested_item.get(&[4])
+                                    {
+                                        let mut items = Vec::new();
+                                        for list_item in l {
+                                            items.push(DatastoreAccessControlTarget {
+                                                cluster: list_item.get_int(&[0]).map(|v| v as u32),
+                                                endpoint: list_item.get_int(&[1]).map(|v| v as u16),
+                                                device_type: list_item
+                                                    .get_int(&[2])
+                                                    .map(|v| v as u32),
+                                            });
+                                        }
+                                        Some(items)
+                                    } else {
+                                        None
+                                    }
+                                },
                             })
                         } else {
                             None
@@ -886,11 +1110,16 @@ pub fn decode_node_acl_list(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<Datas
                 status_entry: {
                     if let Some(nested_tlv) = item.get(&[3]) {
                         if let tlv::TlvItemValue::List(_) = nested_tlv {
-                            let nested_item = tlv::TlvItem { tag: 3, value: nested_tlv.clone() };
+                            let nested_item = tlv::TlvItem {
+                                tag: 3,
+                                value: nested_tlv.clone(),
+                            };
                             Some(DatastoreStatusEntry {
-                state: nested_item.get_int(&[0]).and_then(|v| DatastoreState::from_u8(v as u8)),
-                update_timestamp: nested_item.get_int(&[1]),
-                failure_code: nested_item.get_int(&[2]).map(|v| v as u8),
+                                state: nested_item
+                                    .get_int(&[0])
+                                    .and_then(|v| DatastoreState::from_u8(v as u8)),
+                                update_timestamp: nested_item.get_int(&[1]),
+                                failure_code: nested_item.get_int(&[2]).map(|v| v as u8),
                             })
                         } else {
                             None
@@ -906,7 +1135,9 @@ pub fn decode_node_acl_list(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<Datas
 }
 
 /// Decode NodeEndpointList attribute (0x000D)
-pub fn decode_node_endpoint_list(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<DatastoreEndpointEntry>> {
+pub fn decode_node_endpoint_list(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<Vec<DatastoreEndpointEntry>> {
     let mut res = Vec::new();
     if let tlv::TlvItemValue::List(v) = inp {
         for item in v {
@@ -920,7 +1151,6 @@ pub fn decode_node_endpoint_list(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<
     Ok(res)
 }
 
-
 // JSON dispatcher function
 
 /// Decode attribute value and return as JSON string
@@ -932,97 +1162,76 @@ pub fn decode_node_endpoint_list(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<
 ///
 /// # Returns
 /// JSON string representation of the decoded value or error
-pub fn decode_attribute_json(cluster_id: u32, attribute_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_attribute_json(
+    cluster_id: u32,
+    attribute_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     // Verify this is the correct cluster
     if ![0x0752].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x0752], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x0752], got {}\"}}",
+            cluster_id
+        );
     }
 
     match attribute_id {
-        0x0000 => {
-            match decode_anchor_root_ca(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0001 => {
-            match decode_anchor_node_id(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0002 => {
-            match decode_anchor_vendor_id(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0003 => {
-            match decode_friendly_name(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0004 => {
-            match decode_group_key_set_list(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0005 => {
-            match decode_group_list(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0006 => {
-            match decode_node_list(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0007 => {
-            match decode_admin_list(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0008 => {
-            match decode_status(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0009 => {
-            match decode_endpoint_group_id_list(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x000A => {
-            match decode_endpoint_binding_list(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x000B => {
-            match decode_node_key_set_list(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x000C => {
-            match decode_node_acl_list(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x000D => {
-            match decode_node_endpoint_list(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x0000 => match decode_anchor_root_ca(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0001 => match decode_anchor_node_id(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0002 => match decode_anchor_vendor_id(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0003 => match decode_friendly_name(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0004 => match decode_group_key_set_list(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0005 => match decode_group_list(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0006 => match decode_node_list(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0007 => match decode_admin_list(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0008 => match decode_status(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0009 => match decode_endpoint_group_id_list(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x000A => match decode_endpoint_binding_list(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x000B => match decode_node_key_set_list(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x000C => match decode_node_acl_list(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x000D => match decode_node_endpoint_list(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown attribute ID: {}\"}}", attribute_id),
     }
 }
@@ -1105,94 +1314,398 @@ pub fn get_command_name(cmd_id: u32) -> Option<&'static str> {
 
 pub fn get_command_schema(cmd_id: u32) -> Option<Vec<crate::clusters::codec::CommandField>> {
     match cmd_id {
-        0x00 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "group_key_set", kind: crate::clusters::codec::FieldKind::Struct { name: "DatastoreGroupKeySetStruct" }, optional: false, nullable: false },
-        ]),
-        0x01 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "group_key_set", kind: crate::clusters::codec::FieldKind::Struct { name: "DatastoreGroupKeySetStruct" }, optional: false, nullable: false },
-        ]),
-        0x02 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "group_key_set_id", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-        ]),
+        0x00 => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "group_key_set",
+            kind: crate::clusters::codec::FieldKind::Struct {
+                name: "DatastoreGroupKeySetStruct",
+            },
+            optional: false,
+            nullable: false,
+        }]),
+        0x01 => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "group_key_set",
+            kind: crate::clusters::codec::FieldKind::Struct {
+                name: "DatastoreGroupKeySetStruct",
+            },
+            optional: false,
+            nullable: false,
+        }]),
+        0x02 => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "group_key_set_id",
+            kind: crate::clusters::codec::FieldKind::U16,
+            optional: false,
+            nullable: false,
+        }]),
         0x03 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "group_id", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "friendly_name", kind: crate::clusters::codec::FieldKind::String, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 2, name: "group_key_set_id", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: true },
-            crate::clusters::codec::CommandField { tag: 3, name: "group_cat", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: true },
-            crate::clusters::codec::CommandField { tag: 4, name: "group_cat_version", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: true },
-            crate::clusters::codec::CommandField { tag: 5, name: "group_permission", kind: crate::clusters::codec::FieldKind::Enum { name: "DatastoreAccessControlEntryPrivilege", variants: &[(1, "View"), (3, "Operate"), (4, "Manage"), (5, "Administer")] }, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "group_id",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "friendly_name",
+                kind: crate::clusters::codec::FieldKind::String,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 2,
+                name: "group_key_set_id",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: true,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 3,
+                name: "group_cat",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: true,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 4,
+                name: "group_cat_version",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: true,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 5,
+                name: "group_permission",
+                kind: crate::clusters::codec::FieldKind::Enum {
+                    name: "DatastoreAccessControlEntryPrivilege",
+                    variants: &[
+                        (1, "View"),
+                        (3, "Operate"),
+                        (4, "Manage"),
+                        (5, "Administer"),
+                    ],
+                },
+                optional: false,
+                nullable: false,
+            },
         ]),
         0x04 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "group_id", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "friendly_name", kind: crate::clusters::codec::FieldKind::String, optional: false, nullable: true },
-            crate::clusters::codec::CommandField { tag: 2, name: "group_key_set_id", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: true },
-            crate::clusters::codec::CommandField { tag: 3, name: "group_cat", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: true },
-            crate::clusters::codec::CommandField { tag: 4, name: "group_cat_version", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: true },
-            crate::clusters::codec::CommandField { tag: 5, name: "group_permission", kind: crate::clusters::codec::FieldKind::Enum { name: "DatastoreAccessControlEntryPrivilege", variants: &[(1, "View"), (3, "Operate"), (4, "Manage"), (5, "Administer")] }, optional: false, nullable: true },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "group_id",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "friendly_name",
+                kind: crate::clusters::codec::FieldKind::String,
+                optional: false,
+                nullable: true,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 2,
+                name: "group_key_set_id",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: true,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 3,
+                name: "group_cat",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: true,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 4,
+                name: "group_cat_version",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: true,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 5,
+                name: "group_permission",
+                kind: crate::clusters::codec::FieldKind::Enum {
+                    name: "DatastoreAccessControlEntryPrivilege",
+                    variants: &[
+                        (1, "View"),
+                        (3, "Operate"),
+                        (4, "Manage"),
+                        (5, "Administer"),
+                    ],
+                },
+                optional: false,
+                nullable: true,
+            },
         ]),
-        0x05 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "group_id", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-        ]),
+        0x05 => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "group_id",
+            kind: crate::clusters::codec::FieldKind::U16,
+            optional: false,
+            nullable: false,
+        }]),
         0x06 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "node_id", kind: crate::clusters::codec::FieldKind::U64, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "friendly_name", kind: crate::clusters::codec::FieldKind::String, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 2, name: "vendor_id", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 3, name: "icac", kind: crate::clusters::codec::FieldKind::OctetString, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "node_id",
+                kind: crate::clusters::codec::FieldKind::U64,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "friendly_name",
+                kind: crate::clusters::codec::FieldKind::String,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 2,
+                name: "vendor_id",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 3,
+                name: "icac",
+                kind: crate::clusters::codec::FieldKind::OctetString,
+                optional: false,
+                nullable: false,
+            },
         ]),
         0x07 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "node_id", kind: crate::clusters::codec::FieldKind::U64, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "friendly_name", kind: crate::clusters::codec::FieldKind::String, optional: true, nullable: false },
-            crate::clusters::codec::CommandField { tag: 2, name: "icac", kind: crate::clusters::codec::FieldKind::OctetString, optional: true, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "node_id",
+                kind: crate::clusters::codec::FieldKind::U64,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "friendly_name",
+                kind: crate::clusters::codec::FieldKind::String,
+                optional: true,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 2,
+                name: "icac",
+                kind: crate::clusters::codec::FieldKind::OctetString,
+                optional: true,
+                nullable: false,
+            },
         ]),
-        0x08 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "node_id", kind: crate::clusters::codec::FieldKind::U64, optional: false, nullable: false },
-        ]),
+        0x08 => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "node_id",
+            kind: crate::clusters::codec::FieldKind::U64,
+            optional: false,
+            nullable: false,
+        }]),
         0x09 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "node_id", kind: crate::clusters::codec::FieldKind::U64, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "friendly_name", kind: crate::clusters::codec::FieldKind::String, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "node_id",
+                kind: crate::clusters::codec::FieldKind::U64,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "friendly_name",
+                kind: crate::clusters::codec::FieldKind::String,
+                optional: false,
+                nullable: false,
+            },
         ]),
-        0x0A => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "node_id", kind: crate::clusters::codec::FieldKind::U64, optional: false, nullable: false },
-        ]),
+        0x0A => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "node_id",
+            kind: crate::clusters::codec::FieldKind::U64,
+            optional: false,
+            nullable: false,
+        }]),
         0x0B => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "node_id", kind: crate::clusters::codec::FieldKind::U64, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "friendly_name", kind: crate::clusters::codec::FieldKind::String, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "node_id",
+                kind: crate::clusters::codec::FieldKind::U64,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "friendly_name",
+                kind: crate::clusters::codec::FieldKind::String,
+                optional: false,
+                nullable: false,
+            },
         ]),
-        0x0C => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "node_id", kind: crate::clusters::codec::FieldKind::U64, optional: false, nullable: false },
-        ]),
+        0x0C => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "node_id",
+            kind: crate::clusters::codec::FieldKind::U64,
+            optional: false,
+            nullable: false,
+        }]),
         0x0D => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "endpoint_id", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "node_id", kind: crate::clusters::codec::FieldKind::U64, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 2, name: "friendly_name", kind: crate::clusters::codec::FieldKind::String, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "endpoint_id",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "node_id",
+                kind: crate::clusters::codec::FieldKind::U64,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 2,
+                name: "friendly_name",
+                kind: crate::clusters::codec::FieldKind::String,
+                optional: false,
+                nullable: false,
+            },
         ]),
         0x0E => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "node_id", kind: crate::clusters::codec::FieldKind::U64, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "endpoint_id", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 2, name: "group_id", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "node_id",
+                kind: crate::clusters::codec::FieldKind::U64,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "endpoint_id",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 2,
+                name: "group_id",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
         ]),
         0x0F => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "node_id", kind: crate::clusters::codec::FieldKind::U64, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "endpoint_id", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 2, name: "group_id", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "node_id",
+                kind: crate::clusters::codec::FieldKind::U64,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "endpoint_id",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 2,
+                name: "group_id",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
         ]),
         0x10 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "node_id", kind: crate::clusters::codec::FieldKind::U64, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "endpoint_id", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 2, name: "binding", kind: crate::clusters::codec::FieldKind::Struct { name: "DatastoreBindingTargetStruct" }, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "node_id",
+                kind: crate::clusters::codec::FieldKind::U64,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "endpoint_id",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 2,
+                name: "binding",
+                kind: crate::clusters::codec::FieldKind::Struct {
+                    name: "DatastoreBindingTargetStruct",
+                },
+                optional: false,
+                nullable: false,
+            },
         ]),
         0x11 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "list_id", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "endpoint_id", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 2, name: "node_id", kind: crate::clusters::codec::FieldKind::U64, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "list_id",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "endpoint_id",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 2,
+                name: "node_id",
+                kind: crate::clusters::codec::FieldKind::U64,
+                optional: false,
+                nullable: false,
+            },
         ]),
         0x12 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "node_id", kind: crate::clusters::codec::FieldKind::U64, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "acl_entry", kind: crate::clusters::codec::FieldKind::Struct { name: "DatastoreAccessControlEntryStruct" }, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "node_id",
+                kind: crate::clusters::codec::FieldKind::U64,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "acl_entry",
+                kind: crate::clusters::codec::FieldKind::Struct {
+                    name: "DatastoreAccessControlEntryStruct",
+                },
+                optional: false,
+                nullable: false,
+            },
         ]),
         0x13 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "list_id", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "node_id", kind: crate::clusters::codec::FieldKind::U64, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "list_id",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "node_id",
+                kind: crate::clusters::codec::FieldKind::U64,
+                optional: false,
+                nullable: false,
+            },
         ]),
         _ => None,
     }
@@ -1200,103 +1713,140 @@ pub fn get_command_schema(cmd_id: u32) -> Option<Vec<crate::clusters::codec::Com
 
 pub fn encode_command_json(cmd_id: u32, args: &serde_json::Value) -> anyhow::Result<Vec<u8>> {
     match cmd_id {
-        0x00 => Err(anyhow::anyhow!("command \"AddKeySet\" has complex args: use raw mode")),
-        0x01 => Err(anyhow::anyhow!("command \"UpdateKeySet\" has complex args: use raw mode")),
+        0x00 => Err(anyhow::anyhow!(
+            "command \"AddKeySet\" has complex args: use raw mode"
+        )),
+        0x01 => Err(anyhow::anyhow!(
+            "command \"UpdateKeySet\" has complex args: use raw mode"
+        )),
         0x02 => {
-        let group_key_set_id = crate::clusters::codec::json_util::get_u16(args, "group_key_set_id")?;
-        encode_remove_key_set(group_key_set_id)
+            let group_key_set_id =
+                crate::clusters::codec::json_util::get_u16(args, "group_key_set_id")?;
+            encode_remove_key_set(group_key_set_id)
         }
         0x03 => {
-        let group_id = crate::clusters::codec::json_util::get_u16(args, "group_id")?;
-        let friendly_name = crate::clusters::codec::json_util::get_string(args, "friendly_name")?;
-        let group_key_set_id = crate::clusters::codec::json_util::get_opt_u16(args, "group_key_set_id")?;
-        let group_cat = crate::clusters::codec::json_util::get_opt_u16(args, "group_cat")?;
-        let group_cat_version = crate::clusters::codec::json_util::get_opt_u16(args, "group_cat_version")?;
-        let group_permission = {
-            let n = crate::clusters::codec::json_util::get_u64(args, "group_permission")?;
-            DatastoreAccessControlEntryPrivilege::from_u8(n as u8).ok_or_else(|| anyhow::anyhow!("invalid DatastoreAccessControlEntryPrivilege: {}", n))?
-        };
-        encode_add_group(group_id, friendly_name, group_key_set_id, group_cat, group_cat_version, group_permission)
+            let group_id = crate::clusters::codec::json_util::get_u16(args, "group_id")?;
+            let friendly_name =
+                crate::clusters::codec::json_util::get_string(args, "friendly_name")?;
+            let group_key_set_id =
+                crate::clusters::codec::json_util::get_opt_u16(args, "group_key_set_id")?;
+            let group_cat = crate::clusters::codec::json_util::get_opt_u16(args, "group_cat")?;
+            let group_cat_version =
+                crate::clusters::codec::json_util::get_opt_u16(args, "group_cat_version")?;
+            let group_permission = {
+                let n = crate::clusters::codec::json_util::get_u64(args, "group_permission")?;
+                DatastoreAccessControlEntryPrivilege::from_u8(n as u8).ok_or_else(|| {
+                    anyhow::anyhow!("invalid DatastoreAccessControlEntryPrivilege: {}", n)
+                })?
+            };
+            encode_add_group(
+                group_id,
+                friendly_name,
+                group_key_set_id,
+                group_cat,
+                group_cat_version,
+                group_permission,
+            )
         }
         0x04 => {
-        let group_id = crate::clusters::codec::json_util::get_u16(args, "group_id")?;
-        let friendly_name = crate::clusters::codec::json_util::get_opt_string(args, "friendly_name")?;
-        let group_key_set_id = crate::clusters::codec::json_util::get_opt_u16(args, "group_key_set_id")?;
-        let group_cat = crate::clusters::codec::json_util::get_opt_u16(args, "group_cat")?;
-        let group_cat_version = crate::clusters::codec::json_util::get_opt_u16(args, "group_cat_version")?;
-        let group_permission = crate::clusters::codec::json_util::get_opt_u64(args, "group_permission")?
-            .and_then(|n| DatastoreAccessControlEntryPrivilege::from_u8(n as u8));
-        encode_update_group(group_id, friendly_name, group_key_set_id, group_cat, group_cat_version, group_permission)
+            let group_id = crate::clusters::codec::json_util::get_u16(args, "group_id")?;
+            let friendly_name =
+                crate::clusters::codec::json_util::get_opt_string(args, "friendly_name")?;
+            let group_key_set_id =
+                crate::clusters::codec::json_util::get_opt_u16(args, "group_key_set_id")?;
+            let group_cat = crate::clusters::codec::json_util::get_opt_u16(args, "group_cat")?;
+            let group_cat_version =
+                crate::clusters::codec::json_util::get_opt_u16(args, "group_cat_version")?;
+            let group_permission =
+                crate::clusters::codec::json_util::get_opt_u64(args, "group_permission")?
+                    .and_then(|n| DatastoreAccessControlEntryPrivilege::from_u8(n as u8));
+            encode_update_group(
+                group_id,
+                friendly_name,
+                group_key_set_id,
+                group_cat,
+                group_cat_version,
+                group_permission,
+            )
         }
         0x05 => {
-        let group_id = crate::clusters::codec::json_util::get_u16(args, "group_id")?;
-        encode_remove_group(group_id)
+            let group_id = crate::clusters::codec::json_util::get_u16(args, "group_id")?;
+            encode_remove_group(group_id)
         }
         0x06 => {
-        let node_id = crate::clusters::codec::json_util::get_u64(args, "node_id")?;
-        let friendly_name = crate::clusters::codec::json_util::get_string(args, "friendly_name")?;
-        let vendor_id = crate::clusters::codec::json_util::get_u16(args, "vendor_id")?;
-        let icac = crate::clusters::codec::json_util::get_octstr(args, "icac")?;
-        encode_add_admin(node_id, friendly_name, vendor_id, icac)
+            let node_id = crate::clusters::codec::json_util::get_u64(args, "node_id")?;
+            let friendly_name =
+                crate::clusters::codec::json_util::get_string(args, "friendly_name")?;
+            let vendor_id = crate::clusters::codec::json_util::get_u16(args, "vendor_id")?;
+            let icac = crate::clusters::codec::json_util::get_octstr(args, "icac")?;
+            encode_add_admin(node_id, friendly_name, vendor_id, icac)
         }
         0x07 => {
-        let node_id = crate::clusters::codec::json_util::get_u64(args, "node_id")?;
-        let friendly_name = crate::clusters::codec::json_util::get_opt_string(args, "friendly_name")?;
-        let icac = crate::clusters::codec::json_util::get_opt_octstr(args, "icac")?;
-        encode_update_admin(node_id, friendly_name, icac)
+            let node_id = crate::clusters::codec::json_util::get_u64(args, "node_id")?;
+            let friendly_name =
+                crate::clusters::codec::json_util::get_opt_string(args, "friendly_name")?;
+            let icac = crate::clusters::codec::json_util::get_opt_octstr(args, "icac")?;
+            encode_update_admin(node_id, friendly_name, icac)
         }
         0x08 => {
-        let node_id = crate::clusters::codec::json_util::get_u64(args, "node_id")?;
-        encode_remove_admin(node_id)
+            let node_id = crate::clusters::codec::json_util::get_u64(args, "node_id")?;
+            encode_remove_admin(node_id)
         }
         0x09 => {
-        let node_id = crate::clusters::codec::json_util::get_u64(args, "node_id")?;
-        let friendly_name = crate::clusters::codec::json_util::get_string(args, "friendly_name")?;
-        encode_add_pending_node(node_id, friendly_name)
+            let node_id = crate::clusters::codec::json_util::get_u64(args, "node_id")?;
+            let friendly_name =
+                crate::clusters::codec::json_util::get_string(args, "friendly_name")?;
+            encode_add_pending_node(node_id, friendly_name)
         }
         0x0A => {
-        let node_id = crate::clusters::codec::json_util::get_u64(args, "node_id")?;
-        encode_refresh_node(node_id)
+            let node_id = crate::clusters::codec::json_util::get_u64(args, "node_id")?;
+            encode_refresh_node(node_id)
         }
         0x0B => {
-        let node_id = crate::clusters::codec::json_util::get_u64(args, "node_id")?;
-        let friendly_name = crate::clusters::codec::json_util::get_string(args, "friendly_name")?;
-        encode_update_node(node_id, friendly_name)
+            let node_id = crate::clusters::codec::json_util::get_u64(args, "node_id")?;
+            let friendly_name =
+                crate::clusters::codec::json_util::get_string(args, "friendly_name")?;
+            encode_update_node(node_id, friendly_name)
         }
         0x0C => {
-        let node_id = crate::clusters::codec::json_util::get_u64(args, "node_id")?;
-        encode_remove_node(node_id)
+            let node_id = crate::clusters::codec::json_util::get_u64(args, "node_id")?;
+            encode_remove_node(node_id)
         }
         0x0D => {
-        let endpoint_id = crate::clusters::codec::json_util::get_u16(args, "endpoint_id")?;
-        let node_id = crate::clusters::codec::json_util::get_u64(args, "node_id")?;
-        let friendly_name = crate::clusters::codec::json_util::get_string(args, "friendly_name")?;
-        encode_update_endpoint_for_node(endpoint_id, node_id, friendly_name)
+            let endpoint_id = crate::clusters::codec::json_util::get_u16(args, "endpoint_id")?;
+            let node_id = crate::clusters::codec::json_util::get_u64(args, "node_id")?;
+            let friendly_name =
+                crate::clusters::codec::json_util::get_string(args, "friendly_name")?;
+            encode_update_endpoint_for_node(endpoint_id, node_id, friendly_name)
         }
         0x0E => {
-        let node_id = crate::clusters::codec::json_util::get_u64(args, "node_id")?;
-        let endpoint_id = crate::clusters::codec::json_util::get_u16(args, "endpoint_id")?;
-        let group_id = crate::clusters::codec::json_util::get_u16(args, "group_id")?;
-        encode_add_group_id_to_endpoint_for_node(node_id, endpoint_id, group_id)
+            let node_id = crate::clusters::codec::json_util::get_u64(args, "node_id")?;
+            let endpoint_id = crate::clusters::codec::json_util::get_u16(args, "endpoint_id")?;
+            let group_id = crate::clusters::codec::json_util::get_u16(args, "group_id")?;
+            encode_add_group_id_to_endpoint_for_node(node_id, endpoint_id, group_id)
         }
         0x0F => {
-        let node_id = crate::clusters::codec::json_util::get_u64(args, "node_id")?;
-        let endpoint_id = crate::clusters::codec::json_util::get_u16(args, "endpoint_id")?;
-        let group_id = crate::clusters::codec::json_util::get_u16(args, "group_id")?;
-        encode_remove_group_id_from_endpoint_for_node(node_id, endpoint_id, group_id)
+            let node_id = crate::clusters::codec::json_util::get_u64(args, "node_id")?;
+            let endpoint_id = crate::clusters::codec::json_util::get_u16(args, "endpoint_id")?;
+            let group_id = crate::clusters::codec::json_util::get_u16(args, "group_id")?;
+            encode_remove_group_id_from_endpoint_for_node(node_id, endpoint_id, group_id)
         }
-        0x10 => Err(anyhow::anyhow!("command \"AddBindingToEndpointForNode\" has complex args: use raw mode")),
+        0x10 => Err(anyhow::anyhow!(
+            "command \"AddBindingToEndpointForNode\" has complex args: use raw mode"
+        )),
         0x11 => {
-        let list_id = crate::clusters::codec::json_util::get_u16(args, "list_id")?;
-        let endpoint_id = crate::clusters::codec::json_util::get_u16(args, "endpoint_id")?;
-        let node_id = crate::clusters::codec::json_util::get_u64(args, "node_id")?;
-        encode_remove_binding_from_endpoint_for_node(list_id, endpoint_id, node_id)
+            let list_id = crate::clusters::codec::json_util::get_u16(args, "list_id")?;
+            let endpoint_id = crate::clusters::codec::json_util::get_u16(args, "endpoint_id")?;
+            let node_id = crate::clusters::codec::json_util::get_u64(args, "node_id")?;
+            encode_remove_binding_from_endpoint_for_node(list_id, endpoint_id, node_id)
         }
-        0x12 => Err(anyhow::anyhow!("command \"AddACLToNode\" has complex args: use raw mode")),
+        0x12 => Err(anyhow::anyhow!(
+            "command \"AddACLToNode\" has complex args: use raw mode"
+        )),
         0x13 => {
-        let list_id = crate::clusters::codec::json_util::get_u16(args, "list_id")?;
-        let node_id = crate::clusters::codec::json_util::get_u64(args, "node_id")?;
-        encode_remove_acl_from_node(list_id, node_id)
+            let list_id = crate::clusters::codec::json_util::get_u16(args, "list_id")?;
+            let node_id = crate::clusters::codec::json_util::get_u64(args, "node_id")?;
+            encode_remove_acl_from_node(list_id, node_id)
         }
         _ => Err(anyhow::anyhow!("unknown command ID: 0x{:02X}", cmd_id)),
     }
@@ -1305,206 +1855,562 @@ pub fn encode_command_json(cmd_id: u32, args: &serde_json::Value) -> anyhow::Res
 // Typed facade (invokes + reads)
 
 /// Invoke `AddKeySet` command on cluster `Joint Fabric Datastore`.
-pub async fn add_key_set(conn: &crate::controller::Connection, endpoint: u16, group_key_set: DatastoreGroupKeySet) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_JOINT_FABRIC_DATASTORE, crate::clusters::defs::CLUSTER_JOINT_FABRIC_DATASTORE_CMD_ID_ADDKEYSET, &encode_add_key_set(group_key_set)?).await?;
+pub async fn add_key_set(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    group_key_set: DatastoreGroupKeySet,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_JOINT_FABRIC_DATASTORE,
+        crate::clusters::defs::CLUSTER_JOINT_FABRIC_DATASTORE_CMD_ID_ADDKEYSET,
+        &encode_add_key_set(group_key_set)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `UpdateKeySet` command on cluster `Joint Fabric Datastore`.
-pub async fn update_key_set(conn: &crate::controller::Connection, endpoint: u16, group_key_set: DatastoreGroupKeySet) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_JOINT_FABRIC_DATASTORE, crate::clusters::defs::CLUSTER_JOINT_FABRIC_DATASTORE_CMD_ID_UPDATEKEYSET, &encode_update_key_set(group_key_set)?).await?;
+pub async fn update_key_set(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    group_key_set: DatastoreGroupKeySet,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_JOINT_FABRIC_DATASTORE,
+        crate::clusters::defs::CLUSTER_JOINT_FABRIC_DATASTORE_CMD_ID_UPDATEKEYSET,
+        &encode_update_key_set(group_key_set)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `RemoveKeySet` command on cluster `Joint Fabric Datastore`.
-pub async fn remove_key_set(conn: &crate::controller::Connection, endpoint: u16, group_key_set_id: u16) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_JOINT_FABRIC_DATASTORE, crate::clusters::defs::CLUSTER_JOINT_FABRIC_DATASTORE_CMD_ID_REMOVEKEYSET, &encode_remove_key_set(group_key_set_id)?).await?;
+pub async fn remove_key_set(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    group_key_set_id: u16,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_JOINT_FABRIC_DATASTORE,
+        crate::clusters::defs::CLUSTER_JOINT_FABRIC_DATASTORE_CMD_ID_REMOVEKEYSET,
+        &encode_remove_key_set(group_key_set_id)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `AddGroup` command on cluster `Joint Fabric Datastore`.
-pub async fn add_group(conn: &crate::controller::Connection, endpoint: u16, group_id: u16, friendly_name: String, group_key_set_id: Option<u16>, group_cat: Option<u16>, group_cat_version: Option<u16>, group_permission: DatastoreAccessControlEntryPrivilege) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_JOINT_FABRIC_DATASTORE, crate::clusters::defs::CLUSTER_JOINT_FABRIC_DATASTORE_CMD_ID_ADDGROUP, &encode_add_group(group_id, friendly_name, group_key_set_id, group_cat, group_cat_version, group_permission)?).await?;
+pub async fn add_group(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    group_id: u16,
+    friendly_name: String,
+    group_key_set_id: Option<u16>,
+    group_cat: Option<u16>,
+    group_cat_version: Option<u16>,
+    group_permission: DatastoreAccessControlEntryPrivilege,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_JOINT_FABRIC_DATASTORE,
+        crate::clusters::defs::CLUSTER_JOINT_FABRIC_DATASTORE_CMD_ID_ADDGROUP,
+        &encode_add_group(
+            group_id,
+            friendly_name,
+            group_key_set_id,
+            group_cat,
+            group_cat_version,
+            group_permission,
+        )?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `UpdateGroup` command on cluster `Joint Fabric Datastore`.
-pub async fn update_group(conn: &crate::controller::Connection, endpoint: u16, group_id: u16, friendly_name: Option<String>, group_key_set_id: Option<u16>, group_cat: Option<u16>, group_cat_version: Option<u16>, group_permission: Option<DatastoreAccessControlEntryPrivilege>) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_JOINT_FABRIC_DATASTORE, crate::clusters::defs::CLUSTER_JOINT_FABRIC_DATASTORE_CMD_ID_UPDATEGROUP, &encode_update_group(group_id, friendly_name, group_key_set_id, group_cat, group_cat_version, group_permission)?).await?;
+pub async fn update_group(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    group_id: u16,
+    friendly_name: Option<String>,
+    group_key_set_id: Option<u16>,
+    group_cat: Option<u16>,
+    group_cat_version: Option<u16>,
+    group_permission: Option<DatastoreAccessControlEntryPrivilege>,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_JOINT_FABRIC_DATASTORE,
+        crate::clusters::defs::CLUSTER_JOINT_FABRIC_DATASTORE_CMD_ID_UPDATEGROUP,
+        &encode_update_group(
+            group_id,
+            friendly_name,
+            group_key_set_id,
+            group_cat,
+            group_cat_version,
+            group_permission,
+        )?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `RemoveGroup` command on cluster `Joint Fabric Datastore`.
-pub async fn remove_group(conn: &crate::controller::Connection, endpoint: u16, group_id: u16) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_JOINT_FABRIC_DATASTORE, crate::clusters::defs::CLUSTER_JOINT_FABRIC_DATASTORE_CMD_ID_REMOVEGROUP, &encode_remove_group(group_id)?).await?;
+pub async fn remove_group(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    group_id: u16,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_JOINT_FABRIC_DATASTORE,
+        crate::clusters::defs::CLUSTER_JOINT_FABRIC_DATASTORE_CMD_ID_REMOVEGROUP,
+        &encode_remove_group(group_id)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `AddAdmin` command on cluster `Joint Fabric Datastore`.
-pub async fn add_admin(conn: &crate::controller::Connection, endpoint: u16, node_id: u64, friendly_name: String, vendor_id: u16, icac: Vec<u8>) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_JOINT_FABRIC_DATASTORE, crate::clusters::defs::CLUSTER_JOINT_FABRIC_DATASTORE_CMD_ID_ADDADMIN, &encode_add_admin(node_id, friendly_name, vendor_id, icac)?).await?;
+pub async fn add_admin(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    node_id: u64,
+    friendly_name: String,
+    vendor_id: u16,
+    icac: Vec<u8>,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_JOINT_FABRIC_DATASTORE,
+        crate::clusters::defs::CLUSTER_JOINT_FABRIC_DATASTORE_CMD_ID_ADDADMIN,
+        &encode_add_admin(node_id, friendly_name, vendor_id, icac)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `UpdateAdmin` command on cluster `Joint Fabric Datastore`.
-pub async fn update_admin(conn: &crate::controller::Connection, endpoint: u16, node_id: u64, friendly_name: Option<String>, icac: Option<Vec<u8>>) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_JOINT_FABRIC_DATASTORE, crate::clusters::defs::CLUSTER_JOINT_FABRIC_DATASTORE_CMD_ID_UPDATEADMIN, &encode_update_admin(node_id, friendly_name, icac)?).await?;
+pub async fn update_admin(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    node_id: u64,
+    friendly_name: Option<String>,
+    icac: Option<Vec<u8>>,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_JOINT_FABRIC_DATASTORE,
+        crate::clusters::defs::CLUSTER_JOINT_FABRIC_DATASTORE_CMD_ID_UPDATEADMIN,
+        &encode_update_admin(node_id, friendly_name, icac)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `RemoveAdmin` command on cluster `Joint Fabric Datastore`.
-pub async fn remove_admin(conn: &crate::controller::Connection, endpoint: u16, node_id: u64) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_JOINT_FABRIC_DATASTORE, crate::clusters::defs::CLUSTER_JOINT_FABRIC_DATASTORE_CMD_ID_REMOVEADMIN, &encode_remove_admin(node_id)?).await?;
+pub async fn remove_admin(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    node_id: u64,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_JOINT_FABRIC_DATASTORE,
+        crate::clusters::defs::CLUSTER_JOINT_FABRIC_DATASTORE_CMD_ID_REMOVEADMIN,
+        &encode_remove_admin(node_id)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `AddPendingNode` command on cluster `Joint Fabric Datastore`.
-pub async fn add_pending_node(conn: &crate::controller::Connection, endpoint: u16, node_id: u64, friendly_name: String) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_JOINT_FABRIC_DATASTORE, crate::clusters::defs::CLUSTER_JOINT_FABRIC_DATASTORE_CMD_ID_ADDPENDINGNODE, &encode_add_pending_node(node_id, friendly_name)?).await?;
+pub async fn add_pending_node(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    node_id: u64,
+    friendly_name: String,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_JOINT_FABRIC_DATASTORE,
+        crate::clusters::defs::CLUSTER_JOINT_FABRIC_DATASTORE_CMD_ID_ADDPENDINGNODE,
+        &encode_add_pending_node(node_id, friendly_name)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `RefreshNode` command on cluster `Joint Fabric Datastore`.
-pub async fn refresh_node(conn: &crate::controller::Connection, endpoint: u16, node_id: u64) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_JOINT_FABRIC_DATASTORE, crate::clusters::defs::CLUSTER_JOINT_FABRIC_DATASTORE_CMD_ID_REFRESHNODE, &encode_refresh_node(node_id)?).await?;
+pub async fn refresh_node(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    node_id: u64,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_JOINT_FABRIC_DATASTORE,
+        crate::clusters::defs::CLUSTER_JOINT_FABRIC_DATASTORE_CMD_ID_REFRESHNODE,
+        &encode_refresh_node(node_id)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `UpdateNode` command on cluster `Joint Fabric Datastore`.
-pub async fn update_node(conn: &crate::controller::Connection, endpoint: u16, node_id: u64, friendly_name: String) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_JOINT_FABRIC_DATASTORE, crate::clusters::defs::CLUSTER_JOINT_FABRIC_DATASTORE_CMD_ID_UPDATENODE, &encode_update_node(node_id, friendly_name)?).await?;
+pub async fn update_node(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    node_id: u64,
+    friendly_name: String,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_JOINT_FABRIC_DATASTORE,
+        crate::clusters::defs::CLUSTER_JOINT_FABRIC_DATASTORE_CMD_ID_UPDATENODE,
+        &encode_update_node(node_id, friendly_name)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `RemoveNode` command on cluster `Joint Fabric Datastore`.
-pub async fn remove_node(conn: &crate::controller::Connection, endpoint: u16, node_id: u64) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_JOINT_FABRIC_DATASTORE, crate::clusters::defs::CLUSTER_JOINT_FABRIC_DATASTORE_CMD_ID_REMOVENODE, &encode_remove_node(node_id)?).await?;
+pub async fn remove_node(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    node_id: u64,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_JOINT_FABRIC_DATASTORE,
+        crate::clusters::defs::CLUSTER_JOINT_FABRIC_DATASTORE_CMD_ID_REMOVENODE,
+        &encode_remove_node(node_id)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `UpdateEndpointForNode` command on cluster `Joint Fabric Datastore`.
-pub async fn update_endpoint_for_node(conn: &crate::controller::Connection, endpoint: u16, endpoint_id: u16, node_id: u64, friendly_name: String) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_JOINT_FABRIC_DATASTORE, crate::clusters::defs::CLUSTER_JOINT_FABRIC_DATASTORE_CMD_ID_UPDATEENDPOINTFORNODE, &encode_update_endpoint_for_node(endpoint_id, node_id, friendly_name)?).await?;
+pub async fn update_endpoint_for_node(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    endpoint_id: u16,
+    node_id: u64,
+    friendly_name: String,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_JOINT_FABRIC_DATASTORE,
+        crate::clusters::defs::CLUSTER_JOINT_FABRIC_DATASTORE_CMD_ID_UPDATEENDPOINTFORNODE,
+        &encode_update_endpoint_for_node(endpoint_id, node_id, friendly_name)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `AddGroupIDToEndpointForNode` command on cluster `Joint Fabric Datastore`.
-pub async fn add_group_id_to_endpoint_for_node(conn: &crate::controller::Connection, endpoint: u16, node_id: u64, endpoint_id: u16, group_id: u16) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_JOINT_FABRIC_DATASTORE, crate::clusters::defs::CLUSTER_JOINT_FABRIC_DATASTORE_CMD_ID_ADDGROUPIDTOENDPOINTFORNODE, &encode_add_group_id_to_endpoint_for_node(node_id, endpoint_id, group_id)?).await?;
+pub async fn add_group_id_to_endpoint_for_node(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    node_id: u64,
+    endpoint_id: u16,
+    group_id: u16,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_JOINT_FABRIC_DATASTORE,
+        crate::clusters::defs::CLUSTER_JOINT_FABRIC_DATASTORE_CMD_ID_ADDGROUPIDTOENDPOINTFORNODE,
+        &encode_add_group_id_to_endpoint_for_node(node_id, endpoint_id, group_id)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `RemoveGroupIDFromEndpointForNode` command on cluster `Joint Fabric Datastore`.
-pub async fn remove_group_id_from_endpoint_for_node(conn: &crate::controller::Connection, endpoint: u16, node_id: u64, endpoint_id: u16, group_id: u16) -> anyhow::Result<()> {
+pub async fn remove_group_id_from_endpoint_for_node(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    node_id: u64,
+    endpoint_id: u16,
+    group_id: u16,
+) -> anyhow::Result<()> {
     conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_JOINT_FABRIC_DATASTORE, crate::clusters::defs::CLUSTER_JOINT_FABRIC_DATASTORE_CMD_ID_REMOVEGROUPIDFROMENDPOINTFORNODE, &encode_remove_group_id_from_endpoint_for_node(node_id, endpoint_id, group_id)?).await?;
     Ok(())
 }
 
 /// Invoke `AddBindingToEndpointForNode` command on cluster `Joint Fabric Datastore`.
-pub async fn add_binding_to_endpoint_for_node(conn: &crate::controller::Connection, endpoint: u16, node_id: u64, endpoint_id: u16, binding: DatastoreBindingTarget) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_JOINT_FABRIC_DATASTORE, crate::clusters::defs::CLUSTER_JOINT_FABRIC_DATASTORE_CMD_ID_ADDBINDINGTOENDPOINTFORNODE, &encode_add_binding_to_endpoint_for_node(node_id, endpoint_id, binding)?).await?;
+pub async fn add_binding_to_endpoint_for_node(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    node_id: u64,
+    endpoint_id: u16,
+    binding: DatastoreBindingTarget,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_JOINT_FABRIC_DATASTORE,
+        crate::clusters::defs::CLUSTER_JOINT_FABRIC_DATASTORE_CMD_ID_ADDBINDINGTOENDPOINTFORNODE,
+        &encode_add_binding_to_endpoint_for_node(node_id, endpoint_id, binding)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `RemoveBindingFromEndpointForNode` command on cluster `Joint Fabric Datastore`.
-pub async fn remove_binding_from_endpoint_for_node(conn: &crate::controller::Connection, endpoint: u16, list_id: u16, endpoint_id: u16, node_id: u64) -> anyhow::Result<()> {
+pub async fn remove_binding_from_endpoint_for_node(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    list_id: u16,
+    endpoint_id: u16,
+    node_id: u64,
+) -> anyhow::Result<()> {
     conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_JOINT_FABRIC_DATASTORE, crate::clusters::defs::CLUSTER_JOINT_FABRIC_DATASTORE_CMD_ID_REMOVEBINDINGFROMENDPOINTFORNODE, &encode_remove_binding_from_endpoint_for_node(list_id, endpoint_id, node_id)?).await?;
     Ok(())
 }
 
 /// Invoke `AddACLToNode` command on cluster `Joint Fabric Datastore`.
-pub async fn add_acl_to_node(conn: &crate::controller::Connection, endpoint: u16, node_id: u64, acl_entry: DatastoreAccessControlEntry) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_JOINT_FABRIC_DATASTORE, crate::clusters::defs::CLUSTER_JOINT_FABRIC_DATASTORE_CMD_ID_ADDACLTONODE, &encode_add_acl_to_node(node_id, acl_entry)?).await?;
+pub async fn add_acl_to_node(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    node_id: u64,
+    acl_entry: DatastoreAccessControlEntry,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_JOINT_FABRIC_DATASTORE,
+        crate::clusters::defs::CLUSTER_JOINT_FABRIC_DATASTORE_CMD_ID_ADDACLTONODE,
+        &encode_add_acl_to_node(node_id, acl_entry)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `RemoveACLFromNode` command on cluster `Joint Fabric Datastore`.
-pub async fn remove_acl_from_node(conn: &crate::controller::Connection, endpoint: u16, list_id: u16, node_id: u64) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_JOINT_FABRIC_DATASTORE, crate::clusters::defs::CLUSTER_JOINT_FABRIC_DATASTORE_CMD_ID_REMOVEACLFROMNODE, &encode_remove_acl_from_node(list_id, node_id)?).await?;
+pub async fn remove_acl_from_node(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    list_id: u16,
+    node_id: u64,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_JOINT_FABRIC_DATASTORE,
+        crate::clusters::defs::CLUSTER_JOINT_FABRIC_DATASTORE_CMD_ID_REMOVEACLFROMNODE,
+        &encode_remove_acl_from_node(list_id, node_id)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Read `AnchorRootCA` attribute from cluster `Joint Fabric Datastore`.
-pub async fn read_anchor_root_ca(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<u8>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_JOINT_FABRIC_DATASTORE, crate::clusters::defs::CLUSTER_JOINT_FABRIC_DATASTORE_ATTR_ID_ANCHORROOTCA).await?;
+pub async fn read_anchor_root_ca(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<u8>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_JOINT_FABRIC_DATASTORE,
+            crate::clusters::defs::CLUSTER_JOINT_FABRIC_DATASTORE_ATTR_ID_ANCHORROOTCA,
+        )
+        .await?;
     decode_anchor_root_ca(&tlv)
 }
 
 /// Read `AnchorNodeID` attribute from cluster `Joint Fabric Datastore`.
-pub async fn read_anchor_node_id(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u64> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_JOINT_FABRIC_DATASTORE, crate::clusters::defs::CLUSTER_JOINT_FABRIC_DATASTORE_ATTR_ID_ANCHORNODEID).await?;
+pub async fn read_anchor_node_id(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u64> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_JOINT_FABRIC_DATASTORE,
+            crate::clusters::defs::CLUSTER_JOINT_FABRIC_DATASTORE_ATTR_ID_ANCHORNODEID,
+        )
+        .await?;
     decode_anchor_node_id(&tlv)
 }
 
 /// Read `AnchorVendorID` attribute from cluster `Joint Fabric Datastore`.
-pub async fn read_anchor_vendor_id(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_JOINT_FABRIC_DATASTORE, crate::clusters::defs::CLUSTER_JOINT_FABRIC_DATASTORE_ATTR_ID_ANCHORVENDORID).await?;
+pub async fn read_anchor_vendor_id(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_JOINT_FABRIC_DATASTORE,
+            crate::clusters::defs::CLUSTER_JOINT_FABRIC_DATASTORE_ATTR_ID_ANCHORVENDORID,
+        )
+        .await?;
     decode_anchor_vendor_id(&tlv)
 }
 
 /// Read `FriendlyName` attribute from cluster `Joint Fabric Datastore`.
-pub async fn read_friendly_name(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<String> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_JOINT_FABRIC_DATASTORE, crate::clusters::defs::CLUSTER_JOINT_FABRIC_DATASTORE_ATTR_ID_FRIENDLYNAME).await?;
+pub async fn read_friendly_name(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<String> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_JOINT_FABRIC_DATASTORE,
+            crate::clusters::defs::CLUSTER_JOINT_FABRIC_DATASTORE_ATTR_ID_FRIENDLYNAME,
+        )
+        .await?;
     decode_friendly_name(&tlv)
 }
 
 /// Read `GroupKeySetList` attribute from cluster `Joint Fabric Datastore`.
-pub async fn read_group_key_set_list(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<DatastoreGroupKeySet>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_JOINT_FABRIC_DATASTORE, crate::clusters::defs::CLUSTER_JOINT_FABRIC_DATASTORE_ATTR_ID_GROUPKEYSETLIST).await?;
+pub async fn read_group_key_set_list(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<DatastoreGroupKeySet>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_JOINT_FABRIC_DATASTORE,
+            crate::clusters::defs::CLUSTER_JOINT_FABRIC_DATASTORE_ATTR_ID_GROUPKEYSETLIST,
+        )
+        .await?;
     decode_group_key_set_list(&tlv)
 }
 
 /// Read `GroupList` attribute from cluster `Joint Fabric Datastore`.
-pub async fn read_group_list(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<DatastoreGroupInformationEntry>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_JOINT_FABRIC_DATASTORE, crate::clusters::defs::CLUSTER_JOINT_FABRIC_DATASTORE_ATTR_ID_GROUPLIST).await?;
+pub async fn read_group_list(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<DatastoreGroupInformationEntry>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_JOINT_FABRIC_DATASTORE,
+            crate::clusters::defs::CLUSTER_JOINT_FABRIC_DATASTORE_ATTR_ID_GROUPLIST,
+        )
+        .await?;
     decode_group_list(&tlv)
 }
 
 /// Read `NodeList` attribute from cluster `Joint Fabric Datastore`.
-pub async fn read_node_list(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<DatastoreNodeInformationEntry>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_JOINT_FABRIC_DATASTORE, crate::clusters::defs::CLUSTER_JOINT_FABRIC_DATASTORE_ATTR_ID_NODELIST).await?;
+pub async fn read_node_list(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<DatastoreNodeInformationEntry>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_JOINT_FABRIC_DATASTORE,
+            crate::clusters::defs::CLUSTER_JOINT_FABRIC_DATASTORE_ATTR_ID_NODELIST,
+        )
+        .await?;
     decode_node_list(&tlv)
 }
 
 /// Read `AdminList` attribute from cluster `Joint Fabric Datastore`.
-pub async fn read_admin_list(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<DatastoreAdministratorInformationEntry>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_JOINT_FABRIC_DATASTORE, crate::clusters::defs::CLUSTER_JOINT_FABRIC_DATASTORE_ATTR_ID_ADMINLIST).await?;
+pub async fn read_admin_list(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<DatastoreAdministratorInformationEntry>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_JOINT_FABRIC_DATASTORE,
+            crate::clusters::defs::CLUSTER_JOINT_FABRIC_DATASTORE_ATTR_ID_ADMINLIST,
+        )
+        .await?;
     decode_admin_list(&tlv)
 }
 
 /// Read `Status` attribute from cluster `Joint Fabric Datastore`.
-pub async fn read_status(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<DatastoreStatusEntry> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_JOINT_FABRIC_DATASTORE, crate::clusters::defs::CLUSTER_JOINT_FABRIC_DATASTORE_ATTR_ID_STATUS).await?;
+pub async fn read_status(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<DatastoreStatusEntry> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_JOINT_FABRIC_DATASTORE,
+            crate::clusters::defs::CLUSTER_JOINT_FABRIC_DATASTORE_ATTR_ID_STATUS,
+        )
+        .await?;
     decode_status(&tlv)
 }
 
 /// Read `EndpointGroupIDList` attribute from cluster `Joint Fabric Datastore`.
-pub async fn read_endpoint_group_id_list(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<DatastoreEndpointGroupIDEntry>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_JOINT_FABRIC_DATASTORE, crate::clusters::defs::CLUSTER_JOINT_FABRIC_DATASTORE_ATTR_ID_ENDPOINTGROUPIDLIST).await?;
+pub async fn read_endpoint_group_id_list(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<DatastoreEndpointGroupIDEntry>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_JOINT_FABRIC_DATASTORE,
+            crate::clusters::defs::CLUSTER_JOINT_FABRIC_DATASTORE_ATTR_ID_ENDPOINTGROUPIDLIST,
+        )
+        .await?;
     decode_endpoint_group_id_list(&tlv)
 }
 
 /// Read `EndpointBindingList` attribute from cluster `Joint Fabric Datastore`.
-pub async fn read_endpoint_binding_list(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<DatastoreEndpointBindingEntry>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_JOINT_FABRIC_DATASTORE, crate::clusters::defs::CLUSTER_JOINT_FABRIC_DATASTORE_ATTR_ID_ENDPOINTBINDINGLIST).await?;
+pub async fn read_endpoint_binding_list(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<DatastoreEndpointBindingEntry>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_JOINT_FABRIC_DATASTORE,
+            crate::clusters::defs::CLUSTER_JOINT_FABRIC_DATASTORE_ATTR_ID_ENDPOINTBINDINGLIST,
+        )
+        .await?;
     decode_endpoint_binding_list(&tlv)
 }
 
 /// Read `NodeKeySetList` attribute from cluster `Joint Fabric Datastore`.
-pub async fn read_node_key_set_list(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<DatastoreNodeKeySetEntry>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_JOINT_FABRIC_DATASTORE, crate::clusters::defs::CLUSTER_JOINT_FABRIC_DATASTORE_ATTR_ID_NODEKEYSETLIST).await?;
+pub async fn read_node_key_set_list(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<DatastoreNodeKeySetEntry>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_JOINT_FABRIC_DATASTORE,
+            crate::clusters::defs::CLUSTER_JOINT_FABRIC_DATASTORE_ATTR_ID_NODEKEYSETLIST,
+        )
+        .await?;
     decode_node_key_set_list(&tlv)
 }
 
 /// Read `NodeACLList` attribute from cluster `Joint Fabric Datastore`.
-pub async fn read_node_acl_list(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<DatastoreACLEntry>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_JOINT_FABRIC_DATASTORE, crate::clusters::defs::CLUSTER_JOINT_FABRIC_DATASTORE_ATTR_ID_NODEACLLIST).await?;
+pub async fn read_node_acl_list(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<DatastoreACLEntry>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_JOINT_FABRIC_DATASTORE,
+            crate::clusters::defs::CLUSTER_JOINT_FABRIC_DATASTORE_ATTR_ID_NODEACLLIST,
+        )
+        .await?;
     decode_node_acl_list(&tlv)
 }
 
 /// Read `NodeEndpointList` attribute from cluster `Joint Fabric Datastore`.
-pub async fn read_node_endpoint_list(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<DatastoreEndpointEntry>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_JOINT_FABRIC_DATASTORE, crate::clusters::defs::CLUSTER_JOINT_FABRIC_DATASTORE_ATTR_ID_NODEENDPOINTLIST).await?;
+pub async fn read_node_endpoint_list(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<DatastoreEndpointEntry>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_JOINT_FABRIC_DATASTORE,
+            crate::clusters::defs::CLUSTER_JOINT_FABRIC_DATASTORE_ATTR_ID_NODEENDPOINTLIST,
+        )
+        .await?;
     decode_node_endpoint_list(&tlv)
 }
-

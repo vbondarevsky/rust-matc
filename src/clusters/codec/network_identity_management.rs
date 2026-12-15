@@ -9,9 +9,8 @@ use crate::tlv;
 use anyhow;
 use serde_json;
 
-
 // Import serialization helpers for octet strings
-use crate::clusters::helpers::{serialize_opt_bytes_as_hex};
+use crate::clusters::helpers::serialize_opt_bytes_as_hex;
 
 // Enum definitions
 
@@ -70,18 +69,27 @@ pub struct Client {
 pub fn encode_add_client(client_identity: Vec<u8>) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::OctetString(client_identity)).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::OctetString(client_identity),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
 
 /// Encode RemoveClient command (0x02)
-pub fn encode_remove_client(client_index: Option<u16>, client_identifier: Option<Vec<u8>>) -> anyhow::Result<Vec<u8>> {
+pub fn encode_remove_client(
+    client_index: Option<u16>,
+    client_identifier: Option<Vec<u8>>,
+) -> anyhow::Result<Vec<u8>> {
     let mut tlv_fields: Vec<tlv::TlvItemEnc> = Vec::new();
-    if let Some(x) = client_index { tlv_fields.push((0, tlv::TlvItemValueEnc::UInt16(x)).into()); }
-    if let Some(x) = client_identifier { tlv_fields.push((1, tlv::TlvItemValueEnc::OctetString(x)).into()); }
+    if let Some(x) = client_index {
+        tlv_fields.push((0, tlv::TlvItemValueEnc::UInt16(x)).into());
+    }
+    if let Some(x) = client_identifier {
+        tlv_fields.push((1, tlv::TlvItemValueEnc::OctetString(x)).into());
+    }
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(tlv_fields),
@@ -90,11 +98,21 @@ pub fn encode_remove_client(client_index: Option<u16>, client_identifier: Option
 }
 
 /// Encode QueryIdentity command (0x03)
-pub fn encode_query_identity(network_identity_index: Option<u16>, network_identity_type: Option<IdentityType>, identifier: Option<Vec<u8>>) -> anyhow::Result<Vec<u8>> {
+pub fn encode_query_identity(
+    network_identity_index: Option<u16>,
+    network_identity_type: Option<IdentityType>,
+    identifier: Option<Vec<u8>>,
+) -> anyhow::Result<Vec<u8>> {
     let mut tlv_fields: Vec<tlv::TlvItemEnc> = Vec::new();
-    if let Some(x) = network_identity_index { tlv_fields.push((0, tlv::TlvItemValueEnc::UInt16(x)).into()); }
-    if let Some(x) = network_identity_type { tlv_fields.push((1, tlv::TlvItemValueEnc::UInt8(x.to_u8())).into()); }
-    if let Some(x) = identifier { tlv_fields.push((2, tlv::TlvItemValueEnc::OctetString(x)).into()); }
+    if let Some(x) = network_identity_index {
+        tlv_fields.push((0, tlv::TlvItemValueEnc::UInt16(x)).into());
+    }
+    if let Some(x) = network_identity_type {
+        tlv_fields.push((1, tlv::TlvItemValueEnc::UInt8(x.to_u8())).into());
+    }
+    if let Some(x) = identifier {
+        tlv_fields.push((2, tlv::TlvItemValueEnc::OctetString(x)).into());
+    }
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(tlv_fields),
@@ -103,12 +121,16 @@ pub fn encode_query_identity(network_identity_index: Option<u16>, network_identi
 }
 
 /// Encode ImportAdminSecret command (0x40)
-pub fn encode_import_admin_secret(network_administrator_shared_secret: Vec<u8>) -> anyhow::Result<Vec<u8>> {
+pub fn encode_import_admin_secret(
+    network_administrator_shared_secret: Vec<u8>,
+) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::OctetString(network_administrator_shared_secret)).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::OctetString(network_administrator_shared_secret),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
@@ -116,13 +138,17 @@ pub fn encode_import_admin_secret(network_administrator_shared_secret: Vec<u8>) 
 // Attribute decoders
 
 /// Decode ActiveNetworkIdentities attribute (0x0000)
-pub fn decode_active_network_identities(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<ActiveNetworkIdentity>> {
+pub fn decode_active_network_identities(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<Vec<ActiveNetworkIdentity>> {
     let mut res = Vec::new();
     if let tlv::TlvItemValue::List(v) = inp {
         for item in v {
             res.push(ActiveNetworkIdentity {
                 index: item.get_int(&[0]).map(|v| v as u16),
-                type_: item.get_int(&[1]).and_then(|v| IdentityType::from_u8(v as u8)),
+                type_: item
+                    .get_int(&[1])
+                    .and_then(|v| IdentityType::from_u8(v as u8)),
                 identifier: item.get_octet_string_owned(&[2]),
                 created_timestamp: item.get_int(&[3]),
                 current: item.get_bool(&[4]),
@@ -157,7 +183,6 @@ pub fn decode_client_table_size(inp: &tlv::TlvItemValue) -> anyhow::Result<u16> 
     }
 }
 
-
 // JSON dispatcher function
 
 /// Decode attribute value and return as JSON string
@@ -169,31 +194,32 @@ pub fn decode_client_table_size(inp: &tlv::TlvItemValue) -> anyhow::Result<u16> 
 ///
 /// # Returns
 /// JSON string representation of the decoded value or error
-pub fn decode_attribute_json(cluster_id: u32, attribute_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_attribute_json(
+    cluster_id: u32,
+    attribute_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     // Verify this is the correct cluster
     if ![0x0450].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x0450], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x0450], got {}\"}}",
+            cluster_id
+        );
     }
 
     match attribute_id {
-        0x0000 => {
-            match decode_active_network_identities(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0001 => {
-            match decode_clients(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0002 => {
-            match decode_client_table_size(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x0000 => match decode_active_network_identities(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0001 => match decode_clients(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0002 => match decode_client_table_size(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown attribute ID: {}\"}}", attribute_id),
     }
 }
@@ -235,21 +261,62 @@ pub fn get_command_name(cmd_id: u32) -> Option<&'static str> {
 
 pub fn get_command_schema(cmd_id: u32) -> Option<Vec<crate::clusters::codec::CommandField>> {
     match cmd_id {
-        0x00 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "client_identity", kind: crate::clusters::codec::FieldKind::OctetString, optional: false, nullable: false },
-        ]),
+        0x00 => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "client_identity",
+            kind: crate::clusters::codec::FieldKind::OctetString,
+            optional: false,
+            nullable: false,
+        }]),
         0x02 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "client_index", kind: crate::clusters::codec::FieldKind::U16, optional: true, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "client_identifier", kind: crate::clusters::codec::FieldKind::OctetString, optional: true, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "client_index",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: true,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "client_identifier",
+                kind: crate::clusters::codec::FieldKind::OctetString,
+                optional: true,
+                nullable: false,
+            },
         ]),
         0x03 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "network_identity_index", kind: crate::clusters::codec::FieldKind::U16, optional: true, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "network_identity_type", kind: crate::clusters::codec::FieldKind::Enum { name: "IdentityType", variants: &[(0, "Ecdsa")] }, optional: true, nullable: false },
-            crate::clusters::codec::CommandField { tag: 2, name: "identifier", kind: crate::clusters::codec::FieldKind::OctetString, optional: true, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "network_identity_index",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: true,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "network_identity_type",
+                kind: crate::clusters::codec::FieldKind::Enum {
+                    name: "IdentityType",
+                    variants: &[(0, "Ecdsa")],
+                },
+                optional: true,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 2,
+                name: "identifier",
+                kind: crate::clusters::codec::FieldKind::OctetString,
+                optional: true,
+                nullable: false,
+            },
         ]),
-        0x40 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "network_administrator_shared_secret", kind: crate::clusters::codec::FieldKind::OctetString, optional: false, nullable: false },
-        ]),
+        0x40 => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "network_administrator_shared_secret",
+            kind: crate::clusters::codec::FieldKind::OctetString,
+            optional: false,
+            nullable: false,
+        }]),
         0x41 => Some(vec![]),
         _ => None,
     }
@@ -258,24 +325,33 @@ pub fn get_command_schema(cmd_id: u32) -> Option<Vec<crate::clusters::codec::Com
 pub fn encode_command_json(cmd_id: u32, args: &serde_json::Value) -> anyhow::Result<Vec<u8>> {
     match cmd_id {
         0x00 => {
-        let client_identity = crate::clusters::codec::json_util::get_octstr(args, "client_identity")?;
-        encode_add_client(client_identity)
+            let client_identity =
+                crate::clusters::codec::json_util::get_octstr(args, "client_identity")?;
+            encode_add_client(client_identity)
         }
         0x02 => {
-        let client_index = crate::clusters::codec::json_util::get_opt_u16(args, "client_index")?;
-        let client_identifier = crate::clusters::codec::json_util::get_opt_octstr(args, "client_identifier")?;
-        encode_remove_client(client_index, client_identifier)
+            let client_index =
+                crate::clusters::codec::json_util::get_opt_u16(args, "client_index")?;
+            let client_identifier =
+                crate::clusters::codec::json_util::get_opt_octstr(args, "client_identifier")?;
+            encode_remove_client(client_index, client_identifier)
         }
         0x03 => {
-        let network_identity_index = crate::clusters::codec::json_util::get_opt_u16(args, "network_identity_index")?;
-        let network_identity_type = crate::clusters::codec::json_util::get_opt_u64(args, "network_identity_type")?
-            .and_then(|n| IdentityType::from_u8(n as u8));
-        let identifier = crate::clusters::codec::json_util::get_opt_octstr(args, "identifier")?;
-        encode_query_identity(network_identity_index, network_identity_type, identifier)
+            let network_identity_index =
+                crate::clusters::codec::json_util::get_opt_u16(args, "network_identity_index")?;
+            let network_identity_type =
+                crate::clusters::codec::json_util::get_opt_u64(args, "network_identity_type")?
+                    .and_then(|n| IdentityType::from_u8(n as u8));
+            let identifier = crate::clusters::codec::json_util::get_opt_octstr(args, "identifier")?;
+            encode_query_identity(network_identity_index, network_identity_type, identifier)
         }
         0x40 => {
-        let network_administrator_shared_secret = crate::clusters::codec::json_util::get_octstr(args, "network_administrator_shared_secret")?;
-        encode_import_admin_secret(network_administrator_shared_secret)
+            let network_administrator_shared_secret =
+                crate::clusters::codec::json_util::get_octstr(
+                    args,
+                    "network_administrator_shared_secret",
+                )?;
+            encode_import_admin_secret(network_administrator_shared_secret)
         }
         0x41 => Ok(vec![]),
         _ => Err(anyhow::anyhow!("unknown command ID: 0x{:02X}", cmd_id)),
@@ -304,9 +380,12 @@ pub struct ExportAdminSecretResponse {
 /// Decode AddClientResponse command response (01)
 pub fn decode_add_client_response(inp: &tlv::TlvItemValue) -> anyhow::Result<AddClientResponse> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(AddClientResponse {
-                client_index: item.get_int(&[0]).map(|v| v as u16),
+            client_index: item.get_int(&[0]).map(|v| v as u16),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -314,11 +393,16 @@ pub fn decode_add_client_response(inp: &tlv::TlvItemValue) -> anyhow::Result<Add
 }
 
 /// Decode QueryIdentityResponse command response (04)
-pub fn decode_query_identity_response(inp: &tlv::TlvItemValue) -> anyhow::Result<QueryIdentityResponse> {
+pub fn decode_query_identity_response(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<QueryIdentityResponse> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(QueryIdentityResponse {
-                identity: item.get_octet_string_owned(&[0]),
+            identity: item.get_octet_string_owned(&[0]),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -326,11 +410,16 @@ pub fn decode_query_identity_response(inp: &tlv::TlvItemValue) -> anyhow::Result
 }
 
 /// Decode ExportAdminSecretResponse command response (42)
-pub fn decode_export_admin_secret_response(inp: &tlv::TlvItemValue) -> anyhow::Result<ExportAdminSecretResponse> {
+pub fn decode_export_admin_secret_response(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<ExportAdminSecretResponse> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(ExportAdminSecretResponse {
-                network_administrator_shared_secret: item.get_octet_string_owned(&[0]),
+            network_administrator_shared_secret: item.get_octet_string_owned(&[0]),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -340,50 +429,125 @@ pub fn decode_export_admin_secret_response(inp: &tlv::TlvItemValue) -> anyhow::R
 // Typed facade (invokes + reads)
 
 /// Invoke `AddClient` command on cluster `Network Identity Management`.
-pub async fn add_client(conn: &crate::controller::Connection, endpoint: u16, client_identity: Vec<u8>) -> anyhow::Result<AddClientResponse> {
-    let tlv = conn.invoke_request2(endpoint, crate::clusters::defs::CLUSTER_ID_NETWORK_IDENTITY_MANAGEMENT, crate::clusters::defs::CLUSTER_NETWORK_IDENTITY_MANAGEMENT_CMD_ID_ADDCLIENT, &encode_add_client(client_identity)?).await?;
+pub async fn add_client(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    client_identity: Vec<u8>,
+) -> anyhow::Result<AddClientResponse> {
+    let tlv = conn
+        .invoke_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_NETWORK_IDENTITY_MANAGEMENT,
+            crate::clusters::defs::CLUSTER_NETWORK_IDENTITY_MANAGEMENT_CMD_ID_ADDCLIENT,
+            &encode_add_client(client_identity)?,
+        )
+        .await?;
     decode_add_client_response(&tlv)
 }
 
 /// Invoke `RemoveClient` command on cluster `Network Identity Management`.
-pub async fn remove_client(conn: &crate::controller::Connection, endpoint: u16, client_index: Option<u16>, client_identifier: Option<Vec<u8>>) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_NETWORK_IDENTITY_MANAGEMENT, crate::clusters::defs::CLUSTER_NETWORK_IDENTITY_MANAGEMENT_CMD_ID_REMOVECLIENT, &encode_remove_client(client_index, client_identifier)?).await?;
+pub async fn remove_client(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    client_index: Option<u16>,
+    client_identifier: Option<Vec<u8>>,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_NETWORK_IDENTITY_MANAGEMENT,
+        crate::clusters::defs::CLUSTER_NETWORK_IDENTITY_MANAGEMENT_CMD_ID_REMOVECLIENT,
+        &encode_remove_client(client_index, client_identifier)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `QueryIdentity` command on cluster `Network Identity Management`.
-pub async fn query_identity(conn: &crate::controller::Connection, endpoint: u16, network_identity_index: Option<u16>, network_identity_type: Option<IdentityType>, identifier: Option<Vec<u8>>) -> anyhow::Result<QueryIdentityResponse> {
-    let tlv = conn.invoke_request2(endpoint, crate::clusters::defs::CLUSTER_ID_NETWORK_IDENTITY_MANAGEMENT, crate::clusters::defs::CLUSTER_NETWORK_IDENTITY_MANAGEMENT_CMD_ID_QUERYIDENTITY, &encode_query_identity(network_identity_index, network_identity_type, identifier)?).await?;
+pub async fn query_identity(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    network_identity_index: Option<u16>,
+    network_identity_type: Option<IdentityType>,
+    identifier: Option<Vec<u8>>,
+) -> anyhow::Result<QueryIdentityResponse> {
+    let tlv = conn
+        .invoke_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_NETWORK_IDENTITY_MANAGEMENT,
+            crate::clusters::defs::CLUSTER_NETWORK_IDENTITY_MANAGEMENT_CMD_ID_QUERYIDENTITY,
+            &encode_query_identity(network_identity_index, network_identity_type, identifier)?,
+        )
+        .await?;
     decode_query_identity_response(&tlv)
 }
 
 /// Invoke `ImportAdminSecret` command on cluster `Network Identity Management`.
-pub async fn import_admin_secret(conn: &crate::controller::Connection, endpoint: u16, network_administrator_shared_secret: Vec<u8>) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_NETWORK_IDENTITY_MANAGEMENT, crate::clusters::defs::CLUSTER_NETWORK_IDENTITY_MANAGEMENT_CMD_ID_IMPORTADMINSECRET, &encode_import_admin_secret(network_administrator_shared_secret)?).await?;
+pub async fn import_admin_secret(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    network_administrator_shared_secret: Vec<u8>,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_NETWORK_IDENTITY_MANAGEMENT,
+        crate::clusters::defs::CLUSTER_NETWORK_IDENTITY_MANAGEMENT_CMD_ID_IMPORTADMINSECRET,
+        &encode_import_admin_secret(network_administrator_shared_secret)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `ExportAdminSecret` command on cluster `Network Identity Management`.
-pub async fn export_admin_secret(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<ExportAdminSecretResponse> {
-    let tlv = conn.invoke_request2(endpoint, crate::clusters::defs::CLUSTER_ID_NETWORK_IDENTITY_MANAGEMENT, crate::clusters::defs::CLUSTER_NETWORK_IDENTITY_MANAGEMENT_CMD_ID_EXPORTADMINSECRET, &[]).await?;
+pub async fn export_admin_secret(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<ExportAdminSecretResponse> {
+    let tlv = conn
+        .invoke_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_NETWORK_IDENTITY_MANAGEMENT,
+            crate::clusters::defs::CLUSTER_NETWORK_IDENTITY_MANAGEMENT_CMD_ID_EXPORTADMINSECRET,
+            &[],
+        )
+        .await?;
     decode_export_admin_secret_response(&tlv)
 }
 
 /// Read `ActiveNetworkIdentities` attribute from cluster `Network Identity Management`.
-pub async fn read_active_network_identities(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<ActiveNetworkIdentity>> {
+pub async fn read_active_network_identities(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<ActiveNetworkIdentity>> {
     let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_NETWORK_IDENTITY_MANAGEMENT, crate::clusters::defs::CLUSTER_NETWORK_IDENTITY_MANAGEMENT_ATTR_ID_ACTIVENETWORKIDENTITIES).await?;
     decode_active_network_identities(&tlv)
 }
 
 /// Read `Clients` attribute from cluster `Network Identity Management`.
-pub async fn read_clients(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<Client>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_NETWORK_IDENTITY_MANAGEMENT, crate::clusters::defs::CLUSTER_NETWORK_IDENTITY_MANAGEMENT_ATTR_ID_CLIENTS).await?;
+pub async fn read_clients(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<Client>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_NETWORK_IDENTITY_MANAGEMENT,
+            crate::clusters::defs::CLUSTER_NETWORK_IDENTITY_MANAGEMENT_ATTR_ID_CLIENTS,
+        )
+        .await?;
     decode_clients(&tlv)
 }
 
 /// Read `ClientTableSize` attribute from cluster `Network Identity Management`.
-pub async fn read_client_table_size(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_NETWORK_IDENTITY_MANAGEMENT, crate::clusters::defs::CLUSTER_NETWORK_IDENTITY_MANAGEMENT_ATTR_ID_CLIENTTABLESIZE).await?;
+pub async fn read_client_table_size(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_NETWORK_IDENTITY_MANAGEMENT,
+            crate::clusters::defs::CLUSTER_NETWORK_IDENTITY_MANAGEMENT_ATTR_ID_CLIENTTABLESIZE,
+        )
+        .await?;
     decode_client_table_size(&tlv)
 }
-

@@ -9,7 +9,6 @@ use crate::tlv;
 use anyhow;
 use serde_json;
 
-
 // Enum definitions
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -131,20 +130,25 @@ impl From<IdentifyType> for u8 {
 pub fn encode_identify(identify_time: u16) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt16(identify_time)).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::UInt16(identify_time),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
 
 /// Encode TriggerEffect command (0x40)
-pub fn encode_trigger_effect(effect_identifier: EffectIdentifier, effect_variant: EffectVariant) -> anyhow::Result<Vec<u8>> {
+pub fn encode_trigger_effect(
+    effect_identifier: EffectIdentifier,
+    effect_variant: EffectVariant,
+) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt8(effect_identifier.to_u8())).into(),
-        (1, tlv::TlvItemValueEnc::UInt8(effect_variant.to_u8())).into(),
+            (0, tlv::TlvItemValueEnc::UInt8(effect_identifier.to_u8())).into(),
+            (1, tlv::TlvItemValueEnc::UInt8(effect_variant.to_u8())).into(),
         ]),
     };
     Ok(tlv.encode()?)
@@ -170,7 +174,6 @@ pub fn decode_identify_type(inp: &tlv::TlvItemValue) -> anyhow::Result<IdentifyT
     }
 }
 
-
 // JSON dispatcher function
 
 /// Decode attribute value and return as JSON string
@@ -182,25 +185,28 @@ pub fn decode_identify_type(inp: &tlv::TlvItemValue) -> anyhow::Result<IdentifyT
 ///
 /// # Returns
 /// JSON string representation of the decoded value or error
-pub fn decode_attribute_json(cluster_id: u32, attribute_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_attribute_json(
+    cluster_id: u32,
+    attribute_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     // Verify this is the correct cluster
     if ![0x0003].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x0003], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x0003], got {}\"}}",
+            cluster_id
+        );
     }
 
     match attribute_id {
-        0x0000 => {
-            match decode_identify_time(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0001 => {
-            match decode_identify_type(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x0000 => match decode_identify_time(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0001 => match decode_identify_type(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown attribute ID: {}\"}}", attribute_id),
     }
 }
@@ -210,19 +216,13 @@ pub fn decode_attribute_json(cluster_id: u32, attribute_id: u32, tlv_value: &cra
 /// # Returns
 /// Vector of tuples containing (attribute_id, attribute_name)
 pub fn get_attribute_list() -> Vec<(u32, &'static str)> {
-    vec![
-        (0x0000, "IdentifyTime"),
-        (0x0001, "IdentifyType"),
-    ]
+    vec![(0x0000, "IdentifyTime"), (0x0001, "IdentifyType")]
 }
 
 // Command listing
 
 pub fn get_command_list() -> Vec<(u32, &'static str)> {
-    vec![
-        (0x00, "Identify"),
-        (0x40, "TriggerEffect"),
-    ]
+    vec![(0x00, "Identify"), (0x40, "TriggerEffect")]
 }
 
 pub fn get_command_name(cmd_id: u32) -> Option<&'static str> {
@@ -235,12 +235,41 @@ pub fn get_command_name(cmd_id: u32) -> Option<&'static str> {
 
 pub fn get_command_schema(cmd_id: u32) -> Option<Vec<crate::clusters::codec::CommandField>> {
     match cmd_id {
-        0x00 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "identify_time", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-        ]),
+        0x00 => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "identify_time",
+            kind: crate::clusters::codec::FieldKind::U16,
+            optional: false,
+            nullable: false,
+        }]),
         0x40 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "effect_identifier", kind: crate::clusters::codec::FieldKind::Enum { name: "EffectIdentifier", variants: &[(0, "Blink"), (1, "Breathe"), (2, "Okay"), (11, "Channelchange"), (254, "Finisheffect"), (255, "Stopeffect")] }, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "effect_variant", kind: crate::clusters::codec::FieldKind::Enum { name: "EffectVariant", variants: &[(0, "Default")] }, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "effect_identifier",
+                kind: crate::clusters::codec::FieldKind::Enum {
+                    name: "EffectIdentifier",
+                    variants: &[
+                        (0, "Blink"),
+                        (1, "Breathe"),
+                        (2, "Okay"),
+                        (11, "Channelchange"),
+                        (254, "Finisheffect"),
+                        (255, "Stopeffect"),
+                    ],
+                },
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "effect_variant",
+                kind: crate::clusters::codec::FieldKind::Enum {
+                    name: "EffectVariant",
+                    variants: &[(0, "Default")],
+                },
+                optional: false,
+                nullable: false,
+            },
         ]),
         _ => None,
     }
@@ -249,19 +278,21 @@ pub fn get_command_schema(cmd_id: u32) -> Option<Vec<crate::clusters::codec::Com
 pub fn encode_command_json(cmd_id: u32, args: &serde_json::Value) -> anyhow::Result<Vec<u8>> {
     match cmd_id {
         0x00 => {
-        let identify_time = crate::clusters::codec::json_util::get_u16(args, "identify_time")?;
-        encode_identify(identify_time)
+            let identify_time = crate::clusters::codec::json_util::get_u16(args, "identify_time")?;
+            encode_identify(identify_time)
         }
         0x40 => {
-        let effect_identifier = {
-            let n = crate::clusters::codec::json_util::get_u64(args, "effect_identifier")?;
-            EffectIdentifier::from_u8(n as u8).ok_or_else(|| anyhow::anyhow!("invalid EffectIdentifier: {}", n))?
-        };
-        let effect_variant = {
-            let n = crate::clusters::codec::json_util::get_u64(args, "effect_variant")?;
-            EffectVariant::from_u8(n as u8).ok_or_else(|| anyhow::anyhow!("invalid EffectVariant: {}", n))?
-        };
-        encode_trigger_effect(effect_identifier, effect_variant)
+            let effect_identifier = {
+                let n = crate::clusters::codec::json_util::get_u64(args, "effect_identifier")?;
+                EffectIdentifier::from_u8(n as u8)
+                    .ok_or_else(|| anyhow::anyhow!("invalid EffectIdentifier: {}", n))?
+            };
+            let effect_variant = {
+                let n = crate::clusters::codec::json_util::get_u64(args, "effect_variant")?;
+                EffectVariant::from_u8(n as u8)
+                    .ok_or_else(|| anyhow::anyhow!("invalid EffectVariant: {}", n))?
+            };
+            encode_trigger_effect(effect_identifier, effect_variant)
         }
         _ => Err(anyhow::anyhow!("unknown command ID: 0x{:02X}", cmd_id)),
     }
@@ -270,26 +301,64 @@ pub fn encode_command_json(cmd_id: u32, args: &serde_json::Value) -> anyhow::Res
 // Typed facade (invokes + reads)
 
 /// Invoke `Identify` command on cluster `Identify`.
-pub async fn identify(conn: &crate::controller::Connection, endpoint: u16, identify_time: u16) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_IDENTIFY, crate::clusters::defs::CLUSTER_IDENTIFY_CMD_ID_IDENTIFY, &encode_identify(identify_time)?).await?;
+pub async fn identify(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    identify_time: u16,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_IDENTIFY,
+        crate::clusters::defs::CLUSTER_IDENTIFY_CMD_ID_IDENTIFY,
+        &encode_identify(identify_time)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `TriggerEffect` command on cluster `Identify`.
-pub async fn trigger_effect(conn: &crate::controller::Connection, endpoint: u16, effect_identifier: EffectIdentifier, effect_variant: EffectVariant) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_IDENTIFY, crate::clusters::defs::CLUSTER_IDENTIFY_CMD_ID_TRIGGEREFFECT, &encode_trigger_effect(effect_identifier, effect_variant)?).await?;
+pub async fn trigger_effect(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    effect_identifier: EffectIdentifier,
+    effect_variant: EffectVariant,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_IDENTIFY,
+        crate::clusters::defs::CLUSTER_IDENTIFY_CMD_ID_TRIGGEREFFECT,
+        &encode_trigger_effect(effect_identifier, effect_variant)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Read `IdentifyTime` attribute from cluster `Identify`.
-pub async fn read_identify_time(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_IDENTIFY, crate::clusters::defs::CLUSTER_IDENTIFY_ATTR_ID_IDENTIFYTIME).await?;
+pub async fn read_identify_time(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_IDENTIFY,
+            crate::clusters::defs::CLUSTER_IDENTIFY_ATTR_ID_IDENTIFYTIME,
+        )
+        .await?;
     decode_identify_time(&tlv)
 }
 
 /// Read `IdentifyType` attribute from cluster `Identify`.
-pub async fn read_identify_type(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<IdentifyType> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_IDENTIFY, crate::clusters::defs::CLUSTER_IDENTIFY_ATTR_ID_IDENTIFYTYPE).await?;
+pub async fn read_identify_type(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<IdentifyType> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_IDENTIFY,
+            crate::clusters::defs::CLUSTER_IDENTIFY_ATTR_ID_IDENTIFYTYPE,
+        )
+        .await?;
     decode_identify_type(&tlv)
 }
-

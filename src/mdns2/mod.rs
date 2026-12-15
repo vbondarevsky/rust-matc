@@ -21,15 +21,15 @@ use std::time::{Duration, Instant};
 use anyhow::Result;
 use tokio::net::UdpSocket;
 use tokio::sync::broadcast;
-use tokio::sync::Mutex;
 use tokio::sync::mpsc::{self, UnboundedSender};
+use tokio::sync::Mutex;
 use tokio_util::sync::CancellationToken;
 
 use crate::mdns;
-use dnssd::{PeriodicQuery, build_service_records, find_matching_services};
+use dnssd::{build_service_records, find_matching_services, PeriodicQuery};
 use protocol::{
-    MDNS_ADDR_V4, MDNS_ADDR_V6, McastSocket, SendCommand, build_response,
-    create_multicast_socket_v4, create_multicast_socket_v6, get_local_ips, send_loop,
+    build_response, create_multicast_socket_v4, create_multicast_socket_v6, get_local_ips,
+    send_loop, McastSocket, SendCommand, MDNS_ADDR_V4, MDNS_ADDR_V6,
 };
 
 fn dedup_records(records: &mut Vec<mdns::RR>) {

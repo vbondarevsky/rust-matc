@@ -2,8 +2,8 @@ use anyhow::{Context, Ok, Result};
 
 use crate::{controller, device_messages, messages, session, spake2p, tlv};
 
-use super::Device;
 use super::types::PaseState;
+use super::Device;
 
 impl Device {
     pub(crate) async fn handle_pbkdf_req(

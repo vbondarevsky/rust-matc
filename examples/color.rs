@@ -89,8 +89,12 @@ impl From<ColorLoopActionArg> for clusters::codec::color_control::ColorLoopActio
     fn from(arg: ColorLoopActionArg) -> Self {
         match arg {
             ColorLoopActionArg::Deactivate => Self::Deactivate,
-            ColorLoopActionArg::ActivateFromColorLoopStartEnhancedHue => Self::Activatefromcolorloopstartenhancedhue,
-            ColorLoopActionArg::ActivateFromEnhancedCurrentHue => Self::Activatefromenhancedcurrenthue,
+            ColorLoopActionArg::ActivateFromColorLoopStartEnhancedHue => {
+                Self::Activatefromcolorloopstartenhancedhue
+            }
+            ColorLoopActionArg::ActivateFromEnhancedCurrentHue => {
+                Self::Activatefromenhancedcurrenthue
+            }
         }
     }
 }
@@ -239,7 +243,6 @@ enum Commands {
     },
 }
 
-
 /// Creates an authenticated CASE session to a Matter device
 async fn create_connection(
     local_address: &str,
@@ -248,9 +251,8 @@ async fn create_connection(
     controller_id: u64,
     cert_path: &str,
 ) -> Result<controller::Connection> {
-    let cm: Arc<dyn certmanager::CertManager> =
-        certmanager::FileCertManager::load(cert_path)
-            .with_context(|| format!("Failed to load certificates from {}", cert_path))?;
+    let cm: Arc<dyn certmanager::CertManager> = certmanager::FileCertManager::load(cert_path)
+        .with_context(|| format!("Failed to load certificates from {}", cert_path))?;
 
     let transport = transport::Transport::new(local_address)
         .await
@@ -272,8 +274,6 @@ async fn create_connection(
         })
 }
 
-
-
 /// Executes a color control command via the generated typed facade.
 async fn execute_color_command(
     connection: &controller::Connection,
@@ -285,44 +285,228 @@ async fn execute_color_command(
     let ep = endpoint;
 
     match command {
-        Commands::MoveToHue { hue, direction, transition_time } =>
-            cc::move_to_hue(connection, ep, hue, direction.into(), transition_time, mask, over).await,
-        Commands::MoveHue { move_mode, rate } =>
-            cc::move_hue(connection, ep, move_mode.into(), rate, mask, over).await,
-        Commands::StepHue { step_mode, step_size, transition_time } =>
-            cc::step_hue(connection, ep, step_mode.into(), step_size, transition_time, mask, over).await,
-        Commands::MoveToSaturation { saturation, transition_time } =>
-            cc::move_to_saturation(connection, ep, saturation, transition_time, mask, over).await,
-        Commands::MoveSaturation { move_mode, rate } =>
-            cc::move_saturation(connection, ep, move_mode.into(), rate, mask, over).await,
-        Commands::StepSaturation { step_mode, step_size, transition_time } =>
-            cc::step_saturation(connection, ep, step_mode.into(), step_size, transition_time, mask, over).await,
-        Commands::MoveToHueAndSaturation { hue, saturation, transition_time } =>
-            cc::move_to_hue_and_saturation(connection, ep, hue, saturation, transition_time, mask, over).await,
-        Commands::MoveToColor { color_x, color_y, transition_time } =>
-            cc::move_to_color(connection, ep, color_x, color_y, transition_time, mask, over).await,
-        Commands::MoveColor { rate_x, rate_y } =>
-            cc::move_color(connection, ep, rate_x, rate_y, mask, over).await,
-        Commands::StepColor { step_x, step_y, transition_time } =>
-            cc::step_color(connection, ep, step_x, step_y, transition_time, mask, over).await,
-        Commands::MoveToColorTemperature { color_temperature_mireds, transition_time } =>
-            cc::move_to_color_temperature(connection, ep, color_temperature_mireds, transition_time, mask, over).await,
-        Commands::EnhancedMoveToHue { enhanced_hue, direction, transition_time } =>
-            cc::enhanced_move_to_hue(connection, ep, enhanced_hue, direction.into(), transition_time, mask, over).await,
-        Commands::EnhancedMoveHue { move_mode, rate } =>
-            cc::enhanced_move_hue(connection, ep, move_mode.into(), rate, mask, over).await,
-        Commands::EnhancedStepHue { step_mode, step_size, transition_time } =>
-            cc::enhanced_step_hue(connection, ep, step_mode.into(), step_size, transition_time, mask, over).await,
-        Commands::EnhancedMoveToHueAndSaturation { enhanced_hue, saturation, transition_time } =>
-            cc::enhanced_move_to_hue_and_saturation(connection, ep, enhanced_hue, saturation, transition_time, mask, over).await,
-        Commands::ColorLoopSet { update_flags, action, direction, time, start_hue } =>
-            cc::color_loop_set(connection, ep, update_flags, action.into(), direction.into(), time, start_hue, mask, over).await,
-        Commands::StopMoveStep =>
-            cc::stop_move_step(connection, ep, mask, over).await,
-        Commands::MoveColorTemperature { move_mode, rate, color_temperature_minimum_mireds, color_temperature_maximum_mireds } =>
-            cc::move_color_temperature(connection, ep, move_mode.into(), rate, color_temperature_minimum_mireds, color_temperature_maximum_mireds, mask, over).await,
-        Commands::StepColorTemperature { step_mode, step_size, transition_time, color_temperature_minimum_mireds, color_temperature_maximum_mireds } =>
-            cc::step_color_temperature(connection, ep, step_mode.into(), step_size, transition_time, color_temperature_minimum_mireds, color_temperature_maximum_mireds, mask, over).await,
+        Commands::MoveToHue {
+            hue,
+            direction,
+            transition_time,
+        } => {
+            cc::move_to_hue(
+                connection,
+                ep,
+                hue,
+                direction.into(),
+                transition_time,
+                mask,
+                over,
+            )
+            .await
+        }
+        Commands::MoveHue { move_mode, rate } => {
+            cc::move_hue(connection, ep, move_mode.into(), rate, mask, over).await
+        }
+        Commands::StepHue {
+            step_mode,
+            step_size,
+            transition_time,
+        } => {
+            cc::step_hue(
+                connection,
+                ep,
+                step_mode.into(),
+                step_size,
+                transition_time,
+                mask,
+                over,
+            )
+            .await
+        }
+        Commands::MoveToSaturation {
+            saturation,
+            transition_time,
+        } => cc::move_to_saturation(connection, ep, saturation, transition_time, mask, over).await,
+        Commands::MoveSaturation { move_mode, rate } => {
+            cc::move_saturation(connection, ep, move_mode.into(), rate, mask, over).await
+        }
+        Commands::StepSaturation {
+            step_mode,
+            step_size,
+            transition_time,
+        } => {
+            cc::step_saturation(
+                connection,
+                ep,
+                step_mode.into(),
+                step_size,
+                transition_time,
+                mask,
+                over,
+            )
+            .await
+        }
+        Commands::MoveToHueAndSaturation {
+            hue,
+            saturation,
+            transition_time,
+        } => {
+            cc::move_to_hue_and_saturation(
+                connection,
+                ep,
+                hue,
+                saturation,
+                transition_time,
+                mask,
+                over,
+            )
+            .await
+        }
+        Commands::MoveToColor {
+            color_x,
+            color_y,
+            transition_time,
+        } => {
+            cc::move_to_color(
+                connection,
+                ep,
+                color_x,
+                color_y,
+                transition_time,
+                mask,
+                over,
+            )
+            .await
+        }
+        Commands::MoveColor { rate_x, rate_y } => {
+            cc::move_color(connection, ep, rate_x, rate_y, mask, over).await
+        }
+        Commands::StepColor {
+            step_x,
+            step_y,
+            transition_time,
+        } => cc::step_color(connection, ep, step_x, step_y, transition_time, mask, over).await,
+        Commands::MoveToColorTemperature {
+            color_temperature_mireds,
+            transition_time,
+        } => {
+            cc::move_to_color_temperature(
+                connection,
+                ep,
+                color_temperature_mireds,
+                transition_time,
+                mask,
+                over,
+            )
+            .await
+        }
+        Commands::EnhancedMoveToHue {
+            enhanced_hue,
+            direction,
+            transition_time,
+        } => {
+            cc::enhanced_move_to_hue(
+                connection,
+                ep,
+                enhanced_hue,
+                direction.into(),
+                transition_time,
+                mask,
+                over,
+            )
+            .await
+        }
+        Commands::EnhancedMoveHue { move_mode, rate } => {
+            cc::enhanced_move_hue(connection, ep, move_mode.into(), rate, mask, over).await
+        }
+        Commands::EnhancedStepHue {
+            step_mode,
+            step_size,
+            transition_time,
+        } => {
+            cc::enhanced_step_hue(
+                connection,
+                ep,
+                step_mode.into(),
+                step_size,
+                transition_time,
+                mask,
+                over,
+            )
+            .await
+        }
+        Commands::EnhancedMoveToHueAndSaturation {
+            enhanced_hue,
+            saturation,
+            transition_time,
+        } => {
+            cc::enhanced_move_to_hue_and_saturation(
+                connection,
+                ep,
+                enhanced_hue,
+                saturation,
+                transition_time,
+                mask,
+                over,
+            )
+            .await
+        }
+        Commands::ColorLoopSet {
+            update_flags,
+            action,
+            direction,
+            time,
+            start_hue,
+        } => {
+            cc::color_loop_set(
+                connection,
+                ep,
+                update_flags,
+                action.into(),
+                direction.into(),
+                time,
+                start_hue,
+                mask,
+                over,
+            )
+            .await
+        }
+        Commands::StopMoveStep => cc::stop_move_step(connection, ep, mask, over).await,
+        Commands::MoveColorTemperature {
+            move_mode,
+            rate,
+            color_temperature_minimum_mireds,
+            color_temperature_maximum_mireds,
+        } => {
+            cc::move_color_temperature(
+                connection,
+                ep,
+                move_mode.into(),
+                rate,
+                color_temperature_minimum_mireds,
+                color_temperature_maximum_mireds,
+                mask,
+                over,
+            )
+            .await
+        }
+        Commands::StepColorTemperature {
+            step_mode,
+            step_size,
+            transition_time,
+            color_temperature_minimum_mireds,
+            color_temperature_maximum_mireds,
+        } => {
+            cc::step_color_temperature(
+                connection,
+                ep,
+                step_mode.into(),
+                step_size,
+                transition_time,
+                color_temperature_minimum_mireds,
+                color_temperature_maximum_mireds,
+                mask,
+                over,
+            )
+            .await
+        }
     }
     .context("Failed to invoke color control command")?;
 

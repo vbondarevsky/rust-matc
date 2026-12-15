@@ -8,15 +8,12 @@
 use anyhow;
 use serde_json;
 
-
 // Command encoders
 
 // Command listing
 
 pub fn get_command_list() -> Vec<(u32, &'static str)> {
-    vec![
-        (0x00, "Sleep"),
-    ]
+    vec![(0x00, "Sleep")]
 }
 
 pub fn get_command_name(cmd_id: u32) -> Option<&'static str> {
@@ -44,7 +41,12 @@ pub fn encode_command_json(cmd_id: u32, _args: &serde_json::Value) -> anyhow::Re
 
 /// Invoke `Sleep` command on cluster `Low Power`.
 pub async fn sleep(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_LOW_POWER, crate::clusters::defs::CLUSTER_LOW_POWER_CMD_ID_SLEEP, &[]).await?;
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_LOW_POWER,
+        crate::clusters::defs::CLUSTER_LOW_POWER_CMD_ID_SLEEP,
+        &[],
+    )
+    .await?;
     Ok(())
 }
-

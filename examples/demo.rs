@@ -7,7 +7,10 @@ use anyhow::Result;
 use clap::{Parser, Subcommand};
 use matc::{
     certmanager::{self, FileCertManager},
-    clusters::{self, defs::{CLUSTER_DOOR_LOCK_CMD_ID_GETUSER, CLUSTER_ID_DOOR_LOCK}},
+    clusters::{
+        self,
+        defs::{CLUSTER_DOOR_LOCK_CMD_ID_GETUSER, CLUSTER_ID_DOOR_LOCK},
+    },
     controller, discover, messages, onboarding, tlv, transport,
 };
 
@@ -157,8 +160,8 @@ enum CommandCommand {
         #[arg(default_value_t = 200)]
         timeout: u16,
     },
-    MonitorDoorState{},
-    Test2{},
+    MonitorDoorState {},
+    Test2 {},
 }
 #[derive(Subcommand, Debug)]
 enum DiscoverCommand {
@@ -258,16 +261,31 @@ fn discover_cmd(discover: DiscoverCommand, timeout: u64, cert_path: String) {
         }),
         DiscoverCommand::Commissioned2 { device_id } => runtime.block_on(async {
             let device_str = if let Some(device_id) = device_id {
-                let cm: Arc<dyn certmanager::CertManager> = certmanager::FileCertManager::load(&cert_path).unwrap();
-                let fabric = matc::fabric::Fabric::new(cm.get_fabric_id(), 1, &cm.get_ca_public_key().unwrap(), &cm.get_ipk_epoch_key());
+                let cm: Arc<dyn certmanager::CertManager> =
+                    certmanager::FileCertManager::load(&cert_path).unwrap();
+                let fabric = matc::fabric::Fabric::new(
+                    cm.get_fabric_id(),
+                    1,
+                    &cm.get_ca_public_key().unwrap(),
+                    &cm.get_ipk_epoch_key(),
+                );
                 let c = fabric.compressed().unwrap();
-                Some(format!("{}-{:016X}", hex::encode(c).to_uppercase(), device_id))
+                Some(format!(
+                    "{}-{:016X}",
+                    hex::encode(c).to_uppercase(),
+                    device_id
+                ))
             } else {
                 None
             };
-            println!("discovering commissioned devices with device id filter: {:?}", device_str);
+            println!(
+                "discovering commissioned devices with device id filter: {:?}",
+                device_str
+            );
             progress(time).await;
-            let infos = discover::discover_commissioned2(time, &device_str).await.unwrap();
+            let infos = discover::discover_commissioned2(time, &device_str)
+                .await
+                .unwrap();
             for info in infos {
                 println!("{:#?}", info);
             }
@@ -327,12 +345,20 @@ async fn bridge_info(connection: &mut controller::Connection) {
                         )
                         .await;
                     if let Ok(out) = out {
-                        println!("  attr 0x{:x} {}: {:?}", n, bridged_device_attr_name_from_id(n), out);
+                        println!(
+                            "  attr 0x{:x} {}: {:?}",
+                            n,
+                            bridged_device_attr_name_from_id(n),
+                            out
+                        );
                     }
                 }
                 let supported_clusters = connection
-                    .read_request2(v as u16, clusters::defs::CLUSTER_ID_DESCRIPTOR,
-                    clusters::defs::CLUSTER_DESCRIPTOR_ATTR_ID_SERVERLIST)
+                    .read_request2(
+                        v as u16,
+                        clusters::defs::CLUSTER_ID_DESCRIPTOR,
+                        clusters::defs::CLUSTER_DESCRIPTOR_ATTR_ID_SERVERLIST,
+                    )
                     .await
                     .unwrap();
                 println!("  Supported clusters:");
@@ -347,31 +373,41 @@ async fn bridge_info(connection: &mut controller::Connection) {
                     }
                 }
                 let taglist = connection
-                    .read_request2(v as u16, clusters::defs::CLUSTER_ID_DESCRIPTOR,
-                    clusters::defs::CLUSTER_DESCRIPTOR_ATTR_ID_TAGLIST)
+                    .read_request2(
+                        v as u16,
+                        clusters::defs::CLUSTER_ID_DESCRIPTOR,
+                        clusters::defs::CLUSTER_DESCRIPTOR_ATTR_ID_TAGLIST,
+                    )
                     .await;
                 if let Ok(taglist) = taglist {
                     println!("  taglist: {:?}", taglist);
                 }
                 let devtypes = connection
-                    .read_request2(v as u16, clusters::defs::CLUSTER_ID_DESCRIPTOR,
-                    clusters::defs::CLUSTER_DESCRIPTOR_ATTR_ID_DEVICETYPELIST)
+                    .read_request2(
+                        v as u16,
+                        clusters::defs::CLUSTER_ID_DESCRIPTOR,
+                        clusters::defs::CLUSTER_DESCRIPTOR_ATTR_ID_DEVICETYPELIST,
+                    )
                     .await;
                 if let Ok(tlv::TlvItemValue::List(devtypes)) = devtypes {
                     for c in devtypes {
-                            let typ = c.get_int(&[0]);
-                            if let Some(typ) = typ {
-                                if let Some(name) = clusters::dt_names::get_device_type_name(typ as u32) {
-                                    println!("  device type: {} (0x{:x})", name, typ);
-                                } else {
-                                    println!("  device type: unknown (0x{:x})", typ);
-                                }
+                        let typ = c.get_int(&[0]);
+                        if let Some(typ) = typ {
+                            if let Some(name) = clusters::dt_names::get_device_type_name(typ as u32)
+                            {
+                                println!("  device type: {} (0x{:x})", name, typ);
+                            } else {
+                                println!("  device type: unknown (0x{:x})", typ);
                             }
+                        }
                     }
                 }
                 let parts = connection
-                    .read_request2(v as u16, clusters::defs::CLUSTER_ID_DESCRIPTOR,
-                    clusters::defs::CLUSTER_DESCRIPTOR_ATTR_ID_PARTSLIST)
+                    .read_request2(
+                        v as u16,
+                        clusters::defs::CLUSTER_ID_DESCRIPTOR,
+                        clusters::defs::CLUSTER_DESCRIPTOR_ATTR_ID_PARTSLIST,
+                    )
                     .await;
                 if let Ok(parts) = parts {
                     let mut parts_str = "".to_string();
@@ -472,7 +508,10 @@ struct EndpointInfo {
     rooms: Vec<String>,
 }
 
-async fn collect_endpoint_info(connection: &mut controller::Connection, endpoint: u16) -> EndpointInfo {
+async fn collect_endpoint_info(
+    connection: &mut controller::Connection,
+    endpoint: u16,
+) -> EndpointInfo {
     use clusters::defs::*;
     let mut info = EndpointInfo {
         endpoint,
@@ -492,9 +531,14 @@ async fn collect_endpoint_info(connection: &mut controller::Connection, endpoint
         rooms: Vec::new(),
     };
 
-    if let Ok(tlv::TlvItemValue::List(lst)) = connection.read_request2(
-        endpoint, CLUSTER_ID_DESCRIPTOR, CLUSTER_DESCRIPTOR_ATTR_ID_DEVICETYPELIST,
-    ).await {
+    if let Ok(tlv::TlvItemValue::List(lst)) = connection
+        .read_request2(
+            endpoint,
+            CLUSTER_ID_DESCRIPTOR,
+            CLUSTER_DESCRIPTOR_ATTR_ID_DEVICETYPELIST,
+        )
+        .await
+    {
         for item in &lst {
             if let Some(dt_id) = item.get_int(&[0]) {
                 let name = clusters::dt_names::get_device_type_name(dt_id as u32)
@@ -505,9 +549,14 @@ async fn collect_endpoint_info(connection: &mut controller::Connection, endpoint
         }
     }
 
-    if let Ok(tlv::TlvItemValue::List(lst)) = connection.read_request2(
-        endpoint, CLUSTER_ID_DESCRIPTOR, CLUSTER_DESCRIPTOR_ATTR_ID_PARTSLIST,
-    ).await {
+    if let Ok(tlv::TlvItemValue::List(lst)) = connection
+        .read_request2(
+            endpoint,
+            CLUSTER_ID_DESCRIPTOR,
+            CLUSTER_DESCRIPTOR_ATTR_ID_PARTSLIST,
+        )
+        .await
+    {
         for item in lst {
             if let tlv::TlvItemValue::Int(v) = item.value {
                 info.parts.push(v as u16);
@@ -515,11 +564,22 @@ async fn collect_endpoint_info(connection: &mut controller::Connection, endpoint
         }
     }
 
-    let server_clusters: Vec<u32> = if let Ok(tlv::TlvItemValue::List(lst)) = connection.read_request2(
-        endpoint, CLUSTER_ID_DESCRIPTOR, CLUSTER_DESCRIPTOR_ATTR_ID_SERVERLIST,
-    ).await {
+    let server_clusters: Vec<u32> = if let Ok(tlv::TlvItemValue::List(lst)) = connection
+        .read_request2(
+            endpoint,
+            CLUSTER_ID_DESCRIPTOR,
+            CLUSTER_DESCRIPTOR_ATTR_ID_SERVERLIST,
+        )
+        .await
+    {
         lst.into_iter()
-            .filter_map(|item| if let tlv::TlvItemValue::Int(v) = item.value { Some(v as u32) } else { None })
+            .filter_map(|item| {
+                if let tlv::TlvItemValue::Int(v) = item.value {
+                    Some(v as u32)
+                } else {
+                    None
+                }
+            })
             .collect()
     } else {
         Vec::new()
@@ -527,24 +587,56 @@ async fn collect_endpoint_info(connection: &mut controller::Connection, endpoint
 
     if server_clusters.contains(&CLUSTER_ID_BRIDGED_DEVICE_BASIC_INFORMATION) {
         let c = CLUSTER_ID_BRIDGED_DEVICE_BASIC_INFORMATION;
-        if let Ok(tlv::TlvItemValue::String(s)) = connection.read_request2(endpoint, c,
-            CLUSTER_BRIDGED_DEVICE_BASIC_INFORMATION_ATTR_ID_VENDORNAME).await {
+        if let Ok(tlv::TlvItemValue::String(s)) = connection
+            .read_request2(
+                endpoint,
+                c,
+                CLUSTER_BRIDGED_DEVICE_BASIC_INFORMATION_ATTR_ID_VENDORNAME,
+            )
+            .await
+        {
             info.vendor_name = Some(s);
         }
-        if let Ok(tlv::TlvItemValue::String(s)) = connection.read_request2(endpoint, c,
-            CLUSTER_BRIDGED_DEVICE_BASIC_INFORMATION_ATTR_ID_PRODUCTNAME).await {
+        if let Ok(tlv::TlvItemValue::String(s)) = connection
+            .read_request2(
+                endpoint,
+                c,
+                CLUSTER_BRIDGED_DEVICE_BASIC_INFORMATION_ATTR_ID_PRODUCTNAME,
+            )
+            .await
+        {
             info.product_name = Some(s);
         }
-        if let Ok(tlv::TlvItemValue::String(s)) = connection.read_request2(endpoint, c,
-            CLUSTER_BRIDGED_DEVICE_BASIC_INFORMATION_ATTR_ID_NODELABEL).await {
-            if !s.is_empty() { info.label = Some(s); }
+        if let Ok(tlv::TlvItemValue::String(s)) = connection
+            .read_request2(
+                endpoint,
+                c,
+                CLUSTER_BRIDGED_DEVICE_BASIC_INFORMATION_ATTR_ID_NODELABEL,
+            )
+            .await
+        {
+            if !s.is_empty() {
+                info.label = Some(s);
+            }
         }
-        if let Ok(tlv::TlvItemValue::String(s)) = connection.read_request2(endpoint, c,
-            CLUSTER_BRIDGED_DEVICE_BASIC_INFORMATION_ATTR_ID_PRODUCTLABEL).await {
+        if let Ok(tlv::TlvItemValue::String(s)) = connection
+            .read_request2(
+                endpoint,
+                c,
+                CLUSTER_BRIDGED_DEVICE_BASIC_INFORMATION_ATTR_ID_PRODUCTLABEL,
+            )
+            .await
+        {
             info.product_label = Some(s);
         }
-        if let Ok(tlv::TlvItemValue::Bool(b)) = connection.read_request2(endpoint, c,
-            CLUSTER_BRIDGED_DEVICE_BASIC_INFORMATION_ATTR_ID_REACHABLE).await {
+        if let Ok(tlv::TlvItemValue::Bool(b)) = connection
+            .read_request2(
+                endpoint,
+                c,
+                CLUSTER_BRIDGED_DEVICE_BASIC_INFORMATION_ATTR_ID_REACHABLE,
+            )
+            .await
+        {
             info.reachable = Some(b);
         }
     }
@@ -552,68 +644,108 @@ async fn collect_endpoint_info(connection: &mut controller::Connection, endpoint
     if server_clusters.contains(&CLUSTER_ID_BASIC_INFORMATION) {
         let c = CLUSTER_ID_BASIC_INFORMATION;
         if info.vendor_name.is_none() {
-            if let Ok(tlv::TlvItemValue::String(s)) = connection.read_request2(endpoint, c,
-                CLUSTER_BASIC_INFORMATION_ATTR_ID_VENDORNAME).await {
+            if let Ok(tlv::TlvItemValue::String(s)) = connection
+                .read_request2(endpoint, c, CLUSTER_BASIC_INFORMATION_ATTR_ID_VENDORNAME)
+                .await
+            {
                 info.vendor_name = Some(s);
             }
         }
         if info.product_name.is_none() {
-            if let Ok(tlv::TlvItemValue::String(s)) = connection.read_request2(endpoint, c,
-                CLUSTER_BASIC_INFORMATION_ATTR_ID_PRODUCTNAME).await {
+            if let Ok(tlv::TlvItemValue::String(s)) = connection
+                .read_request2(endpoint, c, CLUSTER_BASIC_INFORMATION_ATTR_ID_PRODUCTNAME)
+                .await
+            {
                 info.product_name = Some(s);
             }
         }
         if info.label.is_none() {
-            if let Ok(tlv::TlvItemValue::String(s)) = connection.read_request2(endpoint, c,
-                CLUSTER_BASIC_INFORMATION_ATTR_ID_NODELABEL).await {
-                if !s.is_empty() { info.label = Some(s); }
+            if let Ok(tlv::TlvItemValue::String(s)) = connection
+                .read_request2(endpoint, c, CLUSTER_BASIC_INFORMATION_ATTR_ID_NODELABEL)
+                .await
+            {
+                if !s.is_empty() {
+                    info.label = Some(s);
+                }
             }
         }
     }
 
     if server_clusters.contains(&CLUSTER_ID_ON_OFF) {
-        if let Ok(tlv::TlvItemValue::Bool(b)) = connection.read_request2(endpoint,
-            CLUSTER_ID_ON_OFF, CLUSTER_ON_OFF_ATTR_ID_ONOFF).await {
+        if let Ok(tlv::TlvItemValue::Bool(b)) = connection
+            .read_request2(endpoint, CLUSTER_ID_ON_OFF, CLUSTER_ON_OFF_ATTR_ID_ONOFF)
+            .await
+        {
             info.on_off = Some(b);
         }
     }
 
     if server_clusters.contains(&CLUSTER_ID_LEVEL_CONTROL) {
-        if let Ok(tlv::TlvItemValue::Int(v)) = connection.read_request2(endpoint,
-            CLUSTER_ID_LEVEL_CONTROL, CLUSTER_LEVEL_CONTROL_ATTR_ID_CURRENTLEVEL).await {
+        if let Ok(tlv::TlvItemValue::Int(v)) = connection
+            .read_request2(
+                endpoint,
+                CLUSTER_ID_LEVEL_CONTROL,
+                CLUSTER_LEVEL_CONTROL_ATTR_ID_CURRENTLEVEL,
+            )
+            .await
+        {
             info.level = Some(v);
         }
     }
 
     if server_clusters.contains(&CLUSTER_ID_POWER_SOURCE) {
-        let out = connection.read_request2(endpoint,
-            CLUSTER_ID_POWER_SOURCE, CLUSTER_POWER_SOURCE_ATTR_ID_BATCHARGELEVEL).await;
+        let out = connection
+            .read_request2(
+                endpoint,
+                CLUSTER_ID_POWER_SOURCE,
+                CLUSTER_POWER_SOURCE_ATTR_ID_BATCHARGELEVEL,
+            )
+            .await;
         if let Ok(ref val) = out {
             let json = clusters::codec::decode_attribute_json(
-                CLUSTER_ID_POWER_SOURCE, CLUSTER_POWER_SOURCE_ATTR_ID_BATCHARGELEVEL, val);
+                CLUSTER_ID_POWER_SOURCE,
+                CLUSTER_POWER_SOURCE_ATTR_ID_BATCHARGELEVEL,
+                val,
+            );
             info.battery_level = Some(json.trim_matches('"').to_string());
         }
     }
 
     if server_clusters.contains(&CLUSTER_ID_TEMPERATURE_MEASUREMENT) {
-        if let Ok(tlv::TlvItemValue::Int(v)) = connection.read_request2(endpoint,
-            CLUSTER_ID_TEMPERATURE_MEASUREMENT,
-            CLUSTER_TEMPERATURE_MEASUREMENT_ATTR_ID_MEASUREDVALUE).await {
+        if let Ok(tlv::TlvItemValue::Int(v)) = connection
+            .read_request2(
+                endpoint,
+                CLUSTER_ID_TEMPERATURE_MEASUREMENT,
+                CLUSTER_TEMPERATURE_MEASUREMENT_ATTR_ID_MEASUREDVALUE,
+            )
+            .await
+        {
             info.temperature = Some(v as i64);
         }
     }
 
     if server_clusters.contains(&CLUSTER_ID_OCCUPANCY_SENSING) {
-        if let Ok(tlv::TlvItemValue::Int(v)) = connection.read_request2(endpoint,
-            CLUSTER_ID_OCCUPANCY_SENSING, CLUSTER_OCCUPANCY_SENSING_ATTR_ID_OCCUPANCY).await {
+        if let Ok(tlv::TlvItemValue::Int(v)) = connection
+            .read_request2(
+                endpoint,
+                CLUSTER_ID_OCCUPANCY_SENSING,
+                CLUSTER_OCCUPANCY_SENSING_ATTR_ID_OCCUPANCY,
+            )
+            .await
+        {
             info.occupancy = Some(v);
         }
     }
 
     if server_clusters.contains(&CLUSTER_ID_ILLUMINANCE_MEASUREMENT) {
-        if let Ok(tlv::TlvItemValue::Int(v)) = connection.read_request2(endpoint,
-            CLUSTER_ID_ILLUMINANCE_MEASUREMENT,
-            CLUSTER_ILLUMINANCE_MEASUREMENT_ATTR_ID_MEASUREDVALUE).await {
+        if let Ok(tlv::TlvItemValue::Int(v)) = connection
+            .read_request2(
+                endpoint,
+                CLUSTER_ID_ILLUMINANCE_MEASUREMENT,
+                CLUSTER_ILLUMINANCE_MEASUREMENT_ATTR_ID_MEASUREDVALUE,
+            )
+            .await
+        {
             info.illuminance = Some(v);
         }
     }
@@ -622,11 +754,13 @@ async fn collect_endpoint_info(connection: &mut controller::Connection, endpoint
 }
 
 async fn collect_rooms(connection: &mut controller::Connection) -> Vec<(String, Vec<u16>)> {
-    let out = connection.read_request2(
-        1,
-        clusters::defs::CLUSTER_ID_ACTIONS,
-        clusters::defs::CLUSTER_ACTIONS_ATTR_ID_ENDPOINTLISTS,
-    ).await;
+    let out = connection
+        .read_request2(
+            1,
+            clusters::defs::CLUSTER_ID_ACTIONS,
+            clusters::defs::CLUSTER_ACTIONS_ATTR_ID_ENDPOINTLISTS,
+        )
+        .await;
     if let Ok(ref val) = out {
         let json_str = clusters::codec::decode_attribute_json(
             clusters::defs::CLUSTER_ID_ACTIONS,
@@ -635,15 +769,19 @@ async fn collect_rooms(connection: &mut controller::Connection) -> Vec<(String, 
         );
         if let Ok(arr) = serde_json::from_str::<serde_json::Value>(&json_str) {
             if let Some(arr) = arr.as_array() {
-                return arr.iter().filter_map(|item| {
-                    let name = item.get("name")?.as_str()?.to_string();
-                    let endpoints: Vec<u16> = item.get("endpoints")?
-                        .as_array()?
-                        .iter()
-                        .filter_map(|v| v.as_u64().map(|n| n as u16))
-                        .collect();
-                    Some((name, endpoints))
-                }).collect();
+                return arr
+                    .iter()
+                    .filter_map(|item| {
+                        let name = item.get("name")?.as_str()?.to_string();
+                        let endpoints: Vec<u16> = item
+                            .get("endpoints")?
+                            .as_array()?
+                            .iter()
+                            .filter_map(|v| v.as_u64().map(|n| n as u16))
+                            .collect();
+                        Some((name, endpoints))
+                    })
+                    .collect();
             }
         }
     }
@@ -660,14 +798,19 @@ fn format_endpoint_summary(info: &EndpointInfo) -> String {
     }
 
     // Primary device type: skip Bridged Node (0x13) and Root Node (0x16)
-    let primary_dt = info.device_types.iter()
+    let primary_dt = info
+        .device_types
+        .iter()
         .find(|(id, _)| *id != 0x13 && *id != 0x16)
         .or_else(|| info.device_types.first());
     if let Some((_, name)) = primary_dt {
         segments.push(name.clone());
     }
 
-    let product = info.product_label.as_deref().or(info.product_name.as_deref());
+    let product = info
+        .product_label
+        .as_deref()
+        .or(info.product_name.as_deref());
     let vendor = info.vendor_name.as_deref();
     match (product, vendor) {
         (Some(p), Some(v)) => segments.push(format!("{} ({})", p, v)),
@@ -676,7 +819,11 @@ fn format_endpoint_summary(info: &EndpointInfo) -> String {
     }
 
     if let Some(on) = info.on_off {
-        segments.push(if on { "ON".to_string() } else { "off".to_string() });
+        segments.push(if on {
+            "ON".to_string()
+        } else {
+            "off".to_string()
+        });
     }
     if let Some(lv) = info.level {
         segments.push(format!("lv:{}", lv));
@@ -724,19 +871,29 @@ fn print_endpoint_tree(
                 } else {
                     format!("{}|   ", children_prefix)
                 };
-                print_endpoint_tree(infos, children_map, child, &child_node_prefix, &child_children_prefix);
+                print_endpoint_tree(
+                    infos,
+                    children_map,
+                    child,
+                    &child_node_prefix,
+                    &child_children_prefix,
+                );
             }
         }
     }
 }
 
 async fn list_devices(connection: &mut controller::Connection) {
-    use std::collections::HashMap;
     use clusters::defs::*;
+    use std::collections::HashMap;
 
-    let all_eps_tlv = connection.read_request2(
-        0, CLUSTER_ID_DESCRIPTOR, CLUSTER_DESCRIPTOR_ATTR_ID_PARTSLIST,
-    ).await;
+    let all_eps_tlv = connection
+        .read_request2(
+            0,
+            CLUSTER_ID_DESCRIPTOR,
+            CLUSTER_DESCRIPTOR_ATTR_ID_PARTSLIST,
+        )
+        .await;
     let mut all_endpoints: Vec<u16> = vec![0];
     if let Ok(tlv::TlvItemValue::List(lst)) = all_eps_tlv {
         for item in lst {
@@ -767,18 +924,38 @@ async fn list_devices(connection: &mut controller::Connection) {
     }
 
     // Print bridge info from ep0
-    let sw_ver = connection.read_request2(0, CLUSTER_ID_BASIC_INFORMATION,
-        CLUSTER_BASIC_INFORMATION_ATTR_ID_SOFTWAREVERSIONSTRING).await;
-    let serial = connection.read_request2(0, CLUSTER_ID_BASIC_INFORMATION,
-        CLUSTER_BASIC_INFORMATION_ATTR_ID_SERIALNUMBER).await;
-    let sw_str = if let Ok(tlv::TlvItemValue::String(s)) = sw_ver { s } else { String::new() };
-    let serial_str = if let Ok(tlv::TlvItemValue::String(s)) = serial { s } else { String::new() };
+    let sw_ver = connection
+        .read_request2(
+            0,
+            CLUSTER_ID_BASIC_INFORMATION,
+            CLUSTER_BASIC_INFORMATION_ATTR_ID_SOFTWAREVERSIONSTRING,
+        )
+        .await;
+    let serial = connection
+        .read_request2(
+            0,
+            CLUSTER_ID_BASIC_INFORMATION,
+            CLUSTER_BASIC_INFORMATION_ATTR_ID_SERIALNUMBER,
+        )
+        .await;
+    let sw_str = if let Ok(tlv::TlvItemValue::String(s)) = sw_ver {
+        s
+    } else {
+        String::new()
+    };
+    let serial_str = if let Ok(tlv::TlvItemValue::String(s)) = serial {
+        s
+    } else {
+        String::new()
+    };
 
     let bridge_label = infos.get(&0).and_then(|i| i.label.clone());
     let bridge_product = infos.get(&0).and_then(|i| i.product_name.clone());
     let bridge_vendor = infos.get(&0).and_then(|i| i.vendor_name.clone());
     let bridge_display = match (bridge_label, bridge_product, bridge_vendor) {
-        (Some(label), Some(product), Some(vendor)) => format!("{} ({}) by {}", label, product, vendor),
+        (Some(label), Some(product), Some(vendor)) => {
+            format!("{} ({}) by {}", label, product, vendor)
+        }
         (Some(label), Some(product), None) => format!("{} ({})", label, product),
         (Some(label), None, _) => label,
         (None, Some(product), Some(vendor)) => format!("{} by {}", product, vendor),
@@ -786,8 +963,12 @@ async fn list_devices(connection: &mut controller::Connection) {
         _ => "Unknown".to_string(),
     };
     print!("Bridge: {}", bridge_display);
-    if !sw_str.is_empty() { print!("  sw {}", sw_str); }
-    if !serial_str.is_empty() { print!("  serial {}", serial_str); }
+    if !sw_str.is_empty() {
+        print!("  sw {}", sw_str);
+    }
+    if !serial_str.is_empty() {
+        print!("  serial {}", serial_str);
+    }
     println!();
 
     // Print rooms
@@ -795,13 +976,22 @@ async fn list_devices(connection: &mut controller::Connection) {
         println!("\nRooms:");
         let max_name_len = rooms.iter().map(|(n, _)| n.len()).max().unwrap_or(0);
         for (room_name, eps) in &rooms {
-            let device_names: Vec<String> = eps.iter().filter_map(|ep| {
-                let info = infos.get(ep)?;
-                info.label.clone()
-                    .or_else(|| info.product_label.clone())
-                    .or_else(|| info.product_name.clone())
-            }).collect();
-            println!("  {:<width$}  {}", room_name, device_names.join(", "), width = max_name_len);
+            let device_names: Vec<String> = eps
+                .iter()
+                .filter_map(|ep| {
+                    let info = infos.get(ep)?;
+                    info.label
+                        .clone()
+                        .or_else(|| info.product_label.clone())
+                        .or_else(|| info.product_name.clone())
+                })
+                .collect();
+            println!(
+                "  {:<width$}  {}",
+                room_name,
+                device_names.join(", "),
+                width = max_name_len
+            );
         }
     }
 
@@ -816,9 +1006,15 @@ async fn list_devices(connection: &mut controller::Connection) {
     let mut direct_parent: HashMap<u16, u16> = HashMap::new();
     for (&ep, parents) in &all_parents {
         // Pick the deepest ancestor: the parent contained by the most other parents in the set
-        let best = parents.iter().max_by_key(|&&p| {
-            parents.iter().filter(|&&q| q != p && infos.get(&q).is_some_and(|qi| qi.parts.contains(&p))).count()
-        }).copied();
+        let best = parents
+            .iter()
+            .max_by_key(|&&p| {
+                parents
+                    .iter()
+                    .filter(|&&q| q != p && infos.get(&q).is_some_and(|qi| qi.parts.contains(&p)))
+                    .count()
+            })
+            .copied();
         if let Some(b) = best {
             direct_parent.insert(ep, b);
         }
@@ -832,7 +1028,8 @@ async fn list_devices(connection: &mut controller::Connection) {
         children.sort();
     }
 
-    let mut roots: Vec<u16> = all_endpoints.iter()
+    let mut roots: Vec<u16> = all_endpoints
+        .iter()
         .filter(|&&ep| !direct_parent.contains_key(&ep))
         .copied()
         .collect();

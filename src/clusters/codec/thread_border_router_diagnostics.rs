@@ -9,7 +9,6 @@ use crate::tlv;
 use anyhow;
 use serde_json;
 
-
 // Enum definitions
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -88,14 +87,17 @@ impl From<ThreadBorderRouterFault> for u8 {
 /// Decode BrStatus attribute (0x0000)
 pub fn decode_br_status(inp: &tlv::TlvItemValue) -> anyhow::Result<BorderRouterOperationalStatus> {
     if let tlv::TlvItemValue::Int(v) = inp {
-        BorderRouterOperationalStatus::from_u8(*v as u8).ok_or_else(|| anyhow::anyhow!("Invalid enum value"))
+        BorderRouterOperationalStatus::from_u8(*v as u8)
+            .ok_or_else(|| anyhow::anyhow!("Invalid enum value"))
     } else {
         Err(anyhow::anyhow!("Expected Integer"))
     }
 }
 
 /// Decode ActiveTbrFaultsList attribute (0x0001)
-pub fn decode_active_tbr_faults_list(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<ThreadBorderRouterFault>> {
+pub fn decode_active_tbr_faults_list(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<Vec<ThreadBorderRouterFault>> {
     let mut res = Vec::new();
     if let tlv::TlvItemValue::List(v) = inp {
         for item in v {
@@ -109,7 +111,6 @@ pub fn decode_active_tbr_faults_list(inp: &tlv::TlvItemValue) -> anyhow::Result<
     Ok(res)
 }
 
-
 // JSON dispatcher function
 
 /// Decode attribute value and return as JSON string
@@ -121,25 +122,28 @@ pub fn decode_active_tbr_faults_list(inp: &tlv::TlvItemValue) -> anyhow::Result<
 ///
 /// # Returns
 /// JSON string representation of the decoded value or error
-pub fn decode_attribute_json(cluster_id: u32, attribute_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_attribute_json(
+    cluster_id: u32,
+    attribute_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     // Verify this is the correct cluster
     if ![0x0454].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x0454], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x0454], got {}\"}}",
+            cluster_id
+        );
     }
 
     match attribute_id {
-        0x0000 => {
-            match decode_br_status(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0001 => {
-            match decode_active_tbr_faults_list(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x0000 => match decode_br_status(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0001 => match decode_active_tbr_faults_list(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown attribute ID: {}\"}}", attribute_id),
     }
 }
@@ -149,23 +153,31 @@ pub fn decode_attribute_json(cluster_id: u32, attribute_id: u32, tlv_value: &cra
 /// # Returns
 /// Vector of tuples containing (attribute_id, attribute_name)
 pub fn get_attribute_list() -> Vec<(u32, &'static str)> {
-    vec![
-        (0x0000, "BrStatus"),
-        (0x0001, "ActiveTbrFaultsList"),
-    ]
+    vec![(0x0000, "BrStatus"), (0x0001, "ActiveTbrFaultsList")]
 }
 
 // Typed facade (invokes + reads)
 
 /// Read `BrStatus` attribute from cluster `Thread Border Router Diagnostics`.
-pub async fn read_br_status(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<BorderRouterOperationalStatus> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_THREAD_BORDER_ROUTER_DIAGNOSTICS, crate::clusters::defs::CLUSTER_THREAD_BORDER_ROUTER_DIAGNOSTICS_ATTR_ID_BRSTATUS).await?;
+pub async fn read_br_status(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<BorderRouterOperationalStatus> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_THREAD_BORDER_ROUTER_DIAGNOSTICS,
+            crate::clusters::defs::CLUSTER_THREAD_BORDER_ROUTER_DIAGNOSTICS_ATTR_ID_BRSTATUS,
+        )
+        .await?;
     decode_br_status(&tlv)
 }
 
 /// Read `ActiveTbrFaultsList` attribute from cluster `Thread Border Router Diagnostics`.
-pub async fn read_active_tbr_faults_list(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<ThreadBorderRouterFault>> {
+pub async fn read_active_tbr_faults_list(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<ThreadBorderRouterFault>> {
     let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_THREAD_BORDER_ROUTER_DIAGNOSTICS, crate::clusters::defs::CLUSTER_THREAD_BORDER_ROUTER_DIAGNOSTICS_ATTR_ID_ACTIVETBRFAULTSLIST).await?;
     decode_active_tbr_faults_list(&tlv)
 }
-

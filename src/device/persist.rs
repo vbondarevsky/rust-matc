@@ -1,21 +1,26 @@
 use std::collections::{HashMap, HashSet};
-use std::sync::Arc;
 use std::sync::atomic::AtomicU32;
+use std::sync::Arc;
 
 use anyhow::{Context, Result};
 
 use crate::fabric;
 use crate::util::fileutil::write_atomically;
 
+use super::types::{
+    AttributeOverride, DeviceConfig, FabricInfo, PersistedDeviceState, PersistedFabricState,
+};
 use super::Device;
-use super::types::{AttributeOverride, DeviceConfig, FabricInfo, PersistedDeviceState, PersistedFabricState};
 
 static PERSISTED_ATTRIBUTES: &[(u16, u32, u32)] = &[];
 
 impl Device {
     pub(crate) fn collect_attribute_overrides(&self) -> Vec<AttributeOverride> {
         let mut overrides = Vec::new();
-        for &(endpoint, cluster, attribute) in PERSISTED_ATTRIBUTES.iter().chain(self.extra_persisted.iter()) {
+        for &(endpoint, cluster, attribute) in PERSISTED_ATTRIBUTES
+            .iter()
+            .chain(self.extra_persisted.iter())
+        {
             if let Some(tlv) = self.attributes.get(&(endpoint, cluster, attribute)) {
                 overrides.push(AttributeOverride {
                     endpoint,
@@ -235,9 +240,15 @@ impl Device {
         // Old JSON files may still contain Fabrics/CommissionedFabrics entries here;
         // they are overwritten by rebuild_fabrics_attribute() below.
         for ov in &state.attribute_overrides {
-            let tlv = hex::decode(&ov.tlv_hex)
-                .with_context(|| format!("Bad tlv_hex for ({},{},{})", ov.endpoint, ov.cluster, ov.attribute))?;
-            device.attributes.insert((ov.endpoint, ov.cluster, ov.attribute), tlv);
+            let tlv = hex::decode(&ov.tlv_hex).with_context(|| {
+                format!(
+                    "Bad tlv_hex for ({},{},{})",
+                    ov.endpoint, ov.cluster, ov.attribute
+                )
+            })?;
+            device
+                .attributes
+                .insert((ov.endpoint, ov.cluster, ov.attribute), tlv);
         }
 
         device.restored_attributes = state.attribute_overrides;

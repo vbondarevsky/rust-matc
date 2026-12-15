@@ -27,7 +27,9 @@ async fn main() -> Result<()> {
     };
     let devman = manager::open(DATA_DIR, Some(defaults)).await?;
 
-    let conn = devman.commission("192.168.1.21:5540", 123456, NODE_ID, NAME).await?;
+    let conn = devman
+        .commission("192.168.1.21:5540", 123456, NODE_ID, NAME)
+        .await?;
     let endpoints = descriptor_cluster::read_parts_list(&conn, 0).await?;
     println!("Endpoints: {:?}", endpoints);
 

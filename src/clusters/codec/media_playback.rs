@@ -9,9 +9,8 @@ use crate::tlv;
 use anyhow;
 use serde_json;
 
-
 // Import serialization helpers for octet strings
-use crate::clusters::helpers::{serialize_opt_bytes_as_hex};
+use crate::clusters::helpers::serialize_opt_bytes_as_hex;
 
 // Enum definitions
 
@@ -201,9 +200,11 @@ pub struct Track {
 pub fn encode_rewind(audio_advance_unmuted: bool) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::Bool(audio_advance_unmuted)).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::Bool(audio_advance_unmuted),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
@@ -212,9 +213,11 @@ pub fn encode_rewind(audio_advance_unmuted: bool) -> anyhow::Result<Vec<u8>> {
 pub fn encode_fast_forward(audio_advance_unmuted: bool) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::Bool(audio_advance_unmuted)).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::Bool(audio_advance_unmuted),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
@@ -223,9 +226,11 @@ pub fn encode_fast_forward(audio_advance_unmuted: bool) -> anyhow::Result<Vec<u8
 pub fn encode_skip_forward(delta_position_milliseconds: u64) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt64(delta_position_milliseconds)).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::UInt64(delta_position_milliseconds),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
@@ -234,9 +239,11 @@ pub fn encode_skip_forward(delta_position_milliseconds: u64) -> anyhow::Result<V
 pub fn encode_skip_backward(delta_position_milliseconds: u64) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt64(delta_position_milliseconds)).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::UInt64(delta_position_milliseconds),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
@@ -245,20 +252,29 @@ pub fn encode_skip_backward(delta_position_milliseconds: u64) -> anyhow::Result<
 pub fn encode_seek(position: u64) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt64(position)).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::UInt64(position),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
 
 /// Encode ActivateAudioTrack command (0x0C)
-pub fn encode_activate_audio_track(track_id: String, audio_output_index: Option<u8>) -> anyhow::Result<Vec<u8>> {
+pub fn encode_activate_audio_track(
+    track_id: String,
+    audio_output_index: Option<u8>,
+) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::String(track_id)).into(),
-        (1, tlv::TlvItemValueEnc::UInt8(audio_output_index.unwrap_or(0))).into(),
+            (0, tlv::TlvItemValueEnc::String(track_id)).into(),
+            (
+                1,
+                tlv::TlvItemValueEnc::UInt8(audio_output_index.unwrap_or(0)),
+            )
+                .into(),
         ]),
     };
     Ok(tlv.encode()?)
@@ -268,9 +284,11 @@ pub fn encode_activate_audio_track(track_id: String, audio_output_index: Option<
 pub fn encode_activate_text_track(track_id: String) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::String(track_id)).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::String(track_id),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
@@ -305,20 +323,25 @@ pub fn decode_duration(inp: &tlv::TlvItemValue) -> anyhow::Result<Option<u64>> {
 }
 
 /// Decode SampledPosition attribute (0x0003)
-pub fn decode_sampled_position(inp: &tlv::TlvItemValue) -> anyhow::Result<Option<PlaybackPosition>> {
+pub fn decode_sampled_position(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<Option<PlaybackPosition>> {
     if let tlv::TlvItemValue::List(_fields) = inp {
         // Struct with fields
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(Some(PlaybackPosition {
-                updated_at: item.get_int(&[0]),
-                position: item.get_int(&[1]),
+            updated_at: item.get_int(&[0]),
+            position: item.get_int(&[1]),
         }))
     //} else if let tlv::TlvItemValue::Null = inp {
     //    // Null value for nullable struct
     //    Ok(None)
     } else {
-    Ok(None)
-    //    Err(anyhow::anyhow!("Expected struct fields or null"))
+        Ok(None)
+        //    Err(anyhow::anyhow!("Expected struct fields or null"))
     }
 }
 
@@ -353,39 +376,54 @@ pub fn decode_seek_range_start(inp: &tlv::TlvItemValue) -> anyhow::Result<Option
 pub fn decode_active_audio_track(inp: &tlv::TlvItemValue) -> anyhow::Result<Option<Track>> {
     if let tlv::TlvItemValue::List(_fields) = inp {
         // Struct with fields
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(Some(Track {
-                id: item.get_string_owned(&[0]),
-                track_attributes: {
-                    if let Some(nested_tlv) = item.get(&[1]) {
-                        if let tlv::TlvItemValue::List(_) = nested_tlv {
-                            let nested_item = tlv::TlvItem { tag: 1, value: nested_tlv.clone() };
-                            Some(TrackAttributes {
-                language_code: nested_item.get_string_owned(&[0]),
-                characteristics: {
-                    if let Some(tlv::TlvItemValue::List(l)) = nested_item.get(&[1]) {
-                        let items: Vec<Characteristic> = l.iter().filter_map(|e| { if let tlv::TlvItemValue::Int(v) = &e.value { Characteristic::from_u8(*v as u8) } else { None } }).collect();
-                        Some(items)
+            id: item.get_string_owned(&[0]),
+            track_attributes: {
+                if let Some(nested_tlv) = item.get(&[1]) {
+                    if let tlv::TlvItemValue::List(_) = nested_tlv {
+                        let nested_item = tlv::TlvItem {
+                            tag: 1,
+                            value: nested_tlv.clone(),
+                        };
+                        Some(TrackAttributes {
+                            language_code: nested_item.get_string_owned(&[0]),
+                            characteristics: {
+                                if let Some(tlv::TlvItemValue::List(l)) = nested_item.get(&[1]) {
+                                    let items: Vec<Characteristic> = l
+                                        .iter()
+                                        .filter_map(|e| {
+                                            if let tlv::TlvItemValue::Int(v) = &e.value {
+                                                Characteristic::from_u8(*v as u8)
+                                            } else {
+                                                None
+                                            }
+                                        })
+                                        .collect();
+                                    Some(items)
+                                } else {
+                                    None
+                                }
+                            },
+                            display_name: nested_item.get_string_owned(&[2]),
+                        })
                     } else {
                         None
                     }
-                },
-                display_name: nested_item.get_string_owned(&[2]),
-                            })
-                        } else {
-                            None
-                        }
-                    } else {
-                        None
-                    }
-                },
+                } else {
+                    None
+                }
+            },
         }))
     //} else if let tlv::TlvItemValue::Null = inp {
     //    // Null value for nullable struct
     //    Ok(None)
     } else {
-    Ok(None)
-    //    Err(anyhow::anyhow!("Expected struct fields or null"))
+        Ok(None)
+        //    Err(anyhow::anyhow!("Expected struct fields or null"))
     }
 }
 
@@ -399,18 +437,31 @@ pub fn decode_available_audio_tracks(inp: &tlv::TlvItemValue) -> anyhow::Result<
                 track_attributes: {
                     if let Some(nested_tlv) = item.get(&[1]) {
                         if let tlv::TlvItemValue::List(_) = nested_tlv {
-                            let nested_item = tlv::TlvItem { tag: 1, value: nested_tlv.clone() };
+                            let nested_item = tlv::TlvItem {
+                                tag: 1,
+                                value: nested_tlv.clone(),
+                            };
                             Some(TrackAttributes {
-                language_code: nested_item.get_string_owned(&[0]),
-                characteristics: {
-                    if let Some(tlv::TlvItemValue::List(l)) = nested_item.get(&[1]) {
-                        let items: Vec<Characteristic> = l.iter().filter_map(|e| { if let tlv::TlvItemValue::Int(v) = &e.value { Characteristic::from_u8(*v as u8) } else { None } }).collect();
-                        Some(items)
-                    } else {
-                        None
-                    }
-                },
-                display_name: nested_item.get_string_owned(&[2]),
+                                language_code: nested_item.get_string_owned(&[0]),
+                                characteristics: {
+                                    if let Some(tlv::TlvItemValue::List(l)) = nested_item.get(&[1])
+                                    {
+                                        let items: Vec<Characteristic> = l
+                                            .iter()
+                                            .filter_map(|e| {
+                                                if let tlv::TlvItemValue::Int(v) = &e.value {
+                                                    Characteristic::from_u8(*v as u8)
+                                                } else {
+                                                    None
+                                                }
+                                            })
+                                            .collect();
+                                        Some(items)
+                                    } else {
+                                        None
+                                    }
+                                },
+                                display_name: nested_item.get_string_owned(&[2]),
                             })
                         } else {
                             None
@@ -429,39 +480,54 @@ pub fn decode_available_audio_tracks(inp: &tlv::TlvItemValue) -> anyhow::Result<
 pub fn decode_active_text_track(inp: &tlv::TlvItemValue) -> anyhow::Result<Option<Track>> {
     if let tlv::TlvItemValue::List(_fields) = inp {
         // Struct with fields
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(Some(Track {
-                id: item.get_string_owned(&[0]),
-                track_attributes: {
-                    if let Some(nested_tlv) = item.get(&[1]) {
-                        if let tlv::TlvItemValue::List(_) = nested_tlv {
-                            let nested_item = tlv::TlvItem { tag: 1, value: nested_tlv.clone() };
-                            Some(TrackAttributes {
-                language_code: nested_item.get_string_owned(&[0]),
-                characteristics: {
-                    if let Some(tlv::TlvItemValue::List(l)) = nested_item.get(&[1]) {
-                        let items: Vec<Characteristic> = l.iter().filter_map(|e| { if let tlv::TlvItemValue::Int(v) = &e.value { Characteristic::from_u8(*v as u8) } else { None } }).collect();
-                        Some(items)
+            id: item.get_string_owned(&[0]),
+            track_attributes: {
+                if let Some(nested_tlv) = item.get(&[1]) {
+                    if let tlv::TlvItemValue::List(_) = nested_tlv {
+                        let nested_item = tlv::TlvItem {
+                            tag: 1,
+                            value: nested_tlv.clone(),
+                        };
+                        Some(TrackAttributes {
+                            language_code: nested_item.get_string_owned(&[0]),
+                            characteristics: {
+                                if let Some(tlv::TlvItemValue::List(l)) = nested_item.get(&[1]) {
+                                    let items: Vec<Characteristic> = l
+                                        .iter()
+                                        .filter_map(|e| {
+                                            if let tlv::TlvItemValue::Int(v) = &e.value {
+                                                Characteristic::from_u8(*v as u8)
+                                            } else {
+                                                None
+                                            }
+                                        })
+                                        .collect();
+                                    Some(items)
+                                } else {
+                                    None
+                                }
+                            },
+                            display_name: nested_item.get_string_owned(&[2]),
+                        })
                     } else {
                         None
                     }
-                },
-                display_name: nested_item.get_string_owned(&[2]),
-                            })
-                        } else {
-                            None
-                        }
-                    } else {
-                        None
-                    }
-                },
+                } else {
+                    None
+                }
+            },
         }))
     //} else if let tlv::TlvItemValue::Null = inp {
     //    // Null value for nullable struct
     //    Ok(None)
     } else {
-    Ok(None)
-    //    Err(anyhow::anyhow!("Expected struct fields or null"))
+        Ok(None)
+        //    Err(anyhow::anyhow!("Expected struct fields or null"))
     }
 }
 
@@ -475,18 +541,31 @@ pub fn decode_available_text_tracks(inp: &tlv::TlvItemValue) -> anyhow::Result<V
                 track_attributes: {
                     if let Some(nested_tlv) = item.get(&[1]) {
                         if let tlv::TlvItemValue::List(_) = nested_tlv {
-                            let nested_item = tlv::TlvItem { tag: 1, value: nested_tlv.clone() };
+                            let nested_item = tlv::TlvItem {
+                                tag: 1,
+                                value: nested_tlv.clone(),
+                            };
                             Some(TrackAttributes {
-                language_code: nested_item.get_string_owned(&[0]),
-                characteristics: {
-                    if let Some(tlv::TlvItemValue::List(l)) = nested_item.get(&[1]) {
-                        let items: Vec<Characteristic> = l.iter().filter_map(|e| { if let tlv::TlvItemValue::Int(v) = &e.value { Characteristic::from_u8(*v as u8) } else { None } }).collect();
-                        Some(items)
-                    } else {
-                        None
-                    }
-                },
-                display_name: nested_item.get_string_owned(&[2]),
+                                language_code: nested_item.get_string_owned(&[0]),
+                                characteristics: {
+                                    if let Some(tlv::TlvItemValue::List(l)) = nested_item.get(&[1])
+                                    {
+                                        let items: Vec<Characteristic> = l
+                                            .iter()
+                                            .filter_map(|e| {
+                                                if let tlv::TlvItemValue::Int(v) = &e.value {
+                                                    Characteristic::from_u8(*v as u8)
+                                                } else {
+                                                    None
+                                                }
+                                            })
+                                            .collect();
+                                        Some(items)
+                                    } else {
+                                        None
+                                    }
+                                },
+                                display_name: nested_item.get_string_owned(&[2]),
                             })
                         } else {
                             None
@@ -501,7 +580,6 @@ pub fn decode_available_text_tracks(inp: &tlv::TlvItemValue) -> anyhow::Result<V
     Ok(res)
 }
 
-
 // JSON dispatcher function
 
 /// Decode attribute value and return as JSON string
@@ -513,79 +591,64 @@ pub fn decode_available_text_tracks(inp: &tlv::TlvItemValue) -> anyhow::Result<V
 ///
 /// # Returns
 /// JSON string representation of the decoded value or error
-pub fn decode_attribute_json(cluster_id: u32, attribute_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_attribute_json(
+    cluster_id: u32,
+    attribute_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     // Verify this is the correct cluster
     if ![0x0506].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x0506], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x0506], got {}\"}}",
+            cluster_id
+        );
     }
 
     match attribute_id {
-        0x0000 => {
-            match decode_current_state(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0001 => {
-            match decode_start_time(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0002 => {
-            match decode_duration(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0003 => {
-            match decode_sampled_position(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0004 => {
-            match decode_playback_speed(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0005 => {
-            match decode_seek_range_end(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0006 => {
-            match decode_seek_range_start(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0007 => {
-            match decode_active_audio_track(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0008 => {
-            match decode_available_audio_tracks(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0009 => {
-            match decode_active_text_track(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x000A => {
-            match decode_available_text_tracks(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x0000 => match decode_current_state(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0001 => match decode_start_time(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0002 => match decode_duration(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0003 => match decode_sampled_position(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0004 => match decode_playback_speed(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0005 => match decode_seek_range_end(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0006 => match decode_seek_range_start(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0007 => match decode_active_audio_track(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0008 => match decode_available_audio_tracks(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0009 => match decode_active_text_track(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x000A => match decode_available_text_tracks(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown attribute ID: {}\"}}", attribute_id),
     }
 }
@@ -659,28 +722,64 @@ pub fn get_command_schema(cmd_id: u32) -> Option<Vec<crate::clusters::codec::Com
         0x03 => Some(vec![]),
         0x04 => Some(vec![]),
         0x05 => Some(vec![]),
-        0x06 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "audio_advance_unmuted", kind: crate::clusters::codec::FieldKind::Bool, optional: false, nullable: false },
-        ]),
-        0x07 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "audio_advance_unmuted", kind: crate::clusters::codec::FieldKind::Bool, optional: false, nullable: false },
-        ]),
-        0x08 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "delta_position_milliseconds", kind: crate::clusters::codec::FieldKind::U64, optional: false, nullable: false },
-        ]),
-        0x09 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "delta_position_milliseconds", kind: crate::clusters::codec::FieldKind::U64, optional: false, nullable: false },
-        ]),
-        0x0B => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "position", kind: crate::clusters::codec::FieldKind::U64, optional: false, nullable: false },
-        ]),
+        0x06 => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "audio_advance_unmuted",
+            kind: crate::clusters::codec::FieldKind::Bool,
+            optional: false,
+            nullable: false,
+        }]),
+        0x07 => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "audio_advance_unmuted",
+            kind: crate::clusters::codec::FieldKind::Bool,
+            optional: false,
+            nullable: false,
+        }]),
+        0x08 => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "delta_position_milliseconds",
+            kind: crate::clusters::codec::FieldKind::U64,
+            optional: false,
+            nullable: false,
+        }]),
+        0x09 => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "delta_position_milliseconds",
+            kind: crate::clusters::codec::FieldKind::U64,
+            optional: false,
+            nullable: false,
+        }]),
+        0x0B => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "position",
+            kind: crate::clusters::codec::FieldKind::U64,
+            optional: false,
+            nullable: false,
+        }]),
         0x0C => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "track_id", kind: crate::clusters::codec::FieldKind::String, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "audio_output_index", kind: crate::clusters::codec::FieldKind::U8, optional: false, nullable: true },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "track_id",
+                kind: crate::clusters::codec::FieldKind::String,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "audio_output_index",
+                kind: crate::clusters::codec::FieldKind::U8,
+                optional: false,
+                nullable: true,
+            },
         ]),
-        0x0D => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "track_id", kind: crate::clusters::codec::FieldKind::String, optional: false, nullable: false },
-        ]),
+        0x0D => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "track_id",
+            kind: crate::clusters::codec::FieldKind::String,
+            optional: false,
+            nullable: false,
+        }]),
         0x0E => Some(vec![]),
         _ => None,
     }
@@ -695,33 +794,38 @@ pub fn encode_command_json(cmd_id: u32, args: &serde_json::Value) -> anyhow::Res
         0x04 => Ok(vec![]),
         0x05 => Ok(vec![]),
         0x06 => {
-        let audio_advance_unmuted = crate::clusters::codec::json_util::get_bool(args, "audio_advance_unmuted")?;
-        encode_rewind(audio_advance_unmuted)
+            let audio_advance_unmuted =
+                crate::clusters::codec::json_util::get_bool(args, "audio_advance_unmuted")?;
+            encode_rewind(audio_advance_unmuted)
         }
         0x07 => {
-        let audio_advance_unmuted = crate::clusters::codec::json_util::get_bool(args, "audio_advance_unmuted")?;
-        encode_fast_forward(audio_advance_unmuted)
+            let audio_advance_unmuted =
+                crate::clusters::codec::json_util::get_bool(args, "audio_advance_unmuted")?;
+            encode_fast_forward(audio_advance_unmuted)
         }
         0x08 => {
-        let delta_position_milliseconds = crate::clusters::codec::json_util::get_u64(args, "delta_position_milliseconds")?;
-        encode_skip_forward(delta_position_milliseconds)
+            let delta_position_milliseconds =
+                crate::clusters::codec::json_util::get_u64(args, "delta_position_milliseconds")?;
+            encode_skip_forward(delta_position_milliseconds)
         }
         0x09 => {
-        let delta_position_milliseconds = crate::clusters::codec::json_util::get_u64(args, "delta_position_milliseconds")?;
-        encode_skip_backward(delta_position_milliseconds)
+            let delta_position_milliseconds =
+                crate::clusters::codec::json_util::get_u64(args, "delta_position_milliseconds")?;
+            encode_skip_backward(delta_position_milliseconds)
         }
         0x0B => {
-        let position = crate::clusters::codec::json_util::get_u64(args, "position")?;
-        encode_seek(position)
+            let position = crate::clusters::codec::json_util::get_u64(args, "position")?;
+            encode_seek(position)
         }
         0x0C => {
-        let track_id = crate::clusters::codec::json_util::get_string(args, "track_id")?;
-        let audio_output_index = crate::clusters::codec::json_util::get_opt_u8(args, "audio_output_index")?;
-        encode_activate_audio_track(track_id, audio_output_index)
+            let track_id = crate::clusters::codec::json_util::get_string(args, "track_id")?;
+            let audio_output_index =
+                crate::clusters::codec::json_util::get_opt_u8(args, "audio_output_index")?;
+            encode_activate_audio_track(track_id, audio_output_index)
         }
         0x0D => {
-        let track_id = crate::clusters::codec::json_util::get_string(args, "track_id")?;
-        encode_activate_text_track(track_id)
+            let track_id = crate::clusters::codec::json_util::get_string(args, "track_id")?;
+            encode_activate_text_track(track_id)
         }
         0x0E => Ok(vec![]),
         _ => Err(anyhow::anyhow!("unknown command ID: 0x{:02X}", cmd_id)),
@@ -739,10 +843,13 @@ pub struct PlaybackResponse {
 /// Decode PlaybackResponse command response (0A)
 pub fn decode_playback_response(inp: &tlv::TlvItemValue) -> anyhow::Result<PlaybackResponse> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(PlaybackResponse {
-                status: item.get_int(&[0]).and_then(|v| Status::from_u8(v as u8)),
-                data: item.get_string_owned(&[1]),
+            status: item.get_int(&[0]).and_then(|v| Status::from_u8(v as u8)),
+            data: item.get_string_owned(&[1]),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -752,152 +859,396 @@ pub fn decode_playback_response(inp: &tlv::TlvItemValue) -> anyhow::Result<Playb
 // Typed facade (invokes + reads)
 
 /// Invoke `Play` command on cluster `Media Playback`.
-pub async fn play(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<PlaybackResponse> {
-    let tlv = conn.invoke_request2(endpoint, crate::clusters::defs::CLUSTER_ID_MEDIA_PLAYBACK, crate::clusters::defs::CLUSTER_MEDIA_PLAYBACK_CMD_ID_PLAY, &[]).await?;
+pub async fn play(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<PlaybackResponse> {
+    let tlv = conn
+        .invoke_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_MEDIA_PLAYBACK,
+            crate::clusters::defs::CLUSTER_MEDIA_PLAYBACK_CMD_ID_PLAY,
+            &[],
+        )
+        .await?;
     decode_playback_response(&tlv)
 }
 
 /// Invoke `Pause` command on cluster `Media Playback`.
-pub async fn pause(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<PlaybackResponse> {
-    let tlv = conn.invoke_request2(endpoint, crate::clusters::defs::CLUSTER_ID_MEDIA_PLAYBACK, crate::clusters::defs::CLUSTER_MEDIA_PLAYBACK_CMD_ID_PAUSE, &[]).await?;
+pub async fn pause(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<PlaybackResponse> {
+    let tlv = conn
+        .invoke_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_MEDIA_PLAYBACK,
+            crate::clusters::defs::CLUSTER_MEDIA_PLAYBACK_CMD_ID_PAUSE,
+            &[],
+        )
+        .await?;
     decode_playback_response(&tlv)
 }
 
 /// Invoke `Stop` command on cluster `Media Playback`.
-pub async fn stop(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<PlaybackResponse> {
-    let tlv = conn.invoke_request2(endpoint, crate::clusters::defs::CLUSTER_ID_MEDIA_PLAYBACK, crate::clusters::defs::CLUSTER_MEDIA_PLAYBACK_CMD_ID_STOP, &[]).await?;
+pub async fn stop(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<PlaybackResponse> {
+    let tlv = conn
+        .invoke_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_MEDIA_PLAYBACK,
+            crate::clusters::defs::CLUSTER_MEDIA_PLAYBACK_CMD_ID_STOP,
+            &[],
+        )
+        .await?;
     decode_playback_response(&tlv)
 }
 
 /// Invoke `StartOver` command on cluster `Media Playback`.
-pub async fn start_over(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<PlaybackResponse> {
-    let tlv = conn.invoke_request2(endpoint, crate::clusters::defs::CLUSTER_ID_MEDIA_PLAYBACK, crate::clusters::defs::CLUSTER_MEDIA_PLAYBACK_CMD_ID_STARTOVER, &[]).await?;
+pub async fn start_over(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<PlaybackResponse> {
+    let tlv = conn
+        .invoke_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_MEDIA_PLAYBACK,
+            crate::clusters::defs::CLUSTER_MEDIA_PLAYBACK_CMD_ID_STARTOVER,
+            &[],
+        )
+        .await?;
     decode_playback_response(&tlv)
 }
 
 /// Invoke `Previous` command on cluster `Media Playback`.
-pub async fn previous(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<PlaybackResponse> {
-    let tlv = conn.invoke_request2(endpoint, crate::clusters::defs::CLUSTER_ID_MEDIA_PLAYBACK, crate::clusters::defs::CLUSTER_MEDIA_PLAYBACK_CMD_ID_PREVIOUS, &[]).await?;
+pub async fn previous(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<PlaybackResponse> {
+    let tlv = conn
+        .invoke_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_MEDIA_PLAYBACK,
+            crate::clusters::defs::CLUSTER_MEDIA_PLAYBACK_CMD_ID_PREVIOUS,
+            &[],
+        )
+        .await?;
     decode_playback_response(&tlv)
 }
 
 /// Invoke `Next` command on cluster `Media Playback`.
-pub async fn next(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<PlaybackResponse> {
-    let tlv = conn.invoke_request2(endpoint, crate::clusters::defs::CLUSTER_ID_MEDIA_PLAYBACK, crate::clusters::defs::CLUSTER_MEDIA_PLAYBACK_CMD_ID_NEXT, &[]).await?;
+pub async fn next(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<PlaybackResponse> {
+    let tlv = conn
+        .invoke_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_MEDIA_PLAYBACK,
+            crate::clusters::defs::CLUSTER_MEDIA_PLAYBACK_CMD_ID_NEXT,
+            &[],
+        )
+        .await?;
     decode_playback_response(&tlv)
 }
 
 /// Invoke `Rewind` command on cluster `Media Playback`.
-pub async fn rewind(conn: &crate::controller::Connection, endpoint: u16, audio_advance_unmuted: bool) -> anyhow::Result<PlaybackResponse> {
-    let tlv = conn.invoke_request2(endpoint, crate::clusters::defs::CLUSTER_ID_MEDIA_PLAYBACK, crate::clusters::defs::CLUSTER_MEDIA_PLAYBACK_CMD_ID_REWIND, &encode_rewind(audio_advance_unmuted)?).await?;
+pub async fn rewind(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    audio_advance_unmuted: bool,
+) -> anyhow::Result<PlaybackResponse> {
+    let tlv = conn
+        .invoke_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_MEDIA_PLAYBACK,
+            crate::clusters::defs::CLUSTER_MEDIA_PLAYBACK_CMD_ID_REWIND,
+            &encode_rewind(audio_advance_unmuted)?,
+        )
+        .await?;
     decode_playback_response(&tlv)
 }
 
 /// Invoke `FastForward` command on cluster `Media Playback`.
-pub async fn fast_forward(conn: &crate::controller::Connection, endpoint: u16, audio_advance_unmuted: bool) -> anyhow::Result<PlaybackResponse> {
-    let tlv = conn.invoke_request2(endpoint, crate::clusters::defs::CLUSTER_ID_MEDIA_PLAYBACK, crate::clusters::defs::CLUSTER_MEDIA_PLAYBACK_CMD_ID_FASTFORWARD, &encode_fast_forward(audio_advance_unmuted)?).await?;
+pub async fn fast_forward(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    audio_advance_unmuted: bool,
+) -> anyhow::Result<PlaybackResponse> {
+    let tlv = conn
+        .invoke_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_MEDIA_PLAYBACK,
+            crate::clusters::defs::CLUSTER_MEDIA_PLAYBACK_CMD_ID_FASTFORWARD,
+            &encode_fast_forward(audio_advance_unmuted)?,
+        )
+        .await?;
     decode_playback_response(&tlv)
 }
 
 /// Invoke `SkipForward` command on cluster `Media Playback`.
-pub async fn skip_forward(conn: &crate::controller::Connection, endpoint: u16, delta_position_milliseconds: u64) -> anyhow::Result<PlaybackResponse> {
-    let tlv = conn.invoke_request2(endpoint, crate::clusters::defs::CLUSTER_ID_MEDIA_PLAYBACK, crate::clusters::defs::CLUSTER_MEDIA_PLAYBACK_CMD_ID_SKIPFORWARD, &encode_skip_forward(delta_position_milliseconds)?).await?;
+pub async fn skip_forward(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    delta_position_milliseconds: u64,
+) -> anyhow::Result<PlaybackResponse> {
+    let tlv = conn
+        .invoke_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_MEDIA_PLAYBACK,
+            crate::clusters::defs::CLUSTER_MEDIA_PLAYBACK_CMD_ID_SKIPFORWARD,
+            &encode_skip_forward(delta_position_milliseconds)?,
+        )
+        .await?;
     decode_playback_response(&tlv)
 }
 
 /// Invoke `SkipBackward` command on cluster `Media Playback`.
-pub async fn skip_backward(conn: &crate::controller::Connection, endpoint: u16, delta_position_milliseconds: u64) -> anyhow::Result<PlaybackResponse> {
-    let tlv = conn.invoke_request2(endpoint, crate::clusters::defs::CLUSTER_ID_MEDIA_PLAYBACK, crate::clusters::defs::CLUSTER_MEDIA_PLAYBACK_CMD_ID_SKIPBACKWARD, &encode_skip_backward(delta_position_milliseconds)?).await?;
+pub async fn skip_backward(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    delta_position_milliseconds: u64,
+) -> anyhow::Result<PlaybackResponse> {
+    let tlv = conn
+        .invoke_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_MEDIA_PLAYBACK,
+            crate::clusters::defs::CLUSTER_MEDIA_PLAYBACK_CMD_ID_SKIPBACKWARD,
+            &encode_skip_backward(delta_position_milliseconds)?,
+        )
+        .await?;
     decode_playback_response(&tlv)
 }
 
 /// Invoke `Seek` command on cluster `Media Playback`.
-pub async fn seek(conn: &crate::controller::Connection, endpoint: u16, position: u64) -> anyhow::Result<PlaybackResponse> {
-    let tlv = conn.invoke_request2(endpoint, crate::clusters::defs::CLUSTER_ID_MEDIA_PLAYBACK, crate::clusters::defs::CLUSTER_MEDIA_PLAYBACK_CMD_ID_SEEK, &encode_seek(position)?).await?;
+pub async fn seek(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    position: u64,
+) -> anyhow::Result<PlaybackResponse> {
+    let tlv = conn
+        .invoke_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_MEDIA_PLAYBACK,
+            crate::clusters::defs::CLUSTER_MEDIA_PLAYBACK_CMD_ID_SEEK,
+            &encode_seek(position)?,
+        )
+        .await?;
     decode_playback_response(&tlv)
 }
 
 /// Invoke `ActivateAudioTrack` command on cluster `Media Playback`.
-pub async fn activate_audio_track(conn: &crate::controller::Connection, endpoint: u16, track_id: String, audio_output_index: Option<u8>) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_MEDIA_PLAYBACK, crate::clusters::defs::CLUSTER_MEDIA_PLAYBACK_CMD_ID_ACTIVATEAUDIOTRACK, &encode_activate_audio_track(track_id, audio_output_index)?).await?;
+pub async fn activate_audio_track(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    track_id: String,
+    audio_output_index: Option<u8>,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_MEDIA_PLAYBACK,
+        crate::clusters::defs::CLUSTER_MEDIA_PLAYBACK_CMD_ID_ACTIVATEAUDIOTRACK,
+        &encode_activate_audio_track(track_id, audio_output_index)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `ActivateTextTrack` command on cluster `Media Playback`.
-pub async fn activate_text_track(conn: &crate::controller::Connection, endpoint: u16, track_id: String) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_MEDIA_PLAYBACK, crate::clusters::defs::CLUSTER_MEDIA_PLAYBACK_CMD_ID_ACTIVATETEXTTRACK, &encode_activate_text_track(track_id)?).await?;
+pub async fn activate_text_track(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    track_id: String,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_MEDIA_PLAYBACK,
+        crate::clusters::defs::CLUSTER_MEDIA_PLAYBACK_CMD_ID_ACTIVATETEXTTRACK,
+        &encode_activate_text_track(track_id)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `DeactivateTextTrack` command on cluster `Media Playback`.
-pub async fn deactivate_text_track(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_MEDIA_PLAYBACK, crate::clusters::defs::CLUSTER_MEDIA_PLAYBACK_CMD_ID_DEACTIVATETEXTTRACK, &[]).await?;
+pub async fn deactivate_text_track(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_MEDIA_PLAYBACK,
+        crate::clusters::defs::CLUSTER_MEDIA_PLAYBACK_CMD_ID_DEACTIVATETEXTTRACK,
+        &[],
+    )
+    .await?;
     Ok(())
 }
 
 /// Read `CurrentState` attribute from cluster `Media Playback`.
-pub async fn read_current_state(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<PlaybackState> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_MEDIA_PLAYBACK, crate::clusters::defs::CLUSTER_MEDIA_PLAYBACK_ATTR_ID_CURRENTSTATE).await?;
+pub async fn read_current_state(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<PlaybackState> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_MEDIA_PLAYBACK,
+            crate::clusters::defs::CLUSTER_MEDIA_PLAYBACK_ATTR_ID_CURRENTSTATE,
+        )
+        .await?;
     decode_current_state(&tlv)
 }
 
 /// Read `StartTime` attribute from cluster `Media Playback`.
-pub async fn read_start_time(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u64>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_MEDIA_PLAYBACK, crate::clusters::defs::CLUSTER_MEDIA_PLAYBACK_ATTR_ID_STARTTIME).await?;
+pub async fn read_start_time(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u64>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_MEDIA_PLAYBACK,
+            crate::clusters::defs::CLUSTER_MEDIA_PLAYBACK_ATTR_ID_STARTTIME,
+        )
+        .await?;
     decode_start_time(&tlv)
 }
 
 /// Read `Duration` attribute from cluster `Media Playback`.
-pub async fn read_duration(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u64>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_MEDIA_PLAYBACK, crate::clusters::defs::CLUSTER_MEDIA_PLAYBACK_ATTR_ID_DURATION).await?;
+pub async fn read_duration(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u64>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_MEDIA_PLAYBACK,
+            crate::clusters::defs::CLUSTER_MEDIA_PLAYBACK_ATTR_ID_DURATION,
+        )
+        .await?;
     decode_duration(&tlv)
 }
 
 /// Read `SampledPosition` attribute from cluster `Media Playback`.
-pub async fn read_sampled_position(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<PlaybackPosition>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_MEDIA_PLAYBACK, crate::clusters::defs::CLUSTER_MEDIA_PLAYBACK_ATTR_ID_SAMPLEDPOSITION).await?;
+pub async fn read_sampled_position(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<PlaybackPosition>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_MEDIA_PLAYBACK,
+            crate::clusters::defs::CLUSTER_MEDIA_PLAYBACK_ATTR_ID_SAMPLEDPOSITION,
+        )
+        .await?;
     decode_sampled_position(&tlv)
 }
 
 /// Read `PlaybackSpeed` attribute from cluster `Media Playback`.
-pub async fn read_playback_speed(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<f32> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_MEDIA_PLAYBACK, crate::clusters::defs::CLUSTER_MEDIA_PLAYBACK_ATTR_ID_PLAYBACKSPEED).await?;
+pub async fn read_playback_speed(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<f32> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_MEDIA_PLAYBACK,
+            crate::clusters::defs::CLUSTER_MEDIA_PLAYBACK_ATTR_ID_PLAYBACKSPEED,
+        )
+        .await?;
     decode_playback_speed(&tlv)
 }
 
 /// Read `SeekRangeEnd` attribute from cluster `Media Playback`.
-pub async fn read_seek_range_end(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u64>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_MEDIA_PLAYBACK, crate::clusters::defs::CLUSTER_MEDIA_PLAYBACK_ATTR_ID_SEEKRANGEEND).await?;
+pub async fn read_seek_range_end(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u64>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_MEDIA_PLAYBACK,
+            crate::clusters::defs::CLUSTER_MEDIA_PLAYBACK_ATTR_ID_SEEKRANGEEND,
+        )
+        .await?;
     decode_seek_range_end(&tlv)
 }
 
 /// Read `SeekRangeStart` attribute from cluster `Media Playback`.
-pub async fn read_seek_range_start(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u64>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_MEDIA_PLAYBACK, crate::clusters::defs::CLUSTER_MEDIA_PLAYBACK_ATTR_ID_SEEKRANGESTART).await?;
+pub async fn read_seek_range_start(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u64>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_MEDIA_PLAYBACK,
+            crate::clusters::defs::CLUSTER_MEDIA_PLAYBACK_ATTR_ID_SEEKRANGESTART,
+        )
+        .await?;
     decode_seek_range_start(&tlv)
 }
 
 /// Read `ActiveAudioTrack` attribute from cluster `Media Playback`.
-pub async fn read_active_audio_track(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<Track>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_MEDIA_PLAYBACK, crate::clusters::defs::CLUSTER_MEDIA_PLAYBACK_ATTR_ID_ACTIVEAUDIOTRACK).await?;
+pub async fn read_active_audio_track(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<Track>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_MEDIA_PLAYBACK,
+            crate::clusters::defs::CLUSTER_MEDIA_PLAYBACK_ATTR_ID_ACTIVEAUDIOTRACK,
+        )
+        .await?;
     decode_active_audio_track(&tlv)
 }
 
 /// Read `AvailableAudioTracks` attribute from cluster `Media Playback`.
-pub async fn read_available_audio_tracks(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<Track>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_MEDIA_PLAYBACK, crate::clusters::defs::CLUSTER_MEDIA_PLAYBACK_ATTR_ID_AVAILABLEAUDIOTRACKS).await?;
+pub async fn read_available_audio_tracks(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<Track>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_MEDIA_PLAYBACK,
+            crate::clusters::defs::CLUSTER_MEDIA_PLAYBACK_ATTR_ID_AVAILABLEAUDIOTRACKS,
+        )
+        .await?;
     decode_available_audio_tracks(&tlv)
 }
 
 /// Read `ActiveTextTrack` attribute from cluster `Media Playback`.
-pub async fn read_active_text_track(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<Track>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_MEDIA_PLAYBACK, crate::clusters::defs::CLUSTER_MEDIA_PLAYBACK_ATTR_ID_ACTIVETEXTTRACK).await?;
+pub async fn read_active_text_track(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<Track>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_MEDIA_PLAYBACK,
+            crate::clusters::defs::CLUSTER_MEDIA_PLAYBACK_ATTR_ID_ACTIVETEXTTRACK,
+        )
+        .await?;
     decode_active_text_track(&tlv)
 }
 
 /// Read `AvailableTextTracks` attribute from cluster `Media Playback`.
-pub async fn read_available_text_tracks(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<Track>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_MEDIA_PLAYBACK, crate::clusters::defs::CLUSTER_MEDIA_PLAYBACK_ATTR_ID_AVAILABLETEXTTRACKS).await?;
+pub async fn read_available_text_tracks(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<Track>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_MEDIA_PLAYBACK,
+            crate::clusters::defs::CLUSTER_MEDIA_PLAYBACK_ATTR_ID_AVAILABLETEXTTRACKS,
+        )
+        .await?;
     decode_available_text_tracks(&tlv)
 }
 
@@ -920,53 +1271,65 @@ pub struct StateChangedEvent {
 /// Decode StateChanged event (0x00, priority: info)
 pub fn decode_state_changed_event(inp: &tlv::TlvItemValue) -> anyhow::Result<StateChangedEvent> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(StateChangedEvent {
-                                current_state: item.get_int(&[0]).and_then(|v| PlaybackState::from_u8(v as u8)),
-                                start_time: item.get_int(&[1]),
-                                duration: item.get_int(&[2]),
-                                sampled_position: {
-                    if let Some(nested_tlv) = item.get(&[3]) {
-                        if let tlv::TlvItemValue::List(_) = nested_tlv {
-                            let nested_item = tlv::TlvItem { tag: 3, value: nested_tlv.clone() };
-                            Some(PlaybackPosition {
-                updated_at: nested_item.get_int(&[0]),
-                position: nested_item.get_int(&[1]),
-                            })
-                        } else {
-                            None
-                        }
+            current_state: item
+                .get_int(&[0])
+                .and_then(|v| PlaybackState::from_u8(v as u8)),
+            start_time: item.get_int(&[1]),
+            duration: item.get_int(&[2]),
+            sampled_position: {
+                if let Some(nested_tlv) = item.get(&[3]) {
+                    if let tlv::TlvItemValue::List(_) = nested_tlv {
+                        let nested_item = tlv::TlvItem {
+                            tag: 3,
+                            value: nested_tlv.clone(),
+                        };
+                        Some(PlaybackPosition {
+                            updated_at: nested_item.get_int(&[0]),
+                            position: nested_item.get_int(&[1]),
+                        })
                     } else {
                         None
                     }
-                },
-                                playback_speed: item.get_float(&[4]).map(|v| v as f32),
-                                seek_range_end: item.get_int(&[5]),
-                                seek_range_start: item.get_int(&[6]),
-                                data: item.get_octet_string_owned(&[7]),
-                                audio_advance_unmuted: item.get_bool(&[8]),
+                } else {
+                    None
+                }
+            },
+            playback_speed: item.get_float(&[4]).map(|v| v as f32),
+            seek_range_end: item.get_int(&[5]),
+            seek_range_start: item.get_int(&[6]),
+            data: item.get_octet_string_owned(&[7]),
+            audio_advance_unmuted: item.get_bool(&[8]),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
     }
 }
 
-
 // Event JSON dispatcher
 
 /// Decode event value and return as JSON string
-pub fn decode_event_json(cluster_id: u32, event_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_event_json(
+    cluster_id: u32,
+    event_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     if ![0x0506].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x0506], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x0506], got {}\"}}",
+            cluster_id
+        );
     }
 
     match event_id {
-        0x00 => {
-            match decode_state_changed_event(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x00 => match decode_state_changed_event(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown event ID: {}\"}}", event_id),
     }
 }
@@ -976,8 +1339,5 @@ pub fn decode_event_json(cluster_id: u32, event_id: u32, tlv_value: &crate::tlv:
 /// # Returns
 /// Vector of tuples containing (event_id, event_name)
 pub fn get_event_list() -> Vec<(u32, &'static str)> {
-    vec![
-        (0x00, "StateChanged"),
-    ]
+    vec![(0x00, "StateChanged")]
 }
-

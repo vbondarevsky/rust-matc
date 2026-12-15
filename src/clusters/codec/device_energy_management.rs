@@ -9,7 +9,6 @@ use crate::tlv;
 use anyhow;
 use serde_json;
 
-
 // Enum definitions
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -413,25 +412,32 @@ pub struct Slot {
 // Command encoders
 
 /// Encode PowerAdjustRequest command (0x00)
-pub fn encode_power_adjust_request(power: u32, duration: u32, cause: AdjustmentCause) -> anyhow::Result<Vec<u8>> {
+pub fn encode_power_adjust_request(
+    power: u32,
+    duration: u32,
+    cause: AdjustmentCause,
+) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt32(power)).into(),
-        (1, tlv::TlvItemValueEnc::UInt32(duration)).into(),
-        (2, tlv::TlvItemValueEnc::UInt8(cause.to_u8())).into(),
+            (0, tlv::TlvItemValueEnc::UInt32(power)).into(),
+            (1, tlv::TlvItemValueEnc::UInt32(duration)).into(),
+            (2, tlv::TlvItemValueEnc::UInt8(cause.to_u8())).into(),
         ]),
     };
     Ok(tlv.encode()?)
 }
 
 /// Encode StartTimeAdjustRequest command (0x02)
-pub fn encode_start_time_adjust_request(requested_start_time: u64, cause: AdjustmentCause) -> anyhow::Result<Vec<u8>> {
+pub fn encode_start_time_adjust_request(
+    requested_start_time: u64,
+    cause: AdjustmentCause,
+) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt64(requested_start_time)).into(),
-        (1, tlv::TlvItemValueEnc::UInt8(cause.to_u8())).into(),
+            (0, tlv::TlvItemValueEnc::UInt64(requested_start_time)).into(),
+            (1, tlv::TlvItemValueEnc::UInt8(cause.to_u8())).into(),
         ]),
     };
     Ok(tlv.encode()?)
@@ -442,47 +448,88 @@ pub fn encode_pause_request(duration: u32, cause: AdjustmentCause) -> anyhow::Re
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt32(duration)).into(),
-        (1, tlv::TlvItemValueEnc::UInt8(cause.to_u8())).into(),
+            (0, tlv::TlvItemValueEnc::UInt32(duration)).into(),
+            (1, tlv::TlvItemValueEnc::UInt8(cause.to_u8())).into(),
         ]),
     };
     Ok(tlv.encode()?)
 }
 
 /// Encode ModifyForecastRequest command (0x05)
-pub fn encode_modify_forecast_request(forecast_id: u32, slot_adjustments: Vec<SlotAdjustment>, cause: AdjustmentCause) -> anyhow::Result<Vec<u8>> {
+pub fn encode_modify_forecast_request(
+    forecast_id: u32,
+    slot_adjustments: Vec<SlotAdjustment>,
+    cause: AdjustmentCause,
+) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt32(forecast_id)).into(),
-        (1, tlv::TlvItemValueEnc::Array(slot_adjustments.into_iter().map(|v| {
-                    let mut fields = Vec::new();
-                    if let Some(x) = v.slot_index { fields.push((0, tlv::TlvItemValueEnc::UInt8(x)).into()); }
-                    if let Some(x) = v.nominal_power { fields.push((1, tlv::TlvItemValueEnc::UInt32(x)).into()); }
-                    if let Some(x) = v.duration { fields.push((2, tlv::TlvItemValueEnc::UInt32(x)).into()); }
-                    (0, tlv::TlvItemValueEnc::StructAnon(fields)).into()
-                }).collect())).into(),
-        (2, tlv::TlvItemValueEnc::UInt8(cause.to_u8())).into(),
+            (0, tlv::TlvItemValueEnc::UInt32(forecast_id)).into(),
+            (
+                1,
+                tlv::TlvItemValueEnc::Array(
+                    slot_adjustments
+                        .into_iter()
+                        .map(|v| {
+                            let mut fields = Vec::new();
+                            if let Some(x) = v.slot_index {
+                                fields.push((0, tlv::TlvItemValueEnc::UInt8(x)).into());
+                            }
+                            if let Some(x) = v.nominal_power {
+                                fields.push((1, tlv::TlvItemValueEnc::UInt32(x)).into());
+                            }
+                            if let Some(x) = v.duration {
+                                fields.push((2, tlv::TlvItemValueEnc::UInt32(x)).into());
+                            }
+                            (0, tlv::TlvItemValueEnc::StructAnon(fields)).into()
+                        })
+                        .collect(),
+                ),
+            )
+                .into(),
+            (2, tlv::TlvItemValueEnc::UInt8(cause.to_u8())).into(),
         ]),
     };
     Ok(tlv.encode()?)
 }
 
 /// Encode RequestConstraintBasedForecast command (0x06)
-pub fn encode_request_constraint_based_forecast(constraints: Vec<Constraints>, cause: AdjustmentCause) -> anyhow::Result<Vec<u8>> {
+pub fn encode_request_constraint_based_forecast(
+    constraints: Vec<Constraints>,
+    cause: AdjustmentCause,
+) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::Array(constraints.into_iter().map(|v| {
-                    let mut fields = Vec::new();
-                    if let Some(x) = v.start_time { fields.push((0, tlv::TlvItemValueEnc::UInt64(x)).into()); }
-                    if let Some(x) = v.duration { fields.push((1, tlv::TlvItemValueEnc::UInt32(x)).into()); }
-                    if let Some(x) = v.nominal_power { fields.push((2, tlv::TlvItemValueEnc::UInt32(x)).into()); }
-                    if let Some(x) = v.maximum_energy { fields.push((3, tlv::TlvItemValueEnc::UInt64(x)).into()); }
-                    if let Some(x) = v.load_control { fields.push((4, tlv::TlvItemValueEnc::Int8(x)).into()); }
-                    (0, tlv::TlvItemValueEnc::StructAnon(fields)).into()
-                }).collect())).into(),
-        (1, tlv::TlvItemValueEnc::UInt8(cause.to_u8())).into(),
+            (
+                0,
+                tlv::TlvItemValueEnc::Array(
+                    constraints
+                        .into_iter()
+                        .map(|v| {
+                            let mut fields = Vec::new();
+                            if let Some(x) = v.start_time {
+                                fields.push((0, tlv::TlvItemValueEnc::UInt64(x)).into());
+                            }
+                            if let Some(x) = v.duration {
+                                fields.push((1, tlv::TlvItemValueEnc::UInt32(x)).into());
+                            }
+                            if let Some(x) = v.nominal_power {
+                                fields.push((2, tlv::TlvItemValueEnc::UInt32(x)).into());
+                            }
+                            if let Some(x) = v.maximum_energy {
+                                fields.push((3, tlv::TlvItemValueEnc::UInt64(x)).into());
+                            }
+                            if let Some(x) = v.load_control {
+                                fields.push((4, tlv::TlvItemValueEnc::Int8(x)).into());
+                            }
+                            (0, tlv::TlvItemValueEnc::StructAnon(fields)).into()
+                        })
+                        .collect(),
+                ),
+            )
+                .into(),
+            (1, tlv::TlvItemValueEnc::UInt8(cause.to_u8())).into(),
         ]),
     };
     Ok(tlv.encode()?)
@@ -536,35 +583,42 @@ pub fn decode_abs_max_power(inp: &tlv::TlvItemValue) -> anyhow::Result<u32> {
 }
 
 /// Decode PowerAdjustmentCapability attribute (0x0005)
-pub fn decode_power_adjustment_capability(inp: &tlv::TlvItemValue) -> anyhow::Result<Option<PowerAdjustCapability>> {
+pub fn decode_power_adjustment_capability(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<Option<PowerAdjustCapability>> {
     if let tlv::TlvItemValue::List(_fields) = inp {
         // Struct with fields
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(Some(PowerAdjustCapability {
-                power_adjust_capability: {
-                    if let Some(tlv::TlvItemValue::List(l)) = item.get(&[0]) {
-                        let mut items = Vec::new();
-                        for list_item in l {
-                            items.push(PowerAdjust {
-                min_power: list_item.get_int(&[0]).map(|v| v as u32),
-                max_power: list_item.get_int(&[1]).map(|v| v as u32),
-                min_duration: list_item.get_int(&[2]).map(|v| v as u32),
-                max_duration: list_item.get_int(&[3]).map(|v| v as u32),
-                            });
-                        }
-                        Some(items)
-                    } else {
-                        None
+            power_adjust_capability: {
+                if let Some(tlv::TlvItemValue::List(l)) = item.get(&[0]) {
+                    let mut items = Vec::new();
+                    for list_item in l {
+                        items.push(PowerAdjust {
+                            min_power: list_item.get_int(&[0]).map(|v| v as u32),
+                            max_power: list_item.get_int(&[1]).map(|v| v as u32),
+                            min_duration: list_item.get_int(&[2]).map(|v| v as u32),
+                            max_duration: list_item.get_int(&[3]).map(|v| v as u32),
+                        });
                     }
-                },
-                cause: item.get_int(&[1]).and_then(|v| PowerAdjustReason::from_u8(v as u8)),
+                    Some(items)
+                } else {
+                    None
+                }
+            },
+            cause: item
+                .get_int(&[1])
+                .and_then(|v| PowerAdjustReason::from_u8(v as u8)),
         }))
     //} else if let tlv::TlvItemValue::Null = inp {
     //    // Null value for nullable struct
     //    Ok(None)
     } else {
-    Ok(None)
-    //    Err(anyhow::anyhow!("Expected struct fields or null"))
+        Ok(None)
+        //    Err(anyhow::anyhow!("Expected struct fields or null"))
     }
 }
 
@@ -572,68 +626,77 @@ pub fn decode_power_adjustment_capability(inp: &tlv::TlvItemValue) -> anyhow::Re
 pub fn decode_forecast(inp: &tlv::TlvItemValue) -> anyhow::Result<Option<Forecast>> {
     if let tlv::TlvItemValue::List(_fields) = inp {
         // Struct with fields
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(Some(Forecast {
-                forecast_id: item.get_int(&[0]).map(|v| v as u32),
-                active_slot_number: item.get_int(&[1]).map(|v| v as u16),
-                start_time: item.get_int(&[2]),
-                end_time: item.get_int(&[3]),
-                earliest_start_time: item.get_int(&[4]),
-                latest_end_time: item.get_int(&[5]),
-                is_pausable: item.get_bool(&[6]),
-                slots: {
-                    if let Some(tlv::TlvItemValue::List(l)) = item.get(&[7]) {
-                        let mut items = Vec::new();
-                        for list_item in l {
-                            items.push(Slot {
-                min_duration: list_item.get_int(&[0]).map(|v| v as u32),
-                max_duration: list_item.get_int(&[1]).map(|v| v as u32),
-                default_duration: list_item.get_int(&[2]).map(|v| v as u32),
-                elapsed_slot_time: list_item.get_int(&[3]).map(|v| v as u32),
-                remaining_slot_time: list_item.get_int(&[4]).map(|v| v as u32),
-                slot_is_pausable: list_item.get_bool(&[5]),
-                min_pause_duration: list_item.get_int(&[6]).map(|v| v as u32),
-                max_pause_duration: list_item.get_int(&[7]).map(|v| v as u32),
-                manufacturer_esa_state: list_item.get_int(&[8]).map(|v| v as u16),
-                nominal_power: list_item.get_int(&[9]).map(|v| v as u32),
-                min_power: list_item.get_int(&[10]).map(|v| v as u32),
-                max_power: list_item.get_int(&[11]).map(|v| v as u32),
-                nominal_energy: list_item.get_int(&[12]),
-                costs: {
-                    if let Some(tlv::TlvItemValue::List(l)) = list_item.get(&[13]) {
-                        let mut items = Vec::new();
-                        for list_item in l {
-                            items.push(Cost {
-                cost_type: list_item.get_int(&[0]).and_then(|v| CostType::from_u8(v as u8)),
-                value: list_item.get_int(&[1]).map(|v| v as i32),
-                decimal_points: list_item.get_int(&[2]).map(|v| v as u8),
-                currency: list_item.get_int(&[3]).map(|v| v as u16),
-                            });
-                        }
-                        Some(items)
-                    } else {
-                        None
+            forecast_id: item.get_int(&[0]).map(|v| v as u32),
+            active_slot_number: item.get_int(&[1]).map(|v| v as u16),
+            start_time: item.get_int(&[2]),
+            end_time: item.get_int(&[3]),
+            earliest_start_time: item.get_int(&[4]),
+            latest_end_time: item.get_int(&[5]),
+            is_pausable: item.get_bool(&[6]),
+            slots: {
+                if let Some(tlv::TlvItemValue::List(l)) = item.get(&[7]) {
+                    let mut items = Vec::new();
+                    for list_item in l {
+                        items.push(Slot {
+                            min_duration: list_item.get_int(&[0]).map(|v| v as u32),
+                            max_duration: list_item.get_int(&[1]).map(|v| v as u32),
+                            default_duration: list_item.get_int(&[2]).map(|v| v as u32),
+                            elapsed_slot_time: list_item.get_int(&[3]).map(|v| v as u32),
+                            remaining_slot_time: list_item.get_int(&[4]).map(|v| v as u32),
+                            slot_is_pausable: list_item.get_bool(&[5]),
+                            min_pause_duration: list_item.get_int(&[6]).map(|v| v as u32),
+                            max_pause_duration: list_item.get_int(&[7]).map(|v| v as u32),
+                            manufacturer_esa_state: list_item.get_int(&[8]).map(|v| v as u16),
+                            nominal_power: list_item.get_int(&[9]).map(|v| v as u32),
+                            min_power: list_item.get_int(&[10]).map(|v| v as u32),
+                            max_power: list_item.get_int(&[11]).map(|v| v as u32),
+                            nominal_energy: list_item.get_int(&[12]),
+                            costs: {
+                                if let Some(tlv::TlvItemValue::List(l)) = list_item.get(&[13]) {
+                                    let mut items = Vec::new();
+                                    for list_item in l {
+                                        items.push(Cost {
+                                            cost_type: list_item
+                                                .get_int(&[0])
+                                                .and_then(|v| CostType::from_u8(v as u8)),
+                                            value: list_item.get_int(&[1]).map(|v| v as i32),
+                                            decimal_points: list_item
+                                                .get_int(&[2])
+                                                .map(|v| v as u8),
+                                            currency: list_item.get_int(&[3]).map(|v| v as u16),
+                                        });
+                                    }
+                                    Some(items)
+                                } else {
+                                    None
+                                }
+                            },
+                            min_power_adjustment: list_item.get_int(&[14]).map(|v| v as u32),
+                            max_power_adjustment: list_item.get_int(&[15]).map(|v| v as u32),
+                            min_duration_adjustment: list_item.get_int(&[16]).map(|v| v as u32),
+                            max_duration_adjustment: list_item.get_int(&[17]).map(|v| v as u32),
+                        });
                     }
-                },
-                min_power_adjustment: list_item.get_int(&[14]).map(|v| v as u32),
-                max_power_adjustment: list_item.get_int(&[15]).map(|v| v as u32),
-                min_duration_adjustment: list_item.get_int(&[16]).map(|v| v as u32),
-                max_duration_adjustment: list_item.get_int(&[17]).map(|v| v as u32),
-                            });
-                        }
-                        Some(items)
-                    } else {
-                        None
-                    }
-                },
-                forecast_update_reason: item.get_int(&[8]).and_then(|v| ForecastUpdateReason::from_u8(v as u8)),
+                    Some(items)
+                } else {
+                    None
+                }
+            },
+            forecast_update_reason: item
+                .get_int(&[8])
+                .and_then(|v| ForecastUpdateReason::from_u8(v as u8)),
         }))
     //} else if let tlv::TlvItemValue::Null = inp {
     //    // Null value for nullable struct
     //    Ok(None)
     } else {
-    Ok(None)
-    //    Err(anyhow::anyhow!("Expected struct fields or null"))
+        Ok(None)
+        //    Err(anyhow::anyhow!("Expected struct fields or null"))
     }
 }
 
@@ -646,7 +709,6 @@ pub fn decode_opt_out_state(inp: &tlv::TlvItemValue) -> anyhow::Result<OptOutSta
     }
 }
 
-
 // JSON dispatcher function
 
 /// Decode attribute value and return as JSON string
@@ -658,61 +720,52 @@ pub fn decode_opt_out_state(inp: &tlv::TlvItemValue) -> anyhow::Result<OptOutSta
 ///
 /// # Returns
 /// JSON string representation of the decoded value or error
-pub fn decode_attribute_json(cluster_id: u32, attribute_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_attribute_json(
+    cluster_id: u32,
+    attribute_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     // Verify this is the correct cluster
     if ![0x0098].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x0098], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x0098], got {}\"}}",
+            cluster_id
+        );
     }
 
     match attribute_id {
-        0x0000 => {
-            match decode_esa_type(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0001 => {
-            match decode_esa_can_generate(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0002 => {
-            match decode_esa_state(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0003 => {
-            match decode_abs_min_power(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0004 => {
-            match decode_abs_max_power(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0005 => {
-            match decode_power_adjustment_capability(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0006 => {
-            match decode_forecast(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0007 => {
-            match decode_opt_out_state(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x0000 => match decode_esa_type(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0001 => match decode_esa_can_generate(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0002 => match decode_esa_state(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0003 => match decode_abs_min_power(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0004 => match decode_abs_max_power(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0005 => match decode_power_adjustment_capability(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0006 => match decode_forecast(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0007 => match decode_opt_out_state(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown attribute ID: {}\"}}", attribute_id),
     }
 }
@@ -766,28 +819,119 @@ pub fn get_command_name(cmd_id: u32) -> Option<&'static str> {
 pub fn get_command_schema(cmd_id: u32) -> Option<Vec<crate::clusters::codec::CommandField>> {
     match cmd_id {
         0x00 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "power", kind: crate::clusters::codec::FieldKind::U32, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "duration", kind: crate::clusters::codec::FieldKind::U32, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 2, name: "cause", kind: crate::clusters::codec::FieldKind::Enum { name: "AdjustmentCause", variants: &[(0, "Localoptimization"), (1, "Gridoptimization")] }, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "power",
+                kind: crate::clusters::codec::FieldKind::U32,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "duration",
+                kind: crate::clusters::codec::FieldKind::U32,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 2,
+                name: "cause",
+                kind: crate::clusters::codec::FieldKind::Enum {
+                    name: "AdjustmentCause",
+                    variants: &[(0, "Localoptimization"), (1, "Gridoptimization")],
+                },
+                optional: false,
+                nullable: false,
+            },
         ]),
         0x01 => Some(vec![]),
         0x02 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "requested_start_time", kind: crate::clusters::codec::FieldKind::U64, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "cause", kind: crate::clusters::codec::FieldKind::Enum { name: "AdjustmentCause", variants: &[(0, "Localoptimization"), (1, "Gridoptimization")] }, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "requested_start_time",
+                kind: crate::clusters::codec::FieldKind::U64,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "cause",
+                kind: crate::clusters::codec::FieldKind::Enum {
+                    name: "AdjustmentCause",
+                    variants: &[(0, "Localoptimization"), (1, "Gridoptimization")],
+                },
+                optional: false,
+                nullable: false,
+            },
         ]),
         0x03 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "duration", kind: crate::clusters::codec::FieldKind::U32, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "cause", kind: crate::clusters::codec::FieldKind::Enum { name: "AdjustmentCause", variants: &[(0, "Localoptimization"), (1, "Gridoptimization")] }, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "duration",
+                kind: crate::clusters::codec::FieldKind::U32,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "cause",
+                kind: crate::clusters::codec::FieldKind::Enum {
+                    name: "AdjustmentCause",
+                    variants: &[(0, "Localoptimization"), (1, "Gridoptimization")],
+                },
+                optional: false,
+                nullable: false,
+            },
         ]),
         0x04 => Some(vec![]),
         0x05 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "forecast_id", kind: crate::clusters::codec::FieldKind::U32, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "slot_adjustments", kind: crate::clusters::codec::FieldKind::List { entry_type: "SlotAdjustmentStruct" }, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 2, name: "cause", kind: crate::clusters::codec::FieldKind::Enum { name: "AdjustmentCause", variants: &[(0, "Localoptimization"), (1, "Gridoptimization")] }, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "forecast_id",
+                kind: crate::clusters::codec::FieldKind::U32,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "slot_adjustments",
+                kind: crate::clusters::codec::FieldKind::List {
+                    entry_type: "SlotAdjustmentStruct",
+                },
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 2,
+                name: "cause",
+                kind: crate::clusters::codec::FieldKind::Enum {
+                    name: "AdjustmentCause",
+                    variants: &[(0, "Localoptimization"), (1, "Gridoptimization")],
+                },
+                optional: false,
+                nullable: false,
+            },
         ]),
         0x06 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "constraints", kind: crate::clusters::codec::FieldKind::List { entry_type: "ConstraintsStruct" }, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "cause", kind: crate::clusters::codec::FieldKind::Enum { name: "AdjustmentCause", variants: &[(0, "Localoptimization"), (1, "Gridoptimization")] }, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "constraints",
+                kind: crate::clusters::codec::FieldKind::List {
+                    entry_type: "ConstraintsStruct",
+                },
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "cause",
+                kind: crate::clusters::codec::FieldKind::Enum {
+                    name: "AdjustmentCause",
+                    variants: &[(0, "Localoptimization"), (1, "Gridoptimization")],
+                },
+                optional: false,
+                nullable: false,
+            },
         ]),
         0x07 => Some(vec![]),
         _ => None,
@@ -797,34 +941,42 @@ pub fn get_command_schema(cmd_id: u32) -> Option<Vec<crate::clusters::codec::Com
 pub fn encode_command_json(cmd_id: u32, args: &serde_json::Value) -> anyhow::Result<Vec<u8>> {
     match cmd_id {
         0x00 => {
-        let power = crate::clusters::codec::json_util::get_u32(args, "power")?;
-        let duration = crate::clusters::codec::json_util::get_u32(args, "duration")?;
-        let cause = {
-            let n = crate::clusters::codec::json_util::get_u64(args, "cause")?;
-            AdjustmentCause::from_u8(n as u8).ok_or_else(|| anyhow::anyhow!("invalid AdjustmentCause: {}", n))?
-        };
-        encode_power_adjust_request(power, duration, cause)
+            let power = crate::clusters::codec::json_util::get_u32(args, "power")?;
+            let duration = crate::clusters::codec::json_util::get_u32(args, "duration")?;
+            let cause = {
+                let n = crate::clusters::codec::json_util::get_u64(args, "cause")?;
+                AdjustmentCause::from_u8(n as u8)
+                    .ok_or_else(|| anyhow::anyhow!("invalid AdjustmentCause: {}", n))?
+            };
+            encode_power_adjust_request(power, duration, cause)
         }
         0x01 => Ok(vec![]),
         0x02 => {
-        let requested_start_time = crate::clusters::codec::json_util::get_u64(args, "requested_start_time")?;
-        let cause = {
-            let n = crate::clusters::codec::json_util::get_u64(args, "cause")?;
-            AdjustmentCause::from_u8(n as u8).ok_or_else(|| anyhow::anyhow!("invalid AdjustmentCause: {}", n))?
-        };
-        encode_start_time_adjust_request(requested_start_time, cause)
+            let requested_start_time =
+                crate::clusters::codec::json_util::get_u64(args, "requested_start_time")?;
+            let cause = {
+                let n = crate::clusters::codec::json_util::get_u64(args, "cause")?;
+                AdjustmentCause::from_u8(n as u8)
+                    .ok_or_else(|| anyhow::anyhow!("invalid AdjustmentCause: {}", n))?
+            };
+            encode_start_time_adjust_request(requested_start_time, cause)
         }
         0x03 => {
-        let duration = crate::clusters::codec::json_util::get_u32(args, "duration")?;
-        let cause = {
-            let n = crate::clusters::codec::json_util::get_u64(args, "cause")?;
-            AdjustmentCause::from_u8(n as u8).ok_or_else(|| anyhow::anyhow!("invalid AdjustmentCause: {}", n))?
-        };
-        encode_pause_request(duration, cause)
+            let duration = crate::clusters::codec::json_util::get_u32(args, "duration")?;
+            let cause = {
+                let n = crate::clusters::codec::json_util::get_u64(args, "cause")?;
+                AdjustmentCause::from_u8(n as u8)
+                    .ok_or_else(|| anyhow::anyhow!("invalid AdjustmentCause: {}", n))?
+            };
+            encode_pause_request(duration, cause)
         }
         0x04 => Ok(vec![]),
-        0x05 => Err(anyhow::anyhow!("command \"ModifyForecastRequest\" has complex args: use raw mode")),
-        0x06 => Err(anyhow::anyhow!("command \"RequestConstraintBasedForecast\" has complex args: use raw mode")),
+        0x05 => Err(anyhow::anyhow!(
+            "command \"ModifyForecastRequest\" has complex args: use raw mode"
+        )),
+        0x06 => Err(anyhow::anyhow!(
+            "command \"RequestConstraintBasedForecast\" has complex args: use raw mode"
+        )),
         0x07 => Ok(vec![]),
         _ => Err(anyhow::anyhow!("unknown command ID: 0x{:02X}", cmd_id)),
     }
@@ -833,98 +985,242 @@ pub fn encode_command_json(cmd_id: u32, args: &serde_json::Value) -> anyhow::Res
 // Typed facade (invokes + reads)
 
 /// Invoke `PowerAdjustRequest` command on cluster `Device Energy Management`.
-pub async fn power_adjust_request(conn: &crate::controller::Connection, endpoint: u16, power: u32, duration: u32, cause: AdjustmentCause) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_DEVICE_ENERGY_MANAGEMENT, crate::clusters::defs::CLUSTER_DEVICE_ENERGY_MANAGEMENT_CMD_ID_POWERADJUSTREQUEST, &encode_power_adjust_request(power, duration, cause)?).await?;
+pub async fn power_adjust_request(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    power: u32,
+    duration: u32,
+    cause: AdjustmentCause,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_DEVICE_ENERGY_MANAGEMENT,
+        crate::clusters::defs::CLUSTER_DEVICE_ENERGY_MANAGEMENT_CMD_ID_POWERADJUSTREQUEST,
+        &encode_power_adjust_request(power, duration, cause)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `CancelPowerAdjustRequest` command on cluster `Device Energy Management`.
-pub async fn cancel_power_adjust_request(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_DEVICE_ENERGY_MANAGEMENT, crate::clusters::defs::CLUSTER_DEVICE_ENERGY_MANAGEMENT_CMD_ID_CANCELPOWERADJUSTREQUEST, &[]).await?;
+pub async fn cancel_power_adjust_request(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_DEVICE_ENERGY_MANAGEMENT,
+        crate::clusters::defs::CLUSTER_DEVICE_ENERGY_MANAGEMENT_CMD_ID_CANCELPOWERADJUSTREQUEST,
+        &[],
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `StartTimeAdjustRequest` command on cluster `Device Energy Management`.
-pub async fn start_time_adjust_request(conn: &crate::controller::Connection, endpoint: u16, requested_start_time: u64, cause: AdjustmentCause) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_DEVICE_ENERGY_MANAGEMENT, crate::clusters::defs::CLUSTER_DEVICE_ENERGY_MANAGEMENT_CMD_ID_STARTTIMEADJUSTREQUEST, &encode_start_time_adjust_request(requested_start_time, cause)?).await?;
+pub async fn start_time_adjust_request(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    requested_start_time: u64,
+    cause: AdjustmentCause,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_DEVICE_ENERGY_MANAGEMENT,
+        crate::clusters::defs::CLUSTER_DEVICE_ENERGY_MANAGEMENT_CMD_ID_STARTTIMEADJUSTREQUEST,
+        &encode_start_time_adjust_request(requested_start_time, cause)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `PauseRequest` command on cluster `Device Energy Management`.
-pub async fn pause_request(conn: &crate::controller::Connection, endpoint: u16, duration: u32, cause: AdjustmentCause) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_DEVICE_ENERGY_MANAGEMENT, crate::clusters::defs::CLUSTER_DEVICE_ENERGY_MANAGEMENT_CMD_ID_PAUSEREQUEST, &encode_pause_request(duration, cause)?).await?;
+pub async fn pause_request(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    duration: u32,
+    cause: AdjustmentCause,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_DEVICE_ENERGY_MANAGEMENT,
+        crate::clusters::defs::CLUSTER_DEVICE_ENERGY_MANAGEMENT_CMD_ID_PAUSEREQUEST,
+        &encode_pause_request(duration, cause)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `ResumeRequest` command on cluster `Device Energy Management`.
-pub async fn resume_request(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_DEVICE_ENERGY_MANAGEMENT, crate::clusters::defs::CLUSTER_DEVICE_ENERGY_MANAGEMENT_CMD_ID_RESUMEREQUEST, &[]).await?;
+pub async fn resume_request(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_DEVICE_ENERGY_MANAGEMENT,
+        crate::clusters::defs::CLUSTER_DEVICE_ENERGY_MANAGEMENT_CMD_ID_RESUMEREQUEST,
+        &[],
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `ModifyForecastRequest` command on cluster `Device Energy Management`.
-pub async fn modify_forecast_request(conn: &crate::controller::Connection, endpoint: u16, forecast_id: u32, slot_adjustments: Vec<SlotAdjustment>, cause: AdjustmentCause) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_DEVICE_ENERGY_MANAGEMENT, crate::clusters::defs::CLUSTER_DEVICE_ENERGY_MANAGEMENT_CMD_ID_MODIFYFORECASTREQUEST, &encode_modify_forecast_request(forecast_id, slot_adjustments, cause)?).await?;
+pub async fn modify_forecast_request(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    forecast_id: u32,
+    slot_adjustments: Vec<SlotAdjustment>,
+    cause: AdjustmentCause,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_DEVICE_ENERGY_MANAGEMENT,
+        crate::clusters::defs::CLUSTER_DEVICE_ENERGY_MANAGEMENT_CMD_ID_MODIFYFORECASTREQUEST,
+        &encode_modify_forecast_request(forecast_id, slot_adjustments, cause)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `RequestConstraintBasedForecast` command on cluster `Device Energy Management`.
-pub async fn request_constraint_based_forecast(conn: &crate::controller::Connection, endpoint: u16, constraints: Vec<Constraints>, cause: AdjustmentCause) -> anyhow::Result<()> {
+pub async fn request_constraint_based_forecast(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    constraints: Vec<Constraints>,
+    cause: AdjustmentCause,
+) -> anyhow::Result<()> {
     conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_DEVICE_ENERGY_MANAGEMENT, crate::clusters::defs::CLUSTER_DEVICE_ENERGY_MANAGEMENT_CMD_ID_REQUESTCONSTRAINTBASEDFORECAST, &encode_request_constraint_based_forecast(constraints, cause)?).await?;
     Ok(())
 }
 
 /// Invoke `CancelRequest` command on cluster `Device Energy Management`.
-pub async fn cancel_request(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_DEVICE_ENERGY_MANAGEMENT, crate::clusters::defs::CLUSTER_DEVICE_ENERGY_MANAGEMENT_CMD_ID_CANCELREQUEST, &[]).await?;
+pub async fn cancel_request(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_DEVICE_ENERGY_MANAGEMENT,
+        crate::clusters::defs::CLUSTER_DEVICE_ENERGY_MANAGEMENT_CMD_ID_CANCELREQUEST,
+        &[],
+    )
+    .await?;
     Ok(())
 }
 
 /// Read `ESAType` attribute from cluster `Device Energy Management`.
-pub async fn read_esa_type(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<ESAType> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_DEVICE_ENERGY_MANAGEMENT, crate::clusters::defs::CLUSTER_DEVICE_ENERGY_MANAGEMENT_ATTR_ID_ESATYPE).await?;
+pub async fn read_esa_type(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<ESAType> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_DEVICE_ENERGY_MANAGEMENT,
+            crate::clusters::defs::CLUSTER_DEVICE_ENERGY_MANAGEMENT_ATTR_ID_ESATYPE,
+        )
+        .await?;
     decode_esa_type(&tlv)
 }
 
 /// Read `ESACanGenerate` attribute from cluster `Device Energy Management`.
-pub async fn read_esa_can_generate(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<bool> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_DEVICE_ENERGY_MANAGEMENT, crate::clusters::defs::CLUSTER_DEVICE_ENERGY_MANAGEMENT_ATTR_ID_ESACANGENERATE).await?;
+pub async fn read_esa_can_generate(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<bool> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_DEVICE_ENERGY_MANAGEMENT,
+            crate::clusters::defs::CLUSTER_DEVICE_ENERGY_MANAGEMENT_ATTR_ID_ESACANGENERATE,
+        )
+        .await?;
     decode_esa_can_generate(&tlv)
 }
 
 /// Read `ESAState` attribute from cluster `Device Energy Management`.
-pub async fn read_esa_state(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<ESAState> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_DEVICE_ENERGY_MANAGEMENT, crate::clusters::defs::CLUSTER_DEVICE_ENERGY_MANAGEMENT_ATTR_ID_ESASTATE).await?;
+pub async fn read_esa_state(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<ESAState> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_DEVICE_ENERGY_MANAGEMENT,
+            crate::clusters::defs::CLUSTER_DEVICE_ENERGY_MANAGEMENT_ATTR_ID_ESASTATE,
+        )
+        .await?;
     decode_esa_state(&tlv)
 }
 
 /// Read `AbsMinPower` attribute from cluster `Device Energy Management`.
-pub async fn read_abs_min_power(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u32> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_DEVICE_ENERGY_MANAGEMENT, crate::clusters::defs::CLUSTER_DEVICE_ENERGY_MANAGEMENT_ATTR_ID_ABSMINPOWER).await?;
+pub async fn read_abs_min_power(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u32> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_DEVICE_ENERGY_MANAGEMENT,
+            crate::clusters::defs::CLUSTER_DEVICE_ENERGY_MANAGEMENT_ATTR_ID_ABSMINPOWER,
+        )
+        .await?;
     decode_abs_min_power(&tlv)
 }
 
 /// Read `AbsMaxPower` attribute from cluster `Device Energy Management`.
-pub async fn read_abs_max_power(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u32> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_DEVICE_ENERGY_MANAGEMENT, crate::clusters::defs::CLUSTER_DEVICE_ENERGY_MANAGEMENT_ATTR_ID_ABSMAXPOWER).await?;
+pub async fn read_abs_max_power(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u32> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_DEVICE_ENERGY_MANAGEMENT,
+            crate::clusters::defs::CLUSTER_DEVICE_ENERGY_MANAGEMENT_ATTR_ID_ABSMAXPOWER,
+        )
+        .await?;
     decode_abs_max_power(&tlv)
 }
 
 /// Read `PowerAdjustmentCapability` attribute from cluster `Device Energy Management`.
-pub async fn read_power_adjustment_capability(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<PowerAdjustCapability>> {
+pub async fn read_power_adjustment_capability(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<PowerAdjustCapability>> {
     let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_DEVICE_ENERGY_MANAGEMENT, crate::clusters::defs::CLUSTER_DEVICE_ENERGY_MANAGEMENT_ATTR_ID_POWERADJUSTMENTCAPABILITY).await?;
     decode_power_adjustment_capability(&tlv)
 }
 
 /// Read `Forecast` attribute from cluster `Device Energy Management`.
-pub async fn read_forecast(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<Forecast>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_DEVICE_ENERGY_MANAGEMENT, crate::clusters::defs::CLUSTER_DEVICE_ENERGY_MANAGEMENT_ATTR_ID_FORECAST).await?;
+pub async fn read_forecast(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<Forecast>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_DEVICE_ENERGY_MANAGEMENT,
+            crate::clusters::defs::CLUSTER_DEVICE_ENERGY_MANAGEMENT_ATTR_ID_FORECAST,
+        )
+        .await?;
     decode_forecast(&tlv)
 }
 
 /// Read `OptOutState` attribute from cluster `Device Energy Management`.
-pub async fn read_opt_out_state(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<OptOutState> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_DEVICE_ENERGY_MANAGEMENT, crate::clusters::defs::CLUSTER_DEVICE_ENERGY_MANAGEMENT_ATTR_ID_OPTOUTSTATE).await?;
+pub async fn read_opt_out_state(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<OptOutState> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_DEVICE_ENERGY_MANAGEMENT,
+            crate::clusters::defs::CLUSTER_DEVICE_ENERGY_MANAGEMENT_ATTR_ID_OPTOUTSTATE,
+        )
+        .await?;
     decode_opt_out_state(&tlv)
 }
 
@@ -943,13 +1239,18 @@ pub struct ResumedEvent {
 // Event decoders
 
 /// Decode PowerAdjustEnd event (0x01, priority: info)
-pub fn decode_power_adjust_end_event(inp: &tlv::TlvItemValue) -> anyhow::Result<PowerAdjustEndEvent> {
+pub fn decode_power_adjust_end_event(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<PowerAdjustEndEvent> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(PowerAdjustEndEvent {
-                                cause: item.get_int(&[0]).and_then(|v| Cause::from_u8(v as u8)),
-                                duration: item.get_int(&[1]).map(|v| v as u32),
-                                energy_use: item.get_int(&[2]),
+            cause: item.get_int(&[0]).and_then(|v| Cause::from_u8(v as u8)),
+            duration: item.get_int(&[1]).map(|v| v as u32),
+            energy_use: item.get_int(&[2]),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -959,39 +1260,44 @@ pub fn decode_power_adjust_end_event(inp: &tlv::TlvItemValue) -> anyhow::Result<
 /// Decode Resumed event (0x03, priority: info)
 pub fn decode_resumed_event(inp: &tlv::TlvItemValue) -> anyhow::Result<ResumedEvent> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(ResumedEvent {
-                                cause: item.get_int(&[0]).and_then(|v| Cause::from_u8(v as u8)),
+            cause: item.get_int(&[0]).and_then(|v| Cause::from_u8(v as u8)),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
     }
 }
 
-
 // Event JSON dispatcher
 
 /// Decode event value and return as JSON string
-pub fn decode_event_json(cluster_id: u32, event_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_event_json(
+    cluster_id: u32,
+    event_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     if ![0x0098].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x0098], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x0098], got {}\"}}",
+            cluster_id
+        );
     }
 
     match event_id {
         0x00 => "{}".to_string(),
-        0x01 => {
-            match decode_power_adjust_end_event(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x01 => match decode_power_adjust_end_event(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         0x02 => "{}".to_string(),
-        0x03 => {
-            match decode_resumed_event(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x03 => match decode_resumed_event(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown event ID: {}\"}}", event_id),
     }
 }
@@ -1008,4 +1314,3 @@ pub fn get_event_list() -> Vec<(u32, &'static str)> {
         (0x03, "Resumed"),
     ]
 }
-

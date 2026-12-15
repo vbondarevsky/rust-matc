@@ -9,7 +9,6 @@ use crate::tlv;
 use anyhow;
 use serde_json;
 
-
 // Bitmap definitions
 
 /// CopyMode bitmap type
@@ -54,35 +53,82 @@ pub struct SceneInfo {
 // Command encoders
 
 /// Encode AddScene command (0x00)
-pub fn encode_add_scene(group_id: u16, scene_id: u8, transition_time: u32, scene_name: String, extension_field_set_structs: Vec<ExtensionFieldSet>) -> anyhow::Result<Vec<u8>> {
+pub fn encode_add_scene(
+    group_id: u16,
+    scene_id: u8,
+    transition_time: u32,
+    scene_name: String,
+    extension_field_set_structs: Vec<ExtensionFieldSet>,
+) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt16(group_id)).into(),
-        (1, tlv::TlvItemValueEnc::UInt8(scene_id)).into(),
-        (2, tlv::TlvItemValueEnc::UInt32(transition_time)).into(),
-        (3, tlv::TlvItemValueEnc::String(scene_name)).into(),
-        (4, tlv::TlvItemValueEnc::Array(extension_field_set_structs.into_iter().map(|v| {
-                    let mut fields = Vec::new();
-                    if let Some(x) = v.cluster_id { fields.push((0, tlv::TlvItemValueEnc::UInt32(x)).into()); }
-                    if let Some(listv) = v.attribute_value_list {
-                        let inner_vec: Vec<_> = listv.into_iter().map(|inner| {
-                            let mut nested_fields = Vec::new();
-                                if let Some(x) = inner.attribute_id { nested_fields.push((0, tlv::TlvItemValueEnc::UInt32(x)).into()); }
-                                if let Some(x) = inner.value_unsigned8 { nested_fields.push((1, tlv::TlvItemValueEnc::UInt8(x)).into()); }
-                                if let Some(x) = inner.value_signed8 { nested_fields.push((2, tlv::TlvItemValueEnc::Int8(x)).into()); }
-                                if let Some(x) = inner.value_unsigned16 { nested_fields.push((3, tlv::TlvItemValueEnc::UInt16(x)).into()); }
-                                if let Some(x) = inner.value_signed16 { nested_fields.push((4, tlv::TlvItemValueEnc::Int16(x)).into()); }
-                                if let Some(x) = inner.value_unsigned32 { nested_fields.push((5, tlv::TlvItemValueEnc::UInt32(x)).into()); }
-                                if let Some(x) = inner.value_signed32 { nested_fields.push((6, tlv::TlvItemValueEnc::Int32(x)).into()); }
-                                if let Some(x) = inner.value_unsigned64 { nested_fields.push((7, tlv::TlvItemValueEnc::UInt64(x)).into()); }
-                                if let Some(x) = inner.value_signed64 { nested_fields.push((8, tlv::TlvItemValueEnc::Int64(x)).into()); }
-                            (0, tlv::TlvItemValueEnc::StructAnon(nested_fields)).into()
-                        }).collect();
-                        fields.push((1, tlv::TlvItemValueEnc::Array(inner_vec)).into());
-                    }
-                    (0, tlv::TlvItemValueEnc::StructAnon(fields)).into()
-                }).collect())).into(),
+            (0, tlv::TlvItemValueEnc::UInt16(group_id)).into(),
+            (1, tlv::TlvItemValueEnc::UInt8(scene_id)).into(),
+            (2, tlv::TlvItemValueEnc::UInt32(transition_time)).into(),
+            (3, tlv::TlvItemValueEnc::String(scene_name)).into(),
+            (
+                4,
+                tlv::TlvItemValueEnc::Array(
+                    extension_field_set_structs
+                        .into_iter()
+                        .map(|v| {
+                            let mut fields = Vec::new();
+                            if let Some(x) = v.cluster_id {
+                                fields.push((0, tlv::TlvItemValueEnc::UInt32(x)).into());
+                            }
+                            if let Some(listv) = v.attribute_value_list {
+                                let inner_vec: Vec<_> = listv
+                                    .into_iter()
+                                    .map(|inner| {
+                                        let mut nested_fields = Vec::new();
+                                        if let Some(x) = inner.attribute_id {
+                                            nested_fields
+                                                .push((0, tlv::TlvItemValueEnc::UInt32(x)).into());
+                                        }
+                                        if let Some(x) = inner.value_unsigned8 {
+                                            nested_fields
+                                                .push((1, tlv::TlvItemValueEnc::UInt8(x)).into());
+                                        }
+                                        if let Some(x) = inner.value_signed8 {
+                                            nested_fields
+                                                .push((2, tlv::TlvItemValueEnc::Int8(x)).into());
+                                        }
+                                        if let Some(x) = inner.value_unsigned16 {
+                                            nested_fields
+                                                .push((3, tlv::TlvItemValueEnc::UInt16(x)).into());
+                                        }
+                                        if let Some(x) = inner.value_signed16 {
+                                            nested_fields
+                                                .push((4, tlv::TlvItemValueEnc::Int16(x)).into());
+                                        }
+                                        if let Some(x) = inner.value_unsigned32 {
+                                            nested_fields
+                                                .push((5, tlv::TlvItemValueEnc::UInt32(x)).into());
+                                        }
+                                        if let Some(x) = inner.value_signed32 {
+                                            nested_fields
+                                                .push((6, tlv::TlvItemValueEnc::Int32(x)).into());
+                                        }
+                                        if let Some(x) = inner.value_unsigned64 {
+                                            nested_fields
+                                                .push((7, tlv::TlvItemValueEnc::UInt64(x)).into());
+                                        }
+                                        if let Some(x) = inner.value_signed64 {
+                                            nested_fields
+                                                .push((8, tlv::TlvItemValueEnc::Int64(x)).into());
+                                        }
+                                        (0, tlv::TlvItemValueEnc::StructAnon(nested_fields)).into()
+                                    })
+                                    .collect();
+                                fields.push((1, tlv::TlvItemValueEnc::Array(inner_vec)).into());
+                            }
+                            (0, tlv::TlvItemValueEnc::StructAnon(fields)).into()
+                        })
+                        .collect(),
+                ),
+            )
+                .into(),
         ]),
     };
     Ok(tlv.encode()?)
@@ -93,8 +139,8 @@ pub fn encode_view_scene(group_id: u16, scene_id: u8) -> anyhow::Result<Vec<u8>>
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt16(group_id)).into(),
-        (1, tlv::TlvItemValueEnc::UInt8(scene_id)).into(),
+            (0, tlv::TlvItemValueEnc::UInt16(group_id)).into(),
+            (1, tlv::TlvItemValueEnc::UInt8(scene_id)).into(),
         ]),
     };
     Ok(tlv.encode()?)
@@ -105,8 +151,8 @@ pub fn encode_remove_scene(group_id: u16, scene_id: u8) -> anyhow::Result<Vec<u8
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt16(group_id)).into(),
-        (1, tlv::TlvItemValueEnc::UInt8(scene_id)).into(),
+            (0, tlv::TlvItemValueEnc::UInt16(group_id)).into(),
+            (1, tlv::TlvItemValueEnc::UInt8(scene_id)).into(),
         ]),
     };
     Ok(tlv.encode()?)
@@ -116,9 +162,11 @@ pub fn encode_remove_scene(group_id: u16, scene_id: u8) -> anyhow::Result<Vec<u8
 pub fn encode_remove_all_scenes(group_id: u16) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt16(group_id)).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::UInt16(group_id),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
@@ -128,21 +176,29 @@ pub fn encode_store_scene(group_id: u16, scene_id: u8) -> anyhow::Result<Vec<u8>
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt16(group_id)).into(),
-        (1, tlv::TlvItemValueEnc::UInt8(scene_id)).into(),
+            (0, tlv::TlvItemValueEnc::UInt16(group_id)).into(),
+            (1, tlv::TlvItemValueEnc::UInt8(scene_id)).into(),
         ]),
     };
     Ok(tlv.encode()?)
 }
 
 /// Encode RecallScene command (0x05)
-pub fn encode_recall_scene(group_id: u16, scene_id: u8, transition_time: Option<u32>) -> anyhow::Result<Vec<u8>> {
+pub fn encode_recall_scene(
+    group_id: u16,
+    scene_id: u8,
+    transition_time: Option<u32>,
+) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt16(group_id)).into(),
-        (1, tlv::TlvItemValueEnc::UInt8(scene_id)).into(),
-        (2, tlv::TlvItemValueEnc::UInt32(transition_time.unwrap_or(0))).into(),
+            (0, tlv::TlvItemValueEnc::UInt16(group_id)).into(),
+            (1, tlv::TlvItemValueEnc::UInt8(scene_id)).into(),
+            (
+                2,
+                tlv::TlvItemValueEnc::UInt32(transition_time.unwrap_or(0)),
+            )
+                .into(),
         ]),
     };
     Ok(tlv.encode()?)
@@ -152,23 +208,31 @@ pub fn encode_recall_scene(group_id: u16, scene_id: u8, transition_time: Option<
 pub fn encode_get_scene_membership(group_id: u16) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt16(group_id)).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::UInt16(group_id),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
 
 /// Encode CopyScene command (0x40)
-pub fn encode_copy_scene(mode: CopyMode, group_identifier_from: u16, scene_identifier_from: u8, group_identifier_to: u16, scene_identifier_to: u8) -> anyhow::Result<Vec<u8>> {
+pub fn encode_copy_scene(
+    mode: CopyMode,
+    group_identifier_from: u16,
+    scene_identifier_from: u8,
+    group_identifier_to: u16,
+    scene_identifier_to: u8,
+) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt8(mode)).into(),
-        (1, tlv::TlvItemValueEnc::UInt16(group_identifier_from)).into(),
-        (2, tlv::TlvItemValueEnc::UInt8(scene_identifier_from)).into(),
-        (3, tlv::TlvItemValueEnc::UInt16(group_identifier_to)).into(),
-        (4, tlv::TlvItemValueEnc::UInt8(scene_identifier_to)).into(),
+            (0, tlv::TlvItemValueEnc::UInt8(mode)).into(),
+            (1, tlv::TlvItemValueEnc::UInt16(group_identifier_from)).into(),
+            (2, tlv::TlvItemValueEnc::UInt8(scene_identifier_from)).into(),
+            (3, tlv::TlvItemValueEnc::UInt16(group_identifier_to)).into(),
+            (4, tlv::TlvItemValueEnc::UInt8(scene_identifier_to)).into(),
         ]),
     };
     Ok(tlv.encode()?)
@@ -211,7 +275,6 @@ pub fn decode_fabric_scene_info(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<S
     Ok(res)
 }
 
-
 // JSON dispatcher function
 
 /// Decode attribute value and return as JSON string
@@ -223,31 +286,32 @@ pub fn decode_fabric_scene_info(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<S
 ///
 /// # Returns
 /// JSON string representation of the decoded value or error
-pub fn decode_attribute_json(cluster_id: u32, attribute_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_attribute_json(
+    cluster_id: u32,
+    attribute_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     // Verify this is the correct cluster
     if ![0x0062].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x0062], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x0062], got {}\"}}",
+            cluster_id
+        );
     }
 
     match attribute_id {
-        0x0000 => {
-            match decode_do_not_use(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0001 => {
-            match decode_scene_table_size(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0002 => {
-            match decode_fabric_scene_info(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x0000 => match decode_do_not_use(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0001 => match decode_scene_table_size(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0002 => match decode_fabric_scene_info(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown attribute ID: {}\"}}", attribute_id),
     }
 }
@@ -296,41 +360,168 @@ pub fn get_command_name(cmd_id: u32) -> Option<&'static str> {
 pub fn get_command_schema(cmd_id: u32) -> Option<Vec<crate::clusters::codec::CommandField>> {
     match cmd_id {
         0x00 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "group_id", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "scene_id", kind: crate::clusters::codec::FieldKind::U8, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 2, name: "transition_time", kind: crate::clusters::codec::FieldKind::U32, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 3, name: "scene_name", kind: crate::clusters::codec::FieldKind::String, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 4, name: "extension_field_set_structs", kind: crate::clusters::codec::FieldKind::List { entry_type: "ExtensionFieldSetStruct" }, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "group_id",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "scene_id",
+                kind: crate::clusters::codec::FieldKind::U8,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 2,
+                name: "transition_time",
+                kind: crate::clusters::codec::FieldKind::U32,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 3,
+                name: "scene_name",
+                kind: crate::clusters::codec::FieldKind::String,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 4,
+                name: "extension_field_set_structs",
+                kind: crate::clusters::codec::FieldKind::List {
+                    entry_type: "ExtensionFieldSetStruct",
+                },
+                optional: false,
+                nullable: false,
+            },
         ]),
         0x01 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "group_id", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "scene_id", kind: crate::clusters::codec::FieldKind::U8, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "group_id",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "scene_id",
+                kind: crate::clusters::codec::FieldKind::U8,
+                optional: false,
+                nullable: false,
+            },
         ]),
         0x02 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "group_id", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "scene_id", kind: crate::clusters::codec::FieldKind::U8, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "group_id",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "scene_id",
+                kind: crate::clusters::codec::FieldKind::U8,
+                optional: false,
+                nullable: false,
+            },
         ]),
-        0x03 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "group_id", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-        ]),
+        0x03 => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "group_id",
+            kind: crate::clusters::codec::FieldKind::U16,
+            optional: false,
+            nullable: false,
+        }]),
         0x04 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "group_id", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "scene_id", kind: crate::clusters::codec::FieldKind::U8, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "group_id",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "scene_id",
+                kind: crate::clusters::codec::FieldKind::U8,
+                optional: false,
+                nullable: false,
+            },
         ]),
         0x05 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "group_id", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "scene_id", kind: crate::clusters::codec::FieldKind::U8, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 2, name: "transition_time", kind: crate::clusters::codec::FieldKind::U32, optional: true, nullable: true },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "group_id",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "scene_id",
+                kind: crate::clusters::codec::FieldKind::U8,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 2,
+                name: "transition_time",
+                kind: crate::clusters::codec::FieldKind::U32,
+                optional: true,
+                nullable: true,
+            },
         ]),
-        0x06 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "group_id", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-        ]),
+        0x06 => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "group_id",
+            kind: crate::clusters::codec::FieldKind::U16,
+            optional: false,
+            nullable: false,
+        }]),
         0x40 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "mode", kind: crate::clusters::codec::FieldKind::Bitmap { name: "CopyMode", bits: &[(1, "COPY_ALL_SCENES")] }, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "group_identifier_from", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 2, name: "scene_identifier_from", kind: crate::clusters::codec::FieldKind::U8, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 3, name: "group_identifier_to", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 4, name: "scene_identifier_to", kind: crate::clusters::codec::FieldKind::U8, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "mode",
+                kind: crate::clusters::codec::FieldKind::Bitmap {
+                    name: "CopyMode",
+                    bits: &[(1, "COPY_ALL_SCENES")],
+                },
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "group_identifier_from",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 2,
+                name: "scene_identifier_from",
+                kind: crate::clusters::codec::FieldKind::U8,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 3,
+                name: "group_identifier_to",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 4,
+                name: "scene_identifier_to",
+                kind: crate::clusters::codec::FieldKind::U8,
+                optional: false,
+                nullable: false,
+            },
         ]),
         _ => None,
     }
@@ -338,43 +529,56 @@ pub fn get_command_schema(cmd_id: u32) -> Option<Vec<crate::clusters::codec::Com
 
 pub fn encode_command_json(cmd_id: u32, args: &serde_json::Value) -> anyhow::Result<Vec<u8>> {
     match cmd_id {
-        0x00 => Err(anyhow::anyhow!("command \"AddScene\" has complex args: use raw mode")),
+        0x00 => Err(anyhow::anyhow!(
+            "command \"AddScene\" has complex args: use raw mode"
+        )),
         0x01 => {
-        let group_id = crate::clusters::codec::json_util::get_u16(args, "group_id")?;
-        let scene_id = crate::clusters::codec::json_util::get_u8(args, "scene_id")?;
-        encode_view_scene(group_id, scene_id)
+            let group_id = crate::clusters::codec::json_util::get_u16(args, "group_id")?;
+            let scene_id = crate::clusters::codec::json_util::get_u8(args, "scene_id")?;
+            encode_view_scene(group_id, scene_id)
         }
         0x02 => {
-        let group_id = crate::clusters::codec::json_util::get_u16(args, "group_id")?;
-        let scene_id = crate::clusters::codec::json_util::get_u8(args, "scene_id")?;
-        encode_remove_scene(group_id, scene_id)
+            let group_id = crate::clusters::codec::json_util::get_u16(args, "group_id")?;
+            let scene_id = crate::clusters::codec::json_util::get_u8(args, "scene_id")?;
+            encode_remove_scene(group_id, scene_id)
         }
         0x03 => {
-        let group_id = crate::clusters::codec::json_util::get_u16(args, "group_id")?;
-        encode_remove_all_scenes(group_id)
+            let group_id = crate::clusters::codec::json_util::get_u16(args, "group_id")?;
+            encode_remove_all_scenes(group_id)
         }
         0x04 => {
-        let group_id = crate::clusters::codec::json_util::get_u16(args, "group_id")?;
-        let scene_id = crate::clusters::codec::json_util::get_u8(args, "scene_id")?;
-        encode_store_scene(group_id, scene_id)
+            let group_id = crate::clusters::codec::json_util::get_u16(args, "group_id")?;
+            let scene_id = crate::clusters::codec::json_util::get_u8(args, "scene_id")?;
+            encode_store_scene(group_id, scene_id)
         }
         0x05 => {
-        let group_id = crate::clusters::codec::json_util::get_u16(args, "group_id")?;
-        let scene_id = crate::clusters::codec::json_util::get_u8(args, "scene_id")?;
-        let transition_time = crate::clusters::codec::json_util::get_opt_u32(args, "transition_time")?;
-        encode_recall_scene(group_id, scene_id, transition_time)
+            let group_id = crate::clusters::codec::json_util::get_u16(args, "group_id")?;
+            let scene_id = crate::clusters::codec::json_util::get_u8(args, "scene_id")?;
+            let transition_time =
+                crate::clusters::codec::json_util::get_opt_u32(args, "transition_time")?;
+            encode_recall_scene(group_id, scene_id, transition_time)
         }
         0x06 => {
-        let group_id = crate::clusters::codec::json_util::get_u16(args, "group_id")?;
-        encode_get_scene_membership(group_id)
+            let group_id = crate::clusters::codec::json_util::get_u16(args, "group_id")?;
+            encode_get_scene_membership(group_id)
         }
         0x40 => {
-        let mode = crate::clusters::codec::json_util::get_u8(args, "mode")?;
-        let group_identifier_from = crate::clusters::codec::json_util::get_u16(args, "group_identifier_from")?;
-        let scene_identifier_from = crate::clusters::codec::json_util::get_u8(args, "scene_identifier_from")?;
-        let group_identifier_to = crate::clusters::codec::json_util::get_u16(args, "group_identifier_to")?;
-        let scene_identifier_to = crate::clusters::codec::json_util::get_u8(args, "scene_identifier_to")?;
-        encode_copy_scene(mode, group_identifier_from, scene_identifier_from, group_identifier_to, scene_identifier_to)
+            let mode = crate::clusters::codec::json_util::get_u8(args, "mode")?;
+            let group_identifier_from =
+                crate::clusters::codec::json_util::get_u16(args, "group_identifier_from")?;
+            let scene_identifier_from =
+                crate::clusters::codec::json_util::get_u8(args, "scene_identifier_from")?;
+            let group_identifier_to =
+                crate::clusters::codec::json_util::get_u16(args, "group_identifier_to")?;
+            let scene_identifier_to =
+                crate::clusters::codec::json_util::get_u8(args, "scene_identifier_to")?;
+            encode_copy_scene(
+                mode,
+                group_identifier_from,
+                scene_identifier_from,
+                group_identifier_to,
+                scene_identifier_to,
+            )
         }
         _ => Err(anyhow::anyhow!("unknown command ID: 0x{:02X}", cmd_id)),
     }
@@ -437,11 +641,14 @@ pub struct CopySceneResponse {
 /// Decode AddSceneResponse command response (00)
 pub fn decode_add_scene_response(inp: &tlv::TlvItemValue) -> anyhow::Result<AddSceneResponse> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(AddSceneResponse {
-                status: item.get_int(&[0]).map(|v| v as u8),
-                group_id: item.get_int(&[1]).map(|v| v as u16),
-                scene_id: item.get_int(&[2]).map(|v| v as u8),
+            status: item.get_int(&[0]).map(|v| v as u8),
+            group_id: item.get_int(&[1]).map(|v| v as u16),
+            scene_id: item.get_int(&[2]).map(|v| v as u8),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -451,47 +658,62 @@ pub fn decode_add_scene_response(inp: &tlv::TlvItemValue) -> anyhow::Result<AddS
 /// Decode ViewSceneResponse command response (01)
 pub fn decode_view_scene_response(inp: &tlv::TlvItemValue) -> anyhow::Result<ViewSceneResponse> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(ViewSceneResponse {
-                status: item.get_int(&[0]).map(|v| v as u8),
-                group_id: item.get_int(&[1]).map(|v| v as u16),
-                scene_id: item.get_int(&[2]).map(|v| v as u8),
-                transition_time: item.get_int(&[3]).map(|v| v as u32),
-                scene_name: item.get_string_owned(&[4]),
-                extension_field_set_structs: {
-                    if let Some(tlv::TlvItemValue::List(l)) = item.get(&[5]) {
-                        let mut items = Vec::new();
-                        for list_item in l {
-                            items.push(ExtensionFieldSet {
-                cluster_id: list_item.get_int(&[0]).map(|v| v as u32),
-                attribute_value_list: {
-                    if let Some(tlv::TlvItemValue::List(l)) = list_item.get(&[1]) {
-                        let mut items = Vec::new();
-                        for list_item in l {
-                            items.push(AttributeValuePair {
-                attribute_id: list_item.get_int(&[0]).map(|v| v as u32),
-                value_unsigned8: list_item.get_int(&[1]).map(|v| v as u8),
-                value_signed8: list_item.get_int(&[2]).map(|v| v as i8),
-                value_unsigned16: list_item.get_int(&[3]).map(|v| v as u16),
-                value_signed16: list_item.get_int(&[4]).map(|v| v as i16),
-                value_unsigned32: list_item.get_int(&[5]).map(|v| v as u32),
-                value_signed32: list_item.get_int(&[6]).map(|v| v as i32),
-                value_unsigned64: list_item.get_int(&[7]),
-                value_signed64: list_item.get_int(&[8]).map(|v| v as i64),
-                            });
-                        }
-                        Some(items)
-                    } else {
-                        None
+            status: item.get_int(&[0]).map(|v| v as u8),
+            group_id: item.get_int(&[1]).map(|v| v as u16),
+            scene_id: item.get_int(&[2]).map(|v| v as u8),
+            transition_time: item.get_int(&[3]).map(|v| v as u32),
+            scene_name: item.get_string_owned(&[4]),
+            extension_field_set_structs: {
+                if let Some(tlv::TlvItemValue::List(l)) = item.get(&[5]) {
+                    let mut items = Vec::new();
+                    for list_item in l {
+                        items.push(ExtensionFieldSet {
+                            cluster_id: list_item.get_int(&[0]).map(|v| v as u32),
+                            attribute_value_list: {
+                                if let Some(tlv::TlvItemValue::List(l)) = list_item.get(&[1]) {
+                                    let mut items = Vec::new();
+                                    for list_item in l {
+                                        items.push(AttributeValuePair {
+                                            attribute_id: list_item.get_int(&[0]).map(|v| v as u32),
+                                            value_unsigned8: list_item
+                                                .get_int(&[1])
+                                                .map(|v| v as u8),
+                                            value_signed8: list_item.get_int(&[2]).map(|v| v as i8),
+                                            value_unsigned16: list_item
+                                                .get_int(&[3])
+                                                .map(|v| v as u16),
+                                            value_signed16: list_item
+                                                .get_int(&[4])
+                                                .map(|v| v as i16),
+                                            value_unsigned32: list_item
+                                                .get_int(&[5])
+                                                .map(|v| v as u32),
+                                            value_signed32: list_item
+                                                .get_int(&[6])
+                                                .map(|v| v as i32),
+                                            value_unsigned64: list_item.get_int(&[7]),
+                                            value_signed64: list_item
+                                                .get_int(&[8])
+                                                .map(|v| v as i64),
+                                        });
+                                    }
+                                    Some(items)
+                                } else {
+                                    None
+                                }
+                            },
+                        });
                     }
-                },
-                            });
-                        }
-                        Some(items)
-                    } else {
-                        None
-                    }
-                },
+                    Some(items)
+                } else {
+                    None
+                }
+            },
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -499,13 +721,18 @@ pub fn decode_view_scene_response(inp: &tlv::TlvItemValue) -> anyhow::Result<Vie
 }
 
 /// Decode RemoveSceneResponse command response (02)
-pub fn decode_remove_scene_response(inp: &tlv::TlvItemValue) -> anyhow::Result<RemoveSceneResponse> {
+pub fn decode_remove_scene_response(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<RemoveSceneResponse> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(RemoveSceneResponse {
-                status: item.get_int(&[0]).map(|v| v as u8),
-                group_id: item.get_int(&[1]).map(|v| v as u16),
-                scene_id: item.get_int(&[2]).map(|v| v as u8),
+            status: item.get_int(&[0]).map(|v| v as u8),
+            group_id: item.get_int(&[1]).map(|v| v as u16),
+            scene_id: item.get_int(&[2]).map(|v| v as u8),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -513,12 +740,17 @@ pub fn decode_remove_scene_response(inp: &tlv::TlvItemValue) -> anyhow::Result<R
 }
 
 /// Decode RemoveAllScenesResponse command response (03)
-pub fn decode_remove_all_scenes_response(inp: &tlv::TlvItemValue) -> anyhow::Result<RemoveAllScenesResponse> {
+pub fn decode_remove_all_scenes_response(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<RemoveAllScenesResponse> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(RemoveAllScenesResponse {
-                status: item.get_int(&[0]).map(|v| v as u8),
-                group_id: item.get_int(&[1]).map(|v| v as u16),
+            status: item.get_int(&[0]).map(|v| v as u8),
+            group_id: item.get_int(&[1]).map(|v| v as u16),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -528,11 +760,14 @@ pub fn decode_remove_all_scenes_response(inp: &tlv::TlvItemValue) -> anyhow::Res
 /// Decode StoreSceneResponse command response (04)
 pub fn decode_store_scene_response(inp: &tlv::TlvItemValue) -> anyhow::Result<StoreSceneResponse> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(StoreSceneResponse {
-                status: item.get_int(&[0]).map(|v| v as u8),
-                group_id: item.get_int(&[1]).map(|v| v as u16),
-                scene_id: item.get_int(&[2]).map(|v| v as u8),
+            status: item.get_int(&[0]).map(|v| v as u8),
+            group_id: item.get_int(&[1]).map(|v| v as u16),
+            scene_id: item.get_int(&[2]).map(|v| v as u8),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -540,21 +775,35 @@ pub fn decode_store_scene_response(inp: &tlv::TlvItemValue) -> anyhow::Result<St
 }
 
 /// Decode GetSceneMembershipResponse command response (06)
-pub fn decode_get_scene_membership_response(inp: &tlv::TlvItemValue) -> anyhow::Result<GetSceneMembershipResponse> {
+pub fn decode_get_scene_membership_response(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<GetSceneMembershipResponse> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(GetSceneMembershipResponse {
-                status: item.get_int(&[0]).map(|v| v as u8),
-                capacity: item.get_int(&[1]).map(|v| v as u8),
-                group_id: item.get_int(&[2]).map(|v| v as u16),
-                scene_list: {
-                    if let Some(tlv::TlvItemValue::List(l)) = item.get(&[3]) {
-                        let items: Vec<u8> = l.iter().filter_map(|e| { if let tlv::TlvItemValue::Int(v) = &e.value { Some(*v as u8) } else { None } }).collect();
-                        Some(items)
-                    } else {
-                        None
-                    }
-                },
+            status: item.get_int(&[0]).map(|v| v as u8),
+            capacity: item.get_int(&[1]).map(|v| v as u8),
+            group_id: item.get_int(&[2]).map(|v| v as u16),
+            scene_list: {
+                if let Some(tlv::TlvItemValue::List(l)) = item.get(&[3]) {
+                    let items: Vec<u8> = l
+                        .iter()
+                        .filter_map(|e| {
+                            if let tlv::TlvItemValue::Int(v) = &e.value {
+                                Some(*v as u8)
+                            } else {
+                                None
+                            }
+                        })
+                        .collect();
+                    Some(items)
+                } else {
+                    None
+                }
+            },
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -564,11 +813,14 @@ pub fn decode_get_scene_membership_response(inp: &tlv::TlvItemValue) -> anyhow::
 /// Decode CopySceneResponse command response (40)
 pub fn decode_copy_scene_response(inp: &tlv::TlvItemValue) -> anyhow::Result<CopySceneResponse> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(CopySceneResponse {
-                status: item.get_int(&[0]).map(|v| v as u8),
-                group_identifier_from: item.get_int(&[1]).map(|v| v as u16),
-                scene_identifier_from: item.get_int(&[2]).map(|v| v as u8),
+            status: item.get_int(&[0]).map(|v| v as u8),
+            group_identifier_from: item.get_int(&[1]).map(|v| v as u16),
+            scene_identifier_from: item.get_int(&[2]).map(|v| v as u8),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -578,68 +830,206 @@ pub fn decode_copy_scene_response(inp: &tlv::TlvItemValue) -> anyhow::Result<Cop
 // Typed facade (invokes + reads)
 
 /// Invoke `AddScene` command on cluster `Scenes Management`.
-pub async fn add_scene(conn: &crate::controller::Connection, endpoint: u16, group_id: u16, scene_id: u8, transition_time: u32, scene_name: String, extension_field_set_structs: Vec<ExtensionFieldSet>) -> anyhow::Result<AddSceneResponse> {
-    let tlv = conn.invoke_request2(endpoint, crate::clusters::defs::CLUSTER_ID_SCENES_MANAGEMENT, crate::clusters::defs::CLUSTER_SCENES_MANAGEMENT_CMD_ID_ADDSCENE, &encode_add_scene(group_id, scene_id, transition_time, scene_name, extension_field_set_structs)?).await?;
+pub async fn add_scene(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    group_id: u16,
+    scene_id: u8,
+    transition_time: u32,
+    scene_name: String,
+    extension_field_set_structs: Vec<ExtensionFieldSet>,
+) -> anyhow::Result<AddSceneResponse> {
+    let tlv = conn
+        .invoke_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_SCENES_MANAGEMENT,
+            crate::clusters::defs::CLUSTER_SCENES_MANAGEMENT_CMD_ID_ADDSCENE,
+            &encode_add_scene(
+                group_id,
+                scene_id,
+                transition_time,
+                scene_name,
+                extension_field_set_structs,
+            )?,
+        )
+        .await?;
     decode_add_scene_response(&tlv)
 }
 
 /// Invoke `ViewScene` command on cluster `Scenes Management`.
-pub async fn view_scene(conn: &crate::controller::Connection, endpoint: u16, group_id: u16, scene_id: u8) -> anyhow::Result<ViewSceneResponse> {
-    let tlv = conn.invoke_request2(endpoint, crate::clusters::defs::CLUSTER_ID_SCENES_MANAGEMENT, crate::clusters::defs::CLUSTER_SCENES_MANAGEMENT_CMD_ID_VIEWSCENE, &encode_view_scene(group_id, scene_id)?).await?;
+pub async fn view_scene(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    group_id: u16,
+    scene_id: u8,
+) -> anyhow::Result<ViewSceneResponse> {
+    let tlv = conn
+        .invoke_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_SCENES_MANAGEMENT,
+            crate::clusters::defs::CLUSTER_SCENES_MANAGEMENT_CMD_ID_VIEWSCENE,
+            &encode_view_scene(group_id, scene_id)?,
+        )
+        .await?;
     decode_view_scene_response(&tlv)
 }
 
 /// Invoke `RemoveScene` command on cluster `Scenes Management`.
-pub async fn remove_scene(conn: &crate::controller::Connection, endpoint: u16, group_id: u16, scene_id: u8) -> anyhow::Result<RemoveSceneResponse> {
-    let tlv = conn.invoke_request2(endpoint, crate::clusters::defs::CLUSTER_ID_SCENES_MANAGEMENT, crate::clusters::defs::CLUSTER_SCENES_MANAGEMENT_CMD_ID_REMOVESCENE, &encode_remove_scene(group_id, scene_id)?).await?;
+pub async fn remove_scene(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    group_id: u16,
+    scene_id: u8,
+) -> anyhow::Result<RemoveSceneResponse> {
+    let tlv = conn
+        .invoke_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_SCENES_MANAGEMENT,
+            crate::clusters::defs::CLUSTER_SCENES_MANAGEMENT_CMD_ID_REMOVESCENE,
+            &encode_remove_scene(group_id, scene_id)?,
+        )
+        .await?;
     decode_remove_scene_response(&tlv)
 }
 
 /// Invoke `RemoveAllScenes` command on cluster `Scenes Management`.
-pub async fn remove_all_scenes(conn: &crate::controller::Connection, endpoint: u16, group_id: u16) -> anyhow::Result<RemoveAllScenesResponse> {
-    let tlv = conn.invoke_request2(endpoint, crate::clusters::defs::CLUSTER_ID_SCENES_MANAGEMENT, crate::clusters::defs::CLUSTER_SCENES_MANAGEMENT_CMD_ID_REMOVEALLSCENES, &encode_remove_all_scenes(group_id)?).await?;
+pub async fn remove_all_scenes(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    group_id: u16,
+) -> anyhow::Result<RemoveAllScenesResponse> {
+    let tlv = conn
+        .invoke_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_SCENES_MANAGEMENT,
+            crate::clusters::defs::CLUSTER_SCENES_MANAGEMENT_CMD_ID_REMOVEALLSCENES,
+            &encode_remove_all_scenes(group_id)?,
+        )
+        .await?;
     decode_remove_all_scenes_response(&tlv)
 }
 
 /// Invoke `StoreScene` command on cluster `Scenes Management`.
-pub async fn store_scene(conn: &crate::controller::Connection, endpoint: u16, group_id: u16, scene_id: u8) -> anyhow::Result<StoreSceneResponse> {
-    let tlv = conn.invoke_request2(endpoint, crate::clusters::defs::CLUSTER_ID_SCENES_MANAGEMENT, crate::clusters::defs::CLUSTER_SCENES_MANAGEMENT_CMD_ID_STORESCENE, &encode_store_scene(group_id, scene_id)?).await?;
+pub async fn store_scene(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    group_id: u16,
+    scene_id: u8,
+) -> anyhow::Result<StoreSceneResponse> {
+    let tlv = conn
+        .invoke_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_SCENES_MANAGEMENT,
+            crate::clusters::defs::CLUSTER_SCENES_MANAGEMENT_CMD_ID_STORESCENE,
+            &encode_store_scene(group_id, scene_id)?,
+        )
+        .await?;
     decode_store_scene_response(&tlv)
 }
 
 /// Invoke `RecallScene` command on cluster `Scenes Management`.
-pub async fn recall_scene(conn: &crate::controller::Connection, endpoint: u16, group_id: u16, scene_id: u8, transition_time: Option<u32>) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_SCENES_MANAGEMENT, crate::clusters::defs::CLUSTER_SCENES_MANAGEMENT_CMD_ID_RECALLSCENE, &encode_recall_scene(group_id, scene_id, transition_time)?).await?;
+pub async fn recall_scene(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    group_id: u16,
+    scene_id: u8,
+    transition_time: Option<u32>,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_SCENES_MANAGEMENT,
+        crate::clusters::defs::CLUSTER_SCENES_MANAGEMENT_CMD_ID_RECALLSCENE,
+        &encode_recall_scene(group_id, scene_id, transition_time)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `GetSceneMembership` command on cluster `Scenes Management`.
-pub async fn get_scene_membership(conn: &crate::controller::Connection, endpoint: u16, group_id: u16) -> anyhow::Result<GetSceneMembershipResponse> {
-    let tlv = conn.invoke_request2(endpoint, crate::clusters::defs::CLUSTER_ID_SCENES_MANAGEMENT, crate::clusters::defs::CLUSTER_SCENES_MANAGEMENT_CMD_ID_GETSCENEMEMBERSHIP, &encode_get_scene_membership(group_id)?).await?;
+pub async fn get_scene_membership(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    group_id: u16,
+) -> anyhow::Result<GetSceneMembershipResponse> {
+    let tlv = conn
+        .invoke_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_SCENES_MANAGEMENT,
+            crate::clusters::defs::CLUSTER_SCENES_MANAGEMENT_CMD_ID_GETSCENEMEMBERSHIP,
+            &encode_get_scene_membership(group_id)?,
+        )
+        .await?;
     decode_get_scene_membership_response(&tlv)
 }
 
 /// Invoke `CopyScene` command on cluster `Scenes Management`.
-pub async fn copy_scene(conn: &crate::controller::Connection, endpoint: u16, mode: CopyMode, group_identifier_from: u16, scene_identifier_from: u8, group_identifier_to: u16, scene_identifier_to: u8) -> anyhow::Result<CopySceneResponse> {
-    let tlv = conn.invoke_request2(endpoint, crate::clusters::defs::CLUSTER_ID_SCENES_MANAGEMENT, crate::clusters::defs::CLUSTER_SCENES_MANAGEMENT_CMD_ID_COPYSCENE, &encode_copy_scene(mode, group_identifier_from, scene_identifier_from, group_identifier_to, scene_identifier_to)?).await?;
+pub async fn copy_scene(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    mode: CopyMode,
+    group_identifier_from: u16,
+    scene_identifier_from: u8,
+    group_identifier_to: u16,
+    scene_identifier_to: u8,
+) -> anyhow::Result<CopySceneResponse> {
+    let tlv = conn
+        .invoke_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_SCENES_MANAGEMENT,
+            crate::clusters::defs::CLUSTER_SCENES_MANAGEMENT_CMD_ID_COPYSCENE,
+            &encode_copy_scene(
+                mode,
+                group_identifier_from,
+                scene_identifier_from,
+                group_identifier_to,
+                scene_identifier_to,
+            )?,
+        )
+        .await?;
     decode_copy_scene_response(&tlv)
 }
 
 /// Read `DoNotUse` attribute from cluster `Scenes Management`.
-pub async fn read_do_not_use(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u8> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_SCENES_MANAGEMENT, crate::clusters::defs::CLUSTER_SCENES_MANAGEMENT_ATTR_ID_DONOTUSE).await?;
+pub async fn read_do_not_use(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u8> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_SCENES_MANAGEMENT,
+            crate::clusters::defs::CLUSTER_SCENES_MANAGEMENT_ATTR_ID_DONOTUSE,
+        )
+        .await?;
     decode_do_not_use(&tlv)
 }
 
 /// Read `SceneTableSize` attribute from cluster `Scenes Management`.
-pub async fn read_scene_table_size(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_SCENES_MANAGEMENT, crate::clusters::defs::CLUSTER_SCENES_MANAGEMENT_ATTR_ID_SCENETABLESIZE).await?;
+pub async fn read_scene_table_size(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_SCENES_MANAGEMENT,
+            crate::clusters::defs::CLUSTER_SCENES_MANAGEMENT_ATTR_ID_SCENETABLESIZE,
+        )
+        .await?;
     decode_scene_table_size(&tlv)
 }
 
 /// Read `FabricSceneInfo` attribute from cluster `Scenes Management`.
-pub async fn read_fabric_scene_info(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<SceneInfo>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_SCENES_MANAGEMENT, crate::clusters::defs::CLUSTER_SCENES_MANAGEMENT_ATTR_ID_FABRICSCENEINFO).await?;
+pub async fn read_fabric_scene_info(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<SceneInfo>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_SCENES_MANAGEMENT,
+            crate::clusters::defs::CLUSTER_SCENES_MANAGEMENT_ATTR_ID_FABRICSCENEINFO,
+        )
+        .await?;
     decode_fabric_scene_info(&tlv)
 }
-

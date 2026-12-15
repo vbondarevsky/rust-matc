@@ -9,16 +9,21 @@ use crate::tlv;
 use anyhow;
 use serde_json;
 
-
 // Command encoders
 
 /// Encode Offer command (0x00)
-pub fn encode_offer(web_rtc_session_id: u8, sdp: String, ice_transport_policy: Option<String>) -> anyhow::Result<Vec<u8>> {
+pub fn encode_offer(
+    web_rtc_session_id: u8,
+    sdp: String,
+    ice_transport_policy: Option<String>,
+) -> anyhow::Result<Vec<u8>> {
     let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
         (0, tlv::TlvItemValueEnc::UInt8(web_rtc_session_id)).into(),
         (1, tlv::TlvItemValueEnc::String(sdp)).into(),
     ];
-    if let Some(x) = ice_transport_policy { tlv_fields.push((3, tlv::TlvItemValueEnc::String(x)).into()); }
+    if let Some(x) = ice_transport_policy {
+        tlv_fields.push((3, tlv::TlvItemValueEnc::String(x)).into());
+    }
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(tlv_fields),
@@ -31,8 +36,8 @@ pub fn encode_answer(web_rtc_session_id: u8, sdp: String) -> anyhow::Result<Vec<
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt8(web_rtc_session_id)).into(),
-        (1, tlv::TlvItemValueEnc::String(sdp)).into(),
+            (0, tlv::TlvItemValueEnc::UInt8(web_rtc_session_id)).into(),
+            (1, tlv::TlvItemValueEnc::String(sdp)).into(),
         ]),
     };
     Ok(tlv.encode()?)
@@ -42,9 +47,11 @@ pub fn encode_answer(web_rtc_session_id: u8, sdp: String) -> anyhow::Result<Vec<
 pub fn encode_ice_candidates(web_rtc_session_id: u8) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt8(web_rtc_session_id)).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::UInt8(web_rtc_session_id),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
@@ -54,8 +61,8 @@ pub fn encode_end(web_rtc_session_id: u8, reason: u8) -> anyhow::Result<Vec<u8>>
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt8(web_rtc_session_id)).into(),
-        (1, tlv::TlvItemValueEnc::UInt8(reason)).into(),
+            (0, tlv::TlvItemValueEnc::UInt8(web_rtc_session_id)).into(),
+            (1, tlv::TlvItemValueEnc::UInt8(reason)).into(),
         ]),
     };
     Ok(tlv.encode()?)
@@ -76,7 +83,6 @@ pub fn decode_current_sessions(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<u8
     Ok(res)
 }
 
-
 // JSON dispatcher function
 
 /// Decode attribute value and return as JSON string
@@ -88,19 +94,24 @@ pub fn decode_current_sessions(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<u8
 ///
 /// # Returns
 /// JSON string representation of the decoded value or error
-pub fn decode_attribute_json(cluster_id: u32, attribute_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_attribute_json(
+    cluster_id: u32,
+    attribute_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     // Verify this is the correct cluster
     if ![0x0554].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x0554], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x0554], got {}\"}}",
+            cluster_id
+        );
     }
 
     match attribute_id {
-        0x0000 => {
-            match decode_current_sessions(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x0000 => match decode_current_sessions(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown attribute ID: {}\"}}", attribute_id),
     }
 }
@@ -110,9 +121,7 @@ pub fn decode_attribute_json(cluster_id: u32, attribute_id: u32, tlv_value: &cra
 /// # Returns
 /// Vector of tuples containing (attribute_id, attribute_name)
 pub fn get_attribute_list() -> Vec<(u32, &'static str)> {
-    vec![
-        (0x0000, "CurrentSessions"),
-    ]
+    vec![(0x0000, "CurrentSessions")]
 }
 
 // Command listing
@@ -139,20 +148,66 @@ pub fn get_command_name(cmd_id: u32) -> Option<&'static str> {
 pub fn get_command_schema(cmd_id: u32) -> Option<Vec<crate::clusters::codec::CommandField>> {
     match cmd_id {
         0x00 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "web_rtc_session_id", kind: crate::clusters::codec::FieldKind::U32, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "sdp", kind: crate::clusters::codec::FieldKind::String, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 3, name: "ice_transport_policy", kind: crate::clusters::codec::FieldKind::String, optional: true, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "web_rtc_session_id",
+                kind: crate::clusters::codec::FieldKind::U32,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "sdp",
+                kind: crate::clusters::codec::FieldKind::String,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 3,
+                name: "ice_transport_policy",
+                kind: crate::clusters::codec::FieldKind::String,
+                optional: true,
+                nullable: false,
+            },
         ]),
         0x01 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "web_rtc_session_id", kind: crate::clusters::codec::FieldKind::U32, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "sdp", kind: crate::clusters::codec::FieldKind::String, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "web_rtc_session_id",
+                kind: crate::clusters::codec::FieldKind::U32,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "sdp",
+                kind: crate::clusters::codec::FieldKind::String,
+                optional: false,
+                nullable: false,
+            },
         ]),
-        0x02 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "web_rtc_session_id", kind: crate::clusters::codec::FieldKind::U32, optional: false, nullable: false },
-        ]),
+        0x02 => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "web_rtc_session_id",
+            kind: crate::clusters::codec::FieldKind::U32,
+            optional: false,
+            nullable: false,
+        }]),
         0x03 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "web_rtc_session_id", kind: crate::clusters::codec::FieldKind::U32, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "reason", kind: crate::clusters::codec::FieldKind::U8, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "web_rtc_session_id",
+                kind: crate::clusters::codec::FieldKind::U32,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "reason",
+                kind: crate::clusters::codec::FieldKind::U8,
+                optional: false,
+                nullable: false,
+            },
         ]),
         _ => None,
     }
@@ -161,24 +216,29 @@ pub fn get_command_schema(cmd_id: u32) -> Option<Vec<crate::clusters::codec::Com
 pub fn encode_command_json(cmd_id: u32, args: &serde_json::Value) -> anyhow::Result<Vec<u8>> {
     match cmd_id {
         0x00 => {
-        let web_rtc_session_id = crate::clusters::codec::json_util::get_u8(args, "web_rtc_session_id")?;
-        let sdp = crate::clusters::codec::json_util::get_string(args, "sdp")?;
-        let ice_transport_policy = crate::clusters::codec::json_util::get_opt_string(args, "ice_transport_policy")?;
-        encode_offer(web_rtc_session_id, sdp, ice_transport_policy)
+            let web_rtc_session_id =
+                crate::clusters::codec::json_util::get_u8(args, "web_rtc_session_id")?;
+            let sdp = crate::clusters::codec::json_util::get_string(args, "sdp")?;
+            let ice_transport_policy =
+                crate::clusters::codec::json_util::get_opt_string(args, "ice_transport_policy")?;
+            encode_offer(web_rtc_session_id, sdp, ice_transport_policy)
         }
         0x01 => {
-        let web_rtc_session_id = crate::clusters::codec::json_util::get_u8(args, "web_rtc_session_id")?;
-        let sdp = crate::clusters::codec::json_util::get_string(args, "sdp")?;
-        encode_answer(web_rtc_session_id, sdp)
+            let web_rtc_session_id =
+                crate::clusters::codec::json_util::get_u8(args, "web_rtc_session_id")?;
+            let sdp = crate::clusters::codec::json_util::get_string(args, "sdp")?;
+            encode_answer(web_rtc_session_id, sdp)
         }
         0x02 => {
-        let web_rtc_session_id = crate::clusters::codec::json_util::get_u8(args, "web_rtc_session_id")?;
-        encode_ice_candidates(web_rtc_session_id)
+            let web_rtc_session_id =
+                crate::clusters::codec::json_util::get_u8(args, "web_rtc_session_id")?;
+            encode_ice_candidates(web_rtc_session_id)
         }
         0x03 => {
-        let web_rtc_session_id = crate::clusters::codec::json_util::get_u8(args, "web_rtc_session_id")?;
-        let reason = crate::clusters::codec::json_util::get_u8(args, "reason")?;
-        encode_end(web_rtc_session_id, reason)
+            let web_rtc_session_id =
+                crate::clusters::codec::json_util::get_u8(args, "web_rtc_session_id")?;
+            let reason = crate::clusters::codec::json_util::get_u8(args, "reason")?;
+            encode_end(web_rtc_session_id, reason)
         }
         _ => Err(anyhow::anyhow!("unknown command ID: 0x{:02X}", cmd_id)),
     }
@@ -187,32 +247,84 @@ pub fn encode_command_json(cmd_id: u32, args: &serde_json::Value) -> anyhow::Res
 // Typed facade (invokes + reads)
 
 /// Invoke `Offer` command on cluster `WebRTC Transport Requestor`.
-pub async fn offer(conn: &crate::controller::Connection, endpoint: u16, web_rtc_session_id: u8, sdp: String, ice_transport_policy: Option<String>) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_WEBRTC_TRANSPORT_REQUESTOR, crate::clusters::defs::CLUSTER_WEBRTC_TRANSPORT_REQUESTOR_CMD_ID_OFFER, &encode_offer(web_rtc_session_id, sdp, ice_transport_policy)?).await?;
+pub async fn offer(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    web_rtc_session_id: u8,
+    sdp: String,
+    ice_transport_policy: Option<String>,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_WEBRTC_TRANSPORT_REQUESTOR,
+        crate::clusters::defs::CLUSTER_WEBRTC_TRANSPORT_REQUESTOR_CMD_ID_OFFER,
+        &encode_offer(web_rtc_session_id, sdp, ice_transport_policy)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `Answer` command on cluster `WebRTC Transport Requestor`.
-pub async fn answer(conn: &crate::controller::Connection, endpoint: u16, web_rtc_session_id: u8, sdp: String) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_WEBRTC_TRANSPORT_REQUESTOR, crate::clusters::defs::CLUSTER_WEBRTC_TRANSPORT_REQUESTOR_CMD_ID_ANSWER, &encode_answer(web_rtc_session_id, sdp)?).await?;
+pub async fn answer(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    web_rtc_session_id: u8,
+    sdp: String,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_WEBRTC_TRANSPORT_REQUESTOR,
+        crate::clusters::defs::CLUSTER_WEBRTC_TRANSPORT_REQUESTOR_CMD_ID_ANSWER,
+        &encode_answer(web_rtc_session_id, sdp)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `ICECandidates` command on cluster `WebRTC Transport Requestor`.
-pub async fn ice_candidates(conn: &crate::controller::Connection, endpoint: u16, web_rtc_session_id: u8) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_WEBRTC_TRANSPORT_REQUESTOR, crate::clusters::defs::CLUSTER_WEBRTC_TRANSPORT_REQUESTOR_CMD_ID_ICECANDIDATES, &encode_ice_candidates(web_rtc_session_id)?).await?;
+pub async fn ice_candidates(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    web_rtc_session_id: u8,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_WEBRTC_TRANSPORT_REQUESTOR,
+        crate::clusters::defs::CLUSTER_WEBRTC_TRANSPORT_REQUESTOR_CMD_ID_ICECANDIDATES,
+        &encode_ice_candidates(web_rtc_session_id)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `End` command on cluster `WebRTC Transport Requestor`.
-pub async fn end(conn: &crate::controller::Connection, endpoint: u16, web_rtc_session_id: u8, reason: u8) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_WEBRTC_TRANSPORT_REQUESTOR, crate::clusters::defs::CLUSTER_WEBRTC_TRANSPORT_REQUESTOR_CMD_ID_END, &encode_end(web_rtc_session_id, reason)?).await?;
+pub async fn end(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    web_rtc_session_id: u8,
+    reason: u8,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_WEBRTC_TRANSPORT_REQUESTOR,
+        crate::clusters::defs::CLUSTER_WEBRTC_TRANSPORT_REQUESTOR_CMD_ID_END,
+        &encode_end(web_rtc_session_id, reason)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Read `CurrentSessions` attribute from cluster `WebRTC Transport Requestor`.
-pub async fn read_current_sessions(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<u8>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_WEBRTC_TRANSPORT_REQUESTOR, crate::clusters::defs::CLUSTER_WEBRTC_TRANSPORT_REQUESTOR_ATTR_ID_CURRENTSESSIONS).await?;
+pub async fn read_current_sessions(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<u8>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_WEBRTC_TRANSPORT_REQUESTOR,
+            crate::clusters::defs::CLUSTER_WEBRTC_TRANSPORT_REQUESTOR_ATTR_ID_CURRENTSESSIONS,
+        )
+        .await?;
     decode_current_sessions(&tlv)
 }
-

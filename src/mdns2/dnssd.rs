@@ -134,7 +134,6 @@ pub(super) fn build_service_records(
         ),
     });
 
-
     for ip in ips_v4 {
         records.push(mdns::RR {
             name: format!("{}.", reg.hostname.trim_end_matches('.')),
@@ -146,7 +145,6 @@ pub(super) fn build_service_records(
             data: mdns::RRData::A(*ip),
         });
     }
-
 
     for ip in ips_v6 {
         records.push(mdns::RR {
@@ -230,4 +228,3 @@ pub(super) fn find_matching_services(
 
     (answers, additional)
 }
-

@@ -9,7 +9,6 @@ use crate::tlv;
 use anyhow;
 use serde_json;
 
-
 // Enum definitions
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -233,56 +232,133 @@ pub struct TrackPreference {
 // Command encoders
 
 /// Encode LaunchContent command (0x00)
-pub fn encode_launch_content(search: ContentSearch, auto_play: bool, data: Option<String>, playback_preferences: Option<PlaybackPreferences>, use_current_context: Option<bool>) -> anyhow::Result<Vec<u8>> {
-            // Encode struct ContentSearchStruct
-            let mut search_fields = Vec::new();
-            if let Some(listv) = search.parameter_list {
-                let inner_vec: Vec<_> = listv.into_iter().map(|inner| {
-                    let mut nested_fields = Vec::new();
-                        if let Some(x) = inner.type_ { nested_fields.push((0, tlv::TlvItemValueEnc::UInt8(x.to_u8())).into()); }
-                        if let Some(x) = inner.value { nested_fields.push((1, tlv::TlvItemValueEnc::String(x.clone())).into()); }
-                        if let Some(listv) = inner.external_id_list {
-                            let inner_vec: Vec<_> = listv.into_iter().map(|inner| {
-                                let mut nested_fields = Vec::new();
-                                    if let Some(x) = inner.name { nested_fields.push((0, tlv::TlvItemValueEnc::String(x.clone())).into()); }
-                                    if let Some(x) = inner.value { nested_fields.push((1, tlv::TlvItemValueEnc::String(x.clone())).into()); }
-                                (0, tlv::TlvItemValueEnc::StructAnon(nested_fields)).into()
-                            }).collect();
-                            nested_fields.push((2, tlv::TlvItemValueEnc::Array(inner_vec)).into());
-                        }
-                    (0, tlv::TlvItemValueEnc::StructAnon(nested_fields)).into()
-                }).collect();
-                search_fields.push((0, tlv::TlvItemValueEnc::Array(inner_vec)).into());
-            }
+pub fn encode_launch_content(
+    search: ContentSearch,
+    auto_play: bool,
+    data: Option<String>,
+    playback_preferences: Option<PlaybackPreferences>,
+    use_current_context: Option<bool>,
+) -> anyhow::Result<Vec<u8>> {
+    // Encode struct ContentSearchStruct
+    let mut search_fields = Vec::new();
+    if let Some(listv) = search.parameter_list {
+        let inner_vec: Vec<_> = listv
+            .into_iter()
+            .map(|inner| {
+                let mut nested_fields = Vec::new();
+                if let Some(x) = inner.type_ {
+                    nested_fields.push((0, tlv::TlvItemValueEnc::UInt8(x.to_u8())).into());
+                }
+                if let Some(x) = inner.value {
+                    nested_fields.push((1, tlv::TlvItemValueEnc::String(x.clone())).into());
+                }
+                if let Some(listv) = inner.external_id_list {
+                    let inner_vec: Vec<_> = listv
+                        .into_iter()
+                        .map(|inner| {
+                            let mut nested_fields = Vec::new();
+                            if let Some(x) = inner.name {
+                                nested_fields
+                                    .push((0, tlv::TlvItemValueEnc::String(x.clone())).into());
+                            }
+                            if let Some(x) = inner.value {
+                                nested_fields
+                                    .push((1, tlv::TlvItemValueEnc::String(x.clone())).into());
+                            }
+                            (0, tlv::TlvItemValueEnc::StructAnon(nested_fields)).into()
+                        })
+                        .collect();
+                    nested_fields.push((2, tlv::TlvItemValueEnc::Array(inner_vec)).into());
+                }
+                (0, tlv::TlvItemValueEnc::StructAnon(nested_fields)).into()
+            })
+            .collect();
+        search_fields.push((0, tlv::TlvItemValueEnc::Array(inner_vec)).into());
+    }
     let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
         (0, tlv::TlvItemValueEnc::StructInvisible(search_fields)).into(),
         (1, tlv::TlvItemValueEnc::Bool(auto_play)).into(),
     ];
-    if let Some(x) = data { tlv_fields.push((2, tlv::TlvItemValueEnc::String(x)).into()); }
+    if let Some(x) = data {
+        tlv_fields.push((2, tlv::TlvItemValueEnc::String(x)).into());
+    }
     if let Some(playback_preferences) = playback_preferences {
         // Encode struct PlaybackPreferencesStruct
         let mut playback_preferences_fields = Vec::new();
-        if let Some(x) = playback_preferences.playback_position { playback_preferences_fields.push((0, tlv::TlvItemValueEnc::UInt64(x)).into()); }
+        if let Some(x) = playback_preferences.playback_position {
+            playback_preferences_fields.push((0, tlv::TlvItemValueEnc::UInt64(x)).into());
+        }
         if let Some(inner) = playback_preferences.text_track {
-        let mut text_track_nested_fields = Vec::new();
-        if let Some(x) = inner.language_code { text_track_nested_fields.push((0, tlv::TlvItemValueEnc::String(x.clone())).into()); }
-        if let Some(listv) = inner.characteristics { text_track_nested_fields.push((1, tlv::TlvItemValueEnc::StructAnon(listv.into_iter().map(|x| (0, tlv::TlvItemValueEnc::UInt8(x)).into()).collect())).into()); }
-        if let Some(x) = inner.audio_output_index { text_track_nested_fields.push((2, tlv::TlvItemValueEnc::UInt8(x)).into()); }
-        playback_preferences_fields.push((1, tlv::TlvItemValueEnc::StructInvisible(text_track_nested_fields)).into());
+            let mut text_track_nested_fields = Vec::new();
+            if let Some(x) = inner.language_code {
+                text_track_nested_fields.push((0, tlv::TlvItemValueEnc::String(x.clone())).into());
+            }
+            if let Some(listv) = inner.characteristics {
+                text_track_nested_fields.push(
+                    (
+                        1,
+                        tlv::TlvItemValueEnc::StructAnon(
+                            listv
+                                .into_iter()
+                                .map(|x| (0, tlv::TlvItemValueEnc::UInt8(x)).into())
+                                .collect(),
+                        ),
+                    )
+                        .into(),
+                );
+            }
+            if let Some(x) = inner.audio_output_index {
+                text_track_nested_fields.push((2, tlv::TlvItemValueEnc::UInt8(x)).into());
+            }
+            playback_preferences_fields.push(
+                (
+                    1,
+                    tlv::TlvItemValueEnc::StructInvisible(text_track_nested_fields),
+                )
+                    .into(),
+            );
         }
         if let Some(listv) = playback_preferences.audio_tracks {
-        let inner_vec: Vec<_> = listv.into_iter().map(|inner| {
-        let mut nested_fields = Vec::new();
-        if let Some(x) = inner.language_code { nested_fields.push((0, tlv::TlvItemValueEnc::String(x.clone())).into()); }
-        if let Some(listv) = inner.characteristics { nested_fields.push((1, tlv::TlvItemValueEnc::StructAnon(listv.into_iter().map(|x| (0, tlv::TlvItemValueEnc::UInt8(x)).into()).collect())).into()); }
-        if let Some(x) = inner.audio_output_index { nested_fields.push((2, tlv::TlvItemValueEnc::UInt8(x)).into()); }
-        (0, tlv::TlvItemValueEnc::StructAnon(nested_fields)).into()
-        }).collect();
-        playback_preferences_fields.push((2, tlv::TlvItemValueEnc::Array(inner_vec)).into());
+            let inner_vec: Vec<_> = listv
+                .into_iter()
+                .map(|inner| {
+                    let mut nested_fields = Vec::new();
+                    if let Some(x) = inner.language_code {
+                        nested_fields.push((0, tlv::TlvItemValueEnc::String(x.clone())).into());
+                    }
+                    if let Some(listv) = inner.characteristics {
+                        nested_fields.push(
+                            (
+                                1,
+                                tlv::TlvItemValueEnc::StructAnon(
+                                    listv
+                                        .into_iter()
+                                        .map(|x| (0, tlv::TlvItemValueEnc::UInt8(x)).into())
+                                        .collect(),
+                                ),
+                            )
+                                .into(),
+                        );
+                    }
+                    if let Some(x) = inner.audio_output_index {
+                        nested_fields.push((2, tlv::TlvItemValueEnc::UInt8(x)).into());
+                    }
+                    (0, tlv::TlvItemValueEnc::StructAnon(nested_fields)).into()
+                })
+                .collect();
+            playback_preferences_fields.push((2, tlv::TlvItemValueEnc::Array(inner_vec)).into());
         }
-        tlv_fields.push((3, tlv::TlvItemValueEnc::StructInvisible(playback_preferences_fields)).into());
+        tlv_fields.push(
+            (
+                3,
+                tlv::TlvItemValueEnc::StructInvisible(playback_preferences_fields),
+            )
+                .into(),
+        );
     }
-    if let Some(x) = use_current_context { tlv_fields.push((4, tlv::TlvItemValueEnc::Bool(x)).into()); }
+    if let Some(x) = use_current_context {
+        tlv_fields.push((4, tlv::TlvItemValueEnc::Bool(x)).into());
+    }
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(tlv_fields),
@@ -291,104 +367,231 @@ pub fn encode_launch_content(search: ContentSearch, auto_play: bool, data: Optio
 }
 
 /// Encode LaunchURL command (0x01)
-pub fn encode_launch_url(content_url: String, display_string: Option<String>, branding_information: Option<BrandingInformation>, playback_preferences: Option<PlaybackPreferences>) -> anyhow::Result<Vec<u8>> {
-    let mut tlv_fields: Vec<tlv::TlvItemEnc> = vec![
-        (0, tlv::TlvItemValueEnc::String(content_url)).into(),
-    ];
-    if let Some(x) = display_string { tlv_fields.push((1, tlv::TlvItemValueEnc::String(x)).into()); }
+pub fn encode_launch_url(
+    content_url: String,
+    display_string: Option<String>,
+    branding_information: Option<BrandingInformation>,
+    playback_preferences: Option<PlaybackPreferences>,
+) -> anyhow::Result<Vec<u8>> {
+    let mut tlv_fields: Vec<tlv::TlvItemEnc> =
+        vec![(0, tlv::TlvItemValueEnc::String(content_url)).into()];
+    if let Some(x) = display_string {
+        tlv_fields.push((1, tlv::TlvItemValueEnc::String(x)).into());
+    }
     if let Some(branding_information) = branding_information {
         // Encode struct BrandingInformationStruct
         let mut branding_information_fields = Vec::new();
-        if let Some(x) = branding_information.provider_name { branding_information_fields.push((0, tlv::TlvItemValueEnc::String(x.clone())).into()); }
-        if let Some(inner) = branding_information.background {
-        let mut background_nested_fields = Vec::new();
-        if let Some(x) = inner.image_url { background_nested_fields.push((0, tlv::TlvItemValueEnc::String(x.clone())).into()); }
-        if let Some(x) = inner.color { background_nested_fields.push((1, tlv::TlvItemValueEnc::String(x.clone())).into()); }
-        if let Some(inner) = inner.size {
-        let mut size_nested_fields = Vec::new();
-        // TODO: encoding for field width (double) not implemented
-        // TODO: encoding for field height (double) not implemented
-        if let Some(x) = inner.metric { size_nested_fields.push((2, tlv::TlvItemValueEnc::UInt8(x.to_u8())).into()); }
-        background_nested_fields.push((2, tlv::TlvItemValueEnc::StructInvisible(size_nested_fields)).into());
+        if let Some(x) = branding_information.provider_name {
+            branding_information_fields.push((0, tlv::TlvItemValueEnc::String(x.clone())).into());
         }
-        branding_information_fields.push((1, tlv::TlvItemValueEnc::StructInvisible(background_nested_fields)).into());
+        if let Some(inner) = branding_information.background {
+            let mut background_nested_fields = Vec::new();
+            if let Some(x) = inner.image_url {
+                background_nested_fields.push((0, tlv::TlvItemValueEnc::String(x.clone())).into());
+            }
+            if let Some(x) = inner.color {
+                background_nested_fields.push((1, tlv::TlvItemValueEnc::String(x.clone())).into());
+            }
+            if let Some(inner) = inner.size {
+                let mut size_nested_fields = Vec::new();
+                // TODO: encoding for field width (double) not implemented
+                // TODO: encoding for field height (double) not implemented
+                if let Some(x) = inner.metric {
+                    size_nested_fields.push((2, tlv::TlvItemValueEnc::UInt8(x.to_u8())).into());
+                }
+                background_nested_fields
+                    .push((2, tlv::TlvItemValueEnc::StructInvisible(size_nested_fields)).into());
+            }
+            branding_information_fields.push(
+                (
+                    1,
+                    tlv::TlvItemValueEnc::StructInvisible(background_nested_fields),
+                )
+                    .into(),
+            );
         }
         if let Some(inner) = branding_information.logo {
-        let mut logo_nested_fields = Vec::new();
-        if let Some(x) = inner.image_url { logo_nested_fields.push((0, tlv::TlvItemValueEnc::String(x.clone())).into()); }
-        if let Some(x) = inner.color { logo_nested_fields.push((1, tlv::TlvItemValueEnc::String(x.clone())).into()); }
-        if let Some(inner) = inner.size {
-        let mut size_nested_fields = Vec::new();
-        // TODO: encoding for field width (double) not implemented
-        // TODO: encoding for field height (double) not implemented
-        if let Some(x) = inner.metric { size_nested_fields.push((2, tlv::TlvItemValueEnc::UInt8(x.to_u8())).into()); }
-        logo_nested_fields.push((2, tlv::TlvItemValueEnc::StructInvisible(size_nested_fields)).into());
-        }
-        branding_information_fields.push((2, tlv::TlvItemValueEnc::StructInvisible(logo_nested_fields)).into());
+            let mut logo_nested_fields = Vec::new();
+            if let Some(x) = inner.image_url {
+                logo_nested_fields.push((0, tlv::TlvItemValueEnc::String(x.clone())).into());
+            }
+            if let Some(x) = inner.color {
+                logo_nested_fields.push((1, tlv::TlvItemValueEnc::String(x.clone())).into());
+            }
+            if let Some(inner) = inner.size {
+                let mut size_nested_fields = Vec::new();
+                // TODO: encoding for field width (double) not implemented
+                // TODO: encoding for field height (double) not implemented
+                if let Some(x) = inner.metric {
+                    size_nested_fields.push((2, tlv::TlvItemValueEnc::UInt8(x.to_u8())).into());
+                }
+                logo_nested_fields
+                    .push((2, tlv::TlvItemValueEnc::StructInvisible(size_nested_fields)).into());
+            }
+            branding_information_fields
+                .push((2, tlv::TlvItemValueEnc::StructInvisible(logo_nested_fields)).into());
         }
         if let Some(inner) = branding_information.progress_bar {
-        let mut progress_bar_nested_fields = Vec::new();
-        if let Some(x) = inner.image_url { progress_bar_nested_fields.push((0, tlv::TlvItemValueEnc::String(x.clone())).into()); }
-        if let Some(x) = inner.color { progress_bar_nested_fields.push((1, tlv::TlvItemValueEnc::String(x.clone())).into()); }
-        if let Some(inner) = inner.size {
-        let mut size_nested_fields = Vec::new();
-        // TODO: encoding for field width (double) not implemented
-        // TODO: encoding for field height (double) not implemented
-        if let Some(x) = inner.metric { size_nested_fields.push((2, tlv::TlvItemValueEnc::UInt8(x.to_u8())).into()); }
-        progress_bar_nested_fields.push((2, tlv::TlvItemValueEnc::StructInvisible(size_nested_fields)).into());
-        }
-        branding_information_fields.push((3, tlv::TlvItemValueEnc::StructInvisible(progress_bar_nested_fields)).into());
+            let mut progress_bar_nested_fields = Vec::new();
+            if let Some(x) = inner.image_url {
+                progress_bar_nested_fields
+                    .push((0, tlv::TlvItemValueEnc::String(x.clone())).into());
+            }
+            if let Some(x) = inner.color {
+                progress_bar_nested_fields
+                    .push((1, tlv::TlvItemValueEnc::String(x.clone())).into());
+            }
+            if let Some(inner) = inner.size {
+                let mut size_nested_fields = Vec::new();
+                // TODO: encoding for field width (double) not implemented
+                // TODO: encoding for field height (double) not implemented
+                if let Some(x) = inner.metric {
+                    size_nested_fields.push((2, tlv::TlvItemValueEnc::UInt8(x.to_u8())).into());
+                }
+                progress_bar_nested_fields
+                    .push((2, tlv::TlvItemValueEnc::StructInvisible(size_nested_fields)).into());
+            }
+            branding_information_fields.push(
+                (
+                    3,
+                    tlv::TlvItemValueEnc::StructInvisible(progress_bar_nested_fields),
+                )
+                    .into(),
+            );
         }
         if let Some(inner) = branding_information.splash {
-        let mut splash_nested_fields = Vec::new();
-        if let Some(x) = inner.image_url { splash_nested_fields.push((0, tlv::TlvItemValueEnc::String(x.clone())).into()); }
-        if let Some(x) = inner.color { splash_nested_fields.push((1, tlv::TlvItemValueEnc::String(x.clone())).into()); }
-        if let Some(inner) = inner.size {
-        let mut size_nested_fields = Vec::new();
-        // TODO: encoding for field width (double) not implemented
-        // TODO: encoding for field height (double) not implemented
-        if let Some(x) = inner.metric { size_nested_fields.push((2, tlv::TlvItemValueEnc::UInt8(x.to_u8())).into()); }
-        splash_nested_fields.push((2, tlv::TlvItemValueEnc::StructInvisible(size_nested_fields)).into());
-        }
-        branding_information_fields.push((4, tlv::TlvItemValueEnc::StructInvisible(splash_nested_fields)).into());
+            let mut splash_nested_fields = Vec::new();
+            if let Some(x) = inner.image_url {
+                splash_nested_fields.push((0, tlv::TlvItemValueEnc::String(x.clone())).into());
+            }
+            if let Some(x) = inner.color {
+                splash_nested_fields.push((1, tlv::TlvItemValueEnc::String(x.clone())).into());
+            }
+            if let Some(inner) = inner.size {
+                let mut size_nested_fields = Vec::new();
+                // TODO: encoding for field width (double) not implemented
+                // TODO: encoding for field height (double) not implemented
+                if let Some(x) = inner.metric {
+                    size_nested_fields.push((2, tlv::TlvItemValueEnc::UInt8(x.to_u8())).into());
+                }
+                splash_nested_fields
+                    .push((2, tlv::TlvItemValueEnc::StructInvisible(size_nested_fields)).into());
+            }
+            branding_information_fields.push(
+                (
+                    4,
+                    tlv::TlvItemValueEnc::StructInvisible(splash_nested_fields),
+                )
+                    .into(),
+            );
         }
         if let Some(inner) = branding_information.water_mark {
-        let mut water_mark_nested_fields = Vec::new();
-        if let Some(x) = inner.image_url { water_mark_nested_fields.push((0, tlv::TlvItemValueEnc::String(x.clone())).into()); }
-        if let Some(x) = inner.color { water_mark_nested_fields.push((1, tlv::TlvItemValueEnc::String(x.clone())).into()); }
-        if let Some(inner) = inner.size {
-        let mut size_nested_fields = Vec::new();
-        // TODO: encoding for field width (double) not implemented
-        // TODO: encoding for field height (double) not implemented
-        if let Some(x) = inner.metric { size_nested_fields.push((2, tlv::TlvItemValueEnc::UInt8(x.to_u8())).into()); }
-        water_mark_nested_fields.push((2, tlv::TlvItemValueEnc::StructInvisible(size_nested_fields)).into());
+            let mut water_mark_nested_fields = Vec::new();
+            if let Some(x) = inner.image_url {
+                water_mark_nested_fields.push((0, tlv::TlvItemValueEnc::String(x.clone())).into());
+            }
+            if let Some(x) = inner.color {
+                water_mark_nested_fields.push((1, tlv::TlvItemValueEnc::String(x.clone())).into());
+            }
+            if let Some(inner) = inner.size {
+                let mut size_nested_fields = Vec::new();
+                // TODO: encoding for field width (double) not implemented
+                // TODO: encoding for field height (double) not implemented
+                if let Some(x) = inner.metric {
+                    size_nested_fields.push((2, tlv::TlvItemValueEnc::UInt8(x.to_u8())).into());
+                }
+                water_mark_nested_fields
+                    .push((2, tlv::TlvItemValueEnc::StructInvisible(size_nested_fields)).into());
+            }
+            branding_information_fields.push(
+                (
+                    5,
+                    tlv::TlvItemValueEnc::StructInvisible(water_mark_nested_fields),
+                )
+                    .into(),
+            );
         }
-        branding_information_fields.push((5, tlv::TlvItemValueEnc::StructInvisible(water_mark_nested_fields)).into());
-        }
-        tlv_fields.push((2, tlv::TlvItemValueEnc::StructInvisible(branding_information_fields)).into());
+        tlv_fields.push(
+            (
+                2,
+                tlv::TlvItemValueEnc::StructInvisible(branding_information_fields),
+            )
+                .into(),
+        );
     }
     if let Some(playback_preferences) = playback_preferences {
         // Encode struct PlaybackPreferencesStruct
         let mut playback_preferences_fields = Vec::new();
-        if let Some(x) = playback_preferences.playback_position { playback_preferences_fields.push((0, tlv::TlvItemValueEnc::UInt64(x)).into()); }
+        if let Some(x) = playback_preferences.playback_position {
+            playback_preferences_fields.push((0, tlv::TlvItemValueEnc::UInt64(x)).into());
+        }
         if let Some(inner) = playback_preferences.text_track {
-        let mut text_track_nested_fields = Vec::new();
-        if let Some(x) = inner.language_code { text_track_nested_fields.push((0, tlv::TlvItemValueEnc::String(x.clone())).into()); }
-        if let Some(listv) = inner.characteristics { text_track_nested_fields.push((1, tlv::TlvItemValueEnc::StructAnon(listv.into_iter().map(|x| (0, tlv::TlvItemValueEnc::UInt8(x)).into()).collect())).into()); }
-        if let Some(x) = inner.audio_output_index { text_track_nested_fields.push((2, tlv::TlvItemValueEnc::UInt8(x)).into()); }
-        playback_preferences_fields.push((1, tlv::TlvItemValueEnc::StructInvisible(text_track_nested_fields)).into());
+            let mut text_track_nested_fields = Vec::new();
+            if let Some(x) = inner.language_code {
+                text_track_nested_fields.push((0, tlv::TlvItemValueEnc::String(x.clone())).into());
+            }
+            if let Some(listv) = inner.characteristics {
+                text_track_nested_fields.push(
+                    (
+                        1,
+                        tlv::TlvItemValueEnc::StructAnon(
+                            listv
+                                .into_iter()
+                                .map(|x| (0, tlv::TlvItemValueEnc::UInt8(x)).into())
+                                .collect(),
+                        ),
+                    )
+                        .into(),
+                );
+            }
+            if let Some(x) = inner.audio_output_index {
+                text_track_nested_fields.push((2, tlv::TlvItemValueEnc::UInt8(x)).into());
+            }
+            playback_preferences_fields.push(
+                (
+                    1,
+                    tlv::TlvItemValueEnc::StructInvisible(text_track_nested_fields),
+                )
+                    .into(),
+            );
         }
         if let Some(listv) = playback_preferences.audio_tracks {
-        let inner_vec: Vec<_> = listv.into_iter().map(|inner| {
-        let mut nested_fields = Vec::new();
-        if let Some(x) = inner.language_code { nested_fields.push((0, tlv::TlvItemValueEnc::String(x.clone())).into()); }
-        if let Some(listv) = inner.characteristics { nested_fields.push((1, tlv::TlvItemValueEnc::StructAnon(listv.into_iter().map(|x| (0, tlv::TlvItemValueEnc::UInt8(x)).into()).collect())).into()); }
-        if let Some(x) = inner.audio_output_index { nested_fields.push((2, tlv::TlvItemValueEnc::UInt8(x)).into()); }
-        (0, tlv::TlvItemValueEnc::StructAnon(nested_fields)).into()
-        }).collect();
-        playback_preferences_fields.push((2, tlv::TlvItemValueEnc::Array(inner_vec)).into());
+            let inner_vec: Vec<_> = listv
+                .into_iter()
+                .map(|inner| {
+                    let mut nested_fields = Vec::new();
+                    if let Some(x) = inner.language_code {
+                        nested_fields.push((0, tlv::TlvItemValueEnc::String(x.clone())).into());
+                    }
+                    if let Some(listv) = inner.characteristics {
+                        nested_fields.push(
+                            (
+                                1,
+                                tlv::TlvItemValueEnc::StructAnon(
+                                    listv
+                                        .into_iter()
+                                        .map(|x| (0, tlv::TlvItemValueEnc::UInt8(x)).into())
+                                        .collect(),
+                                ),
+                            )
+                                .into(),
+                        );
+                    }
+                    if let Some(x) = inner.audio_output_index {
+                        nested_fields.push((2, tlv::TlvItemValueEnc::UInt8(x)).into());
+                    }
+                    (0, tlv::TlvItemValueEnc::StructAnon(nested_fields)).into()
+                })
+                .collect();
+            playback_preferences_fields.push((2, tlv::TlvItemValueEnc::Array(inner_vec)).into());
         }
-        tlv_fields.push((3, tlv::TlvItemValueEnc::StructInvisible(playback_preferences_fields)).into());
+        tlv_fields.push(
+            (
+                3,
+                tlv::TlvItemValueEnc::StructInvisible(playback_preferences_fields),
+            )
+                .into(),
+        );
     }
     let tlv = tlv::TlvItemEnc {
         tag: 0,
@@ -413,14 +616,15 @@ pub fn decode_accept_header(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<Strin
 }
 
 /// Decode SupportedStreamingProtocols attribute (0x0001)
-pub fn decode_supported_streaming_protocols(inp: &tlv::TlvItemValue) -> anyhow::Result<SupportedProtocols> {
+pub fn decode_supported_streaming_protocols(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<SupportedProtocols> {
     if let tlv::TlvItemValue::Int(v) = inp {
         Ok(*v as u8)
     } else {
         Err(anyhow::anyhow!("Expected Integer"))
     }
 }
-
 
 // JSON dispatcher function
 
@@ -433,25 +637,28 @@ pub fn decode_supported_streaming_protocols(inp: &tlv::TlvItemValue) -> anyhow::
 ///
 /// # Returns
 /// JSON string representation of the decoded value or error
-pub fn decode_attribute_json(cluster_id: u32, attribute_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_attribute_json(
+    cluster_id: u32,
+    attribute_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     // Verify this is the correct cluster
     if ![0x050A].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x050A], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x050A], got {}\"}}",
+            cluster_id
+        );
     }
 
     match attribute_id {
-        0x0000 => {
-            match decode_accept_header(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0001 => {
-            match decode_supported_streaming_protocols(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x0000 => match decode_accept_header(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0001 => match decode_supported_streaming_protocols(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown attribute ID: {}\"}}", attribute_id),
     }
 }
@@ -470,10 +677,7 @@ pub fn get_attribute_list() -> Vec<(u32, &'static str)> {
 // Command listing
 
 pub fn get_command_list() -> Vec<(u32, &'static str)> {
-    vec![
-        (0x00, "LaunchContent"),
-        (0x01, "LaunchURL"),
-    ]
+    vec![(0x00, "LaunchContent"), (0x01, "LaunchURL")]
 }
 
 pub fn get_command_name(cmd_id: u32) -> Option<&'static str> {
@@ -487,17 +691,79 @@ pub fn get_command_name(cmd_id: u32) -> Option<&'static str> {
 pub fn get_command_schema(cmd_id: u32) -> Option<Vec<crate::clusters::codec::CommandField>> {
     match cmd_id {
         0x00 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "search", kind: crate::clusters::codec::FieldKind::Struct { name: "ContentSearchStruct" }, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "auto_play", kind: crate::clusters::codec::FieldKind::Bool, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 2, name: "data", kind: crate::clusters::codec::FieldKind::String, optional: true, nullable: false },
-            crate::clusters::codec::CommandField { tag: 3, name: "playback_preferences", kind: crate::clusters::codec::FieldKind::Struct { name: "PlaybackPreferencesStruct" }, optional: true, nullable: false },
-            crate::clusters::codec::CommandField { tag: 4, name: "use_current_context", kind: crate::clusters::codec::FieldKind::Bool, optional: true, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "search",
+                kind: crate::clusters::codec::FieldKind::Struct {
+                    name: "ContentSearchStruct",
+                },
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "auto_play",
+                kind: crate::clusters::codec::FieldKind::Bool,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 2,
+                name: "data",
+                kind: crate::clusters::codec::FieldKind::String,
+                optional: true,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 3,
+                name: "playback_preferences",
+                kind: crate::clusters::codec::FieldKind::Struct {
+                    name: "PlaybackPreferencesStruct",
+                },
+                optional: true,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 4,
+                name: "use_current_context",
+                kind: crate::clusters::codec::FieldKind::Bool,
+                optional: true,
+                nullable: false,
+            },
         ]),
         0x01 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "content_url", kind: crate::clusters::codec::FieldKind::String, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "display_string", kind: crate::clusters::codec::FieldKind::String, optional: true, nullable: false },
-            crate::clusters::codec::CommandField { tag: 2, name: "branding_information", kind: crate::clusters::codec::FieldKind::Struct { name: "BrandingInformationStruct" }, optional: true, nullable: false },
-            crate::clusters::codec::CommandField { tag: 3, name: "playback_preferences", kind: crate::clusters::codec::FieldKind::Struct { name: "PlaybackPreferencesStruct" }, optional: true, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "content_url",
+                kind: crate::clusters::codec::FieldKind::String,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "display_string",
+                kind: crate::clusters::codec::FieldKind::String,
+                optional: true,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 2,
+                name: "branding_information",
+                kind: crate::clusters::codec::FieldKind::Struct {
+                    name: "BrandingInformationStruct",
+                },
+                optional: true,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 3,
+                name: "playback_preferences",
+                kind: crate::clusters::codec::FieldKind::Struct {
+                    name: "PlaybackPreferencesStruct",
+                },
+                optional: true,
+                nullable: false,
+            },
         ]),
         _ => None,
     }
@@ -505,8 +771,12 @@ pub fn get_command_schema(cmd_id: u32) -> Option<Vec<crate::clusters::codec::Com
 
 pub fn encode_command_json(cmd_id: u32, _args: &serde_json::Value) -> anyhow::Result<Vec<u8>> {
     match cmd_id {
-        0x00 => Err(anyhow::anyhow!("command \"LaunchContent\" has complex args: use raw mode")),
-        0x01 => Err(anyhow::anyhow!("command \"LaunchURL\" has complex args: use raw mode")),
+        0x00 => Err(anyhow::anyhow!(
+            "command \"LaunchContent\" has complex args: use raw mode"
+        )),
+        0x01 => Err(anyhow::anyhow!(
+            "command \"LaunchURL\" has complex args: use raw mode"
+        )),
         _ => Err(anyhow::anyhow!("unknown command ID: 0x{:02X}", cmd_id)),
     }
 }
@@ -522,10 +792,13 @@ pub struct LauncherResponse {
 /// Decode LauncherResponse command response (02)
 pub fn decode_launcher_response(inp: &tlv::TlvItemValue) -> anyhow::Result<LauncherResponse> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(LauncherResponse {
-                status: item.get_int(&[0]).and_then(|v| Status::from_u8(v as u8)),
-                data: item.get_string_owned(&[1]),
+            status: item.get_int(&[0]).and_then(|v| Status::from_u8(v as u8)),
+            data: item.get_string_owned(&[1]),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -535,26 +808,83 @@ pub fn decode_launcher_response(inp: &tlv::TlvItemValue) -> anyhow::Result<Launc
 // Typed facade (invokes + reads)
 
 /// Invoke `LaunchContent` command on cluster `Content Launcher`.
-pub async fn launch_content(conn: &crate::controller::Connection, endpoint: u16, search: ContentSearch, auto_play: bool, data: Option<String>, playback_preferences: Option<PlaybackPreferences>, use_current_context: Option<bool>) -> anyhow::Result<LauncherResponse> {
-    let tlv = conn.invoke_request2(endpoint, crate::clusters::defs::CLUSTER_ID_CONTENT_LAUNCHER, crate::clusters::defs::CLUSTER_CONTENT_LAUNCHER_CMD_ID_LAUNCHCONTENT, &encode_launch_content(search, auto_play, data, playback_preferences, use_current_context)?).await?;
+pub async fn launch_content(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    search: ContentSearch,
+    auto_play: bool,
+    data: Option<String>,
+    playback_preferences: Option<PlaybackPreferences>,
+    use_current_context: Option<bool>,
+) -> anyhow::Result<LauncherResponse> {
+    let tlv = conn
+        .invoke_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_CONTENT_LAUNCHER,
+            crate::clusters::defs::CLUSTER_CONTENT_LAUNCHER_CMD_ID_LAUNCHCONTENT,
+            &encode_launch_content(
+                search,
+                auto_play,
+                data,
+                playback_preferences,
+                use_current_context,
+            )?,
+        )
+        .await?;
     decode_launcher_response(&tlv)
 }
 
 /// Invoke `LaunchURL` command on cluster `Content Launcher`.
-pub async fn launch_url(conn: &crate::controller::Connection, endpoint: u16, content_url: String, display_string: Option<String>, branding_information: Option<BrandingInformation>, playback_preferences: Option<PlaybackPreferences>) -> anyhow::Result<LauncherResponse> {
-    let tlv = conn.invoke_request2(endpoint, crate::clusters::defs::CLUSTER_ID_CONTENT_LAUNCHER, crate::clusters::defs::CLUSTER_CONTENT_LAUNCHER_CMD_ID_LAUNCHURL, &encode_launch_url(content_url, display_string, branding_information, playback_preferences)?).await?;
+pub async fn launch_url(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    content_url: String,
+    display_string: Option<String>,
+    branding_information: Option<BrandingInformation>,
+    playback_preferences: Option<PlaybackPreferences>,
+) -> anyhow::Result<LauncherResponse> {
+    let tlv = conn
+        .invoke_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_CONTENT_LAUNCHER,
+            crate::clusters::defs::CLUSTER_CONTENT_LAUNCHER_CMD_ID_LAUNCHURL,
+            &encode_launch_url(
+                content_url,
+                display_string,
+                branding_information,
+                playback_preferences,
+            )?,
+        )
+        .await?;
     decode_launcher_response(&tlv)
 }
 
 /// Read `AcceptHeader` attribute from cluster `Content Launcher`.
-pub async fn read_accept_header(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<String>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_CONTENT_LAUNCHER, crate::clusters::defs::CLUSTER_CONTENT_LAUNCHER_ATTR_ID_ACCEPTHEADER).await?;
+pub async fn read_accept_header(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<String>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_CONTENT_LAUNCHER,
+            crate::clusters::defs::CLUSTER_CONTENT_LAUNCHER_ATTR_ID_ACCEPTHEADER,
+        )
+        .await?;
     decode_accept_header(&tlv)
 }
 
 /// Read `SupportedStreamingProtocols` attribute from cluster `Content Launcher`.
-pub async fn read_supported_streaming_protocols(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<SupportedProtocols> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_CONTENT_LAUNCHER, crate::clusters::defs::CLUSTER_CONTENT_LAUNCHER_ATTR_ID_SUPPORTEDSTREAMINGPROTOCOLS).await?;
+pub async fn read_supported_streaming_protocols(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<SupportedProtocols> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_CONTENT_LAUNCHER,
+            crate::clusters::defs::CLUSTER_CONTENT_LAUNCHER_ATTR_ID_SUPPORTEDSTREAMINGPROTOCOLS,
+        )
+        .await?;
     decode_supported_streaming_protocols(&tlv)
 }
-

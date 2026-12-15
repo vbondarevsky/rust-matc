@@ -216,8 +216,20 @@ mod tests {
         let mut reg = DeviceRegistry::load(&path).unwrap();
         assert!(reg.list().is_empty());
 
-        reg.add(Device { node_id: 1, address: "1.2.3.4:5540".into(), name: "light".into(), ..Default::default() }).unwrap();
-        reg.add(Device { node_id: 2, address: "1.2.3.5:5540".into(), name: "switch".into(), ..Default::default() }).unwrap();
+        reg.add(Device {
+            node_id: 1,
+            address: "1.2.3.4:5540".into(),
+            name: "light".into(),
+            ..Default::default()
+        })
+        .unwrap();
+        reg.add(Device {
+            node_id: 2,
+            address: "1.2.3.5:5540".into(),
+            name: "switch".into(),
+            ..Default::default()
+        })
+        .unwrap();
         assert_eq!(reg.list().len(), 2);
 
         // reload from disk
@@ -573,7 +585,9 @@ mod tests {
         assert!(registry.rename(1, "other").is_err());
         assert!(registry.rename(3, "missing").is_err());
         assert!(registry.update_address(3, "missing").is_err());
-        assert!(registry.update_operational(3, "missing", None, None, None).is_err());
+        assert!(registry
+            .update_operational(3, "missing", None, None, None)
+            .is_err());
         assert!(FAIL_SYNC.take().is_some());
         assert_registry(&path, &registry, &before);
     }
@@ -583,8 +597,20 @@ mod tests {
         let path = test_path("reg_replace");
 
         let mut reg = DeviceRegistry::load(&path).unwrap();
-        reg.add(Device { node_id: 1, address: "1.2.3.4:5540".into(), name: "light".into(), ..Default::default() }).unwrap();
-        reg.add(Device { node_id: 1, address: "1.2.3.5:5540".into(), name: "light2".into(), ..Default::default() }).unwrap();
+        reg.add(Device {
+            node_id: 1,
+            address: "1.2.3.4:5540".into(),
+            name: "light".into(),
+            ..Default::default()
+        })
+        .unwrap();
+        reg.add(Device {
+            node_id: 1,
+            address: "1.2.3.5:5540".into(),
+            name: "light2".into(),
+            ..Default::default()
+        })
+        .unwrap();
         assert_eq!(reg.list().len(), 1);
         assert_eq!(reg.get(1).unwrap().name, "light2");
     }
@@ -594,8 +620,19 @@ mod tests {
         let path = test_path("reg_unique");
 
         let mut reg = DeviceRegistry::load(&path).unwrap();
-        reg.add(Device { node_id: 1, address: "1.2.3.4:5540".into(), name: "light".into(), ..Default::default() }).unwrap();
-        let err = reg.add(Device { node_id: 2, address: "1.2.3.5:5540".into(), name: "light".into(), ..Default::default() });
+        reg.add(Device {
+            node_id: 1,
+            address: "1.2.3.4:5540".into(),
+            name: "light".into(),
+            ..Default::default()
+        })
+        .unwrap();
+        let err = reg.add(Device {
+            node_id: 2,
+            address: "1.2.3.5:5540".into(),
+            name: "light".into(),
+            ..Default::default()
+        });
         assert!(err.is_err());
     }
 
@@ -604,7 +641,13 @@ mod tests {
         let path = test_path("reg_rename");
 
         let mut reg = DeviceRegistry::load(&path).unwrap();
-        reg.add(Device { node_id: 1, address: "1.2.3.4:5540".into(), name: "light".into(), ..Default::default() }).unwrap();
+        reg.add(Device {
+            node_id: 1,
+            address: "1.2.3.4:5540".into(),
+            name: "light".into(),
+            ..Default::default()
+        })
+        .unwrap();
         reg.rename(1, "kitchen light").unwrap();
         assert_eq!(reg.get(1).unwrap().name, "kitchen light");
 
@@ -617,7 +660,13 @@ mod tests {
         let path = test_path("reg_remove");
 
         let mut reg = DeviceRegistry::load(&path).unwrap();
-        reg.add(Device { node_id: 1, address: "1.2.3.4:5540".into(), name: "light".into(), ..Default::default() }).unwrap();
+        reg.add(Device {
+            node_id: 1,
+            address: "1.2.3.4:5540".into(),
+            name: "light".into(),
+            ..Default::default()
+        })
+        .unwrap();
         reg.remove(1).unwrap();
         assert!(reg.list().is_empty());
     }

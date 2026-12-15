@@ -9,7 +9,6 @@ use crate::tlv;
 use anyhow;
 use serde_json;
 
-
 // Import serialization helpers for octet strings
 use crate::clusters::helpers::{serialize_opt_bytes_as_hex, serialize_opt_vec_bytes_as_hex};
 
@@ -34,12 +33,15 @@ pub struct TLSClientCertificateDetail {
 // Command encoders
 
 /// Encode ProvisionRootCertificate command (0x00)
-pub fn encode_provision_root_certificate(certificate: Vec<u8>, caid: Option<u16>) -> anyhow::Result<Vec<u8>> {
+pub fn encode_provision_root_certificate(
+    certificate: Vec<u8>,
+    caid: Option<u16>,
+) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::OctetString(certificate)).into(),
-        (1, tlv::TlvItemValueEnc::UInt16(caid.unwrap_or(0))).into(),
+            (0, tlv::TlvItemValueEnc::OctetString(certificate)).into(),
+            (1, tlv::TlvItemValueEnc::UInt16(caid.unwrap_or(0))).into(),
         ]),
     };
     Ok(tlv.encode()?)
@@ -49,9 +51,11 @@ pub fn encode_provision_root_certificate(certificate: Vec<u8>, caid: Option<u16>
 pub fn encode_find_root_certificate(caid: Option<u16>) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt16(caid.unwrap_or(0))).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::UInt16(caid.unwrap_or(0)),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
@@ -60,9 +64,11 @@ pub fn encode_find_root_certificate(caid: Option<u16>) -> anyhow::Result<Vec<u8>
 pub fn encode_lookup_root_certificate(fingerprint: Vec<u8>) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::OctetString(fingerprint)).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::OctetString(fingerprint),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
@@ -72,7 +78,7 @@ pub fn encode_remove_root_certificate(caid: u16) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt16(caid)).into(),
+            (0, tlv::TlvItemValueEnc::UInt16(caid)).into()
         ]),
     };
     Ok(tlv.encode()?)
@@ -83,21 +89,34 @@ pub fn encode_client_csr(nonce: Vec<u8>, ccdid: Option<u16>) -> anyhow::Result<V
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::OctetString(nonce)).into(),
-        (1, tlv::TlvItemValueEnc::UInt16(ccdid.unwrap_or(0))).into(),
+            (0, tlv::TlvItemValueEnc::OctetString(nonce)).into(),
+            (1, tlv::TlvItemValueEnc::UInt16(ccdid.unwrap_or(0))).into(),
         ]),
     };
     Ok(tlv.encode()?)
 }
 
 /// Encode ProvisionClientCertificate command (0x09)
-pub fn encode_provision_client_certificate(ccdid: u16, client_certificate: Vec<u8>, intermediate_certificates: Vec<Vec<u8>>) -> anyhow::Result<Vec<u8>> {
+pub fn encode_provision_client_certificate(
+    ccdid: u16,
+    client_certificate: Vec<u8>,
+    intermediate_certificates: Vec<Vec<u8>>,
+) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt16(ccdid)).into(),
-        (1, tlv::TlvItemValueEnc::OctetString(client_certificate)).into(),
-        (2, tlv::TlvItemValueEnc::StructAnon(intermediate_certificates.into_iter().map(|v| (0, tlv::TlvItemValueEnc::OctetString(v)).into()).collect())).into(),
+            (0, tlv::TlvItemValueEnc::UInt16(ccdid)).into(),
+            (1, tlv::TlvItemValueEnc::OctetString(client_certificate)).into(),
+            (
+                2,
+                tlv::TlvItemValueEnc::StructAnon(
+                    intermediate_certificates
+                        .into_iter()
+                        .map(|v| (0, tlv::TlvItemValueEnc::OctetString(v)).into())
+                        .collect(),
+                ),
+            )
+                .into(),
         ]),
     };
     Ok(tlv.encode()?)
@@ -107,9 +126,11 @@ pub fn encode_provision_client_certificate(ccdid: u16, client_certificate: Vec<u
 pub fn encode_find_client_certificate(ccdid: Option<u16>) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt16(ccdid.unwrap_or(0))).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::UInt16(ccdid.unwrap_or(0)),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
@@ -118,9 +139,11 @@ pub fn encode_find_client_certificate(ccdid: Option<u16>) -> anyhow::Result<Vec<
 pub fn encode_lookup_client_certificate(fingerprint: Vec<u8>) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::OctetString(fingerprint)).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::OctetString(fingerprint),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
@@ -129,9 +152,11 @@ pub fn encode_lookup_client_certificate(fingerprint: Vec<u8>) -> anyhow::Result<
 pub fn encode_remove_client_certificate(ccdid: u16) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt16(ccdid)).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::UInt16(ccdid),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
@@ -148,7 +173,9 @@ pub fn decode_max_root_certificates(inp: &tlv::TlvItemValue) -> anyhow::Result<u
 }
 
 /// Decode ProvisionedRootCertificates attribute (0x0001)
-pub fn decode_provisioned_root_certificates(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<TLSCert>> {
+pub fn decode_provisioned_root_certificates(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<Vec<TLSCert>> {
     let mut res = Vec::new();
     if let tlv::TlvItemValue::List(v) = inp {
         for item in v {
@@ -171,7 +198,9 @@ pub fn decode_max_client_certificates(inp: &tlv::TlvItemValue) -> anyhow::Result
 }
 
 /// Decode ProvisionedClientCertificates attribute (0x0003)
-pub fn decode_provisioned_client_certificates(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<TLSClientCertificateDetail>> {
+pub fn decode_provisioned_client_certificates(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<Vec<TLSClientCertificateDetail>> {
     let mut res = Vec::new();
     if let tlv::TlvItemValue::List(v) = inp {
         for item in v {
@@ -180,7 +209,16 @@ pub fn decode_provisioned_client_certificates(inp: &tlv::TlvItemValue) -> anyhow
                 client_certificate: item.get_octet_string_owned(&[1]),
                 intermediate_certificates: {
                     if let Some(tlv::TlvItemValue::List(l)) = item.get(&[2]) {
-                        let items: Vec<Vec<u8>> = l.iter().filter_map(|e| { if let tlv::TlvItemValue::OctetString(v) = &e.value { Some(v.clone()) } else { None } }).collect();
+                        let items: Vec<Vec<u8>> = l
+                            .iter()
+                            .filter_map(|e| {
+                                if let tlv::TlvItemValue::OctetString(v) = &e.value {
+                                    Some(v.clone())
+                                } else {
+                                    None
+                                }
+                            })
+                            .collect();
                         Some(items)
                     } else {
                         None
@@ -191,7 +229,6 @@ pub fn decode_provisioned_client_certificates(inp: &tlv::TlvItemValue) -> anyhow
     }
     Ok(res)
 }
-
 
 // JSON dispatcher function
 
@@ -204,37 +241,36 @@ pub fn decode_provisioned_client_certificates(inp: &tlv::TlvItemValue) -> anyhow
 ///
 /// # Returns
 /// JSON string representation of the decoded value or error
-pub fn decode_attribute_json(cluster_id: u32, attribute_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_attribute_json(
+    cluster_id: u32,
+    attribute_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     // Verify this is the correct cluster
     if ![0x0801].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x0801], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x0801], got {}\"}}",
+            cluster_id
+        );
     }
 
     match attribute_id {
-        0x0000 => {
-            match decode_max_root_certificates(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0001 => {
-            match decode_provisioned_root_certificates(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0002 => {
-            match decode_max_client_certificates(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0003 => {
-            match decode_provisioned_client_certificates(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x0000 => match decode_max_root_certificates(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0001 => match decode_provisioned_root_certificates(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0002 => match decode_max_client_certificates(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0003 => match decode_provisioned_client_certificates(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown attribute ID: {}\"}}", attribute_id),
     }
 }
@@ -286,36 +322,104 @@ pub fn get_command_name(cmd_id: u32) -> Option<&'static str> {
 pub fn get_command_schema(cmd_id: u32) -> Option<Vec<crate::clusters::codec::CommandField>> {
     match cmd_id {
         0x00 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "certificate", kind: crate::clusters::codec::FieldKind::OctetString, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "caid", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: true },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "certificate",
+                kind: crate::clusters::codec::FieldKind::OctetString,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "caid",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: true,
+            },
         ]),
-        0x02 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "caid", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: true },
-        ]),
-        0x04 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "fingerprint", kind: crate::clusters::codec::FieldKind::OctetString, optional: false, nullable: false },
-        ]),
-        0x06 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "caid", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-        ]),
+        0x02 => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "caid",
+            kind: crate::clusters::codec::FieldKind::U16,
+            optional: false,
+            nullable: true,
+        }]),
+        0x04 => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "fingerprint",
+            kind: crate::clusters::codec::FieldKind::OctetString,
+            optional: false,
+            nullable: false,
+        }]),
+        0x06 => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "caid",
+            kind: crate::clusters::codec::FieldKind::U16,
+            optional: false,
+            nullable: false,
+        }]),
         0x07 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "nonce", kind: crate::clusters::codec::FieldKind::OctetString, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "ccdid", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: true },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "nonce",
+                kind: crate::clusters::codec::FieldKind::OctetString,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "ccdid",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: true,
+            },
         ]),
         0x09 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "ccdid", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "client_certificate", kind: crate::clusters::codec::FieldKind::OctetString, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 2, name: "intermediate_certificates", kind: crate::clusters::codec::FieldKind::List { entry_type: "octstr" }, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "ccdid",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "client_certificate",
+                kind: crate::clusters::codec::FieldKind::OctetString,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 2,
+                name: "intermediate_certificates",
+                kind: crate::clusters::codec::FieldKind::List {
+                    entry_type: "octstr",
+                },
+                optional: false,
+                nullable: false,
+            },
         ]),
-        0x0A => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "ccdid", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: true },
-        ]),
-        0x0C => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "fingerprint", kind: crate::clusters::codec::FieldKind::OctetString, optional: false, nullable: false },
-        ]),
-        0x0E => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "ccdid", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
-        ]),
+        0x0A => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "ccdid",
+            kind: crate::clusters::codec::FieldKind::U16,
+            optional: false,
+            nullable: true,
+        }]),
+        0x0C => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "fingerprint",
+            kind: crate::clusters::codec::FieldKind::OctetString,
+            optional: false,
+            nullable: false,
+        }]),
+        0x0E => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "ccdid",
+            kind: crate::clusters::codec::FieldKind::U16,
+            optional: false,
+            nullable: false,
+        }]),
         _ => None,
     }
 }
@@ -323,39 +427,41 @@ pub fn get_command_schema(cmd_id: u32) -> Option<Vec<crate::clusters::codec::Com
 pub fn encode_command_json(cmd_id: u32, args: &serde_json::Value) -> anyhow::Result<Vec<u8>> {
     match cmd_id {
         0x00 => {
-        let certificate = crate::clusters::codec::json_util::get_octstr(args, "certificate")?;
-        let caid = crate::clusters::codec::json_util::get_opt_u16(args, "caid")?;
-        encode_provision_root_certificate(certificate, caid)
+            let certificate = crate::clusters::codec::json_util::get_octstr(args, "certificate")?;
+            let caid = crate::clusters::codec::json_util::get_opt_u16(args, "caid")?;
+            encode_provision_root_certificate(certificate, caid)
         }
         0x02 => {
-        let caid = crate::clusters::codec::json_util::get_opt_u16(args, "caid")?;
-        encode_find_root_certificate(caid)
+            let caid = crate::clusters::codec::json_util::get_opt_u16(args, "caid")?;
+            encode_find_root_certificate(caid)
         }
         0x04 => {
-        let fingerprint = crate::clusters::codec::json_util::get_octstr(args, "fingerprint")?;
-        encode_lookup_root_certificate(fingerprint)
+            let fingerprint = crate::clusters::codec::json_util::get_octstr(args, "fingerprint")?;
+            encode_lookup_root_certificate(fingerprint)
         }
         0x06 => {
-        let caid = crate::clusters::codec::json_util::get_u16(args, "caid")?;
-        encode_remove_root_certificate(caid)
+            let caid = crate::clusters::codec::json_util::get_u16(args, "caid")?;
+            encode_remove_root_certificate(caid)
         }
         0x07 => {
-        let nonce = crate::clusters::codec::json_util::get_octstr(args, "nonce")?;
-        let ccdid = crate::clusters::codec::json_util::get_opt_u16(args, "ccdid")?;
-        encode_client_csr(nonce, ccdid)
+            let nonce = crate::clusters::codec::json_util::get_octstr(args, "nonce")?;
+            let ccdid = crate::clusters::codec::json_util::get_opt_u16(args, "ccdid")?;
+            encode_client_csr(nonce, ccdid)
         }
-        0x09 => Err(anyhow::anyhow!("command \"ProvisionClientCertificate\" has complex args: use raw mode")),
+        0x09 => Err(anyhow::anyhow!(
+            "command \"ProvisionClientCertificate\" has complex args: use raw mode"
+        )),
         0x0A => {
-        let ccdid = crate::clusters::codec::json_util::get_opt_u16(args, "ccdid")?;
-        encode_find_client_certificate(ccdid)
+            let ccdid = crate::clusters::codec::json_util::get_opt_u16(args, "ccdid")?;
+            encode_find_client_certificate(ccdid)
         }
         0x0C => {
-        let fingerprint = crate::clusters::codec::json_util::get_octstr(args, "fingerprint")?;
-        encode_lookup_client_certificate(fingerprint)
+            let fingerprint = crate::clusters::codec::json_util::get_octstr(args, "fingerprint")?;
+            encode_lookup_client_certificate(fingerprint)
         }
         0x0E => {
-        let ccdid = crate::clusters::codec::json_util::get_u16(args, "ccdid")?;
-        encode_remove_client_certificate(ccdid)
+            let ccdid = crate::clusters::codec::json_util::get_u16(args, "ccdid")?;
+            encode_remove_client_certificate(ccdid)
         }
         _ => Err(anyhow::anyhow!("unknown command ID: 0x{:02X}", cmd_id)),
     }
@@ -398,11 +504,16 @@ pub struct LookupClientCertificateResponse {
 // Command response decoders
 
 /// Decode ProvisionRootCertificateResponse command response (01)
-pub fn decode_provision_root_certificate_response(inp: &tlv::TlvItemValue) -> anyhow::Result<ProvisionRootCertificateResponse> {
+pub fn decode_provision_root_certificate_response(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<ProvisionRootCertificateResponse> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(ProvisionRootCertificateResponse {
-                caid: item.get_int(&[0]).map(|v| v as u16),
+            caid: item.get_int(&[0]).map(|v| v as u16),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -410,24 +521,29 @@ pub fn decode_provision_root_certificate_response(inp: &tlv::TlvItemValue) -> an
 }
 
 /// Decode FindRootCertificateResponse command response (03)
-pub fn decode_find_root_certificate_response(inp: &tlv::TlvItemValue) -> anyhow::Result<FindRootCertificateResponse> {
+pub fn decode_find_root_certificate_response(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<FindRootCertificateResponse> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(FindRootCertificateResponse {
-                certificate_details: {
-                    if let Some(tlv::TlvItemValue::List(l)) = item.get(&[0]) {
-                        let mut items = Vec::new();
-                        for list_item in l {
-                            items.push(TLSCert {
-                caid: list_item.get_int(&[0]).map(|v| v as u16),
-                certificate: list_item.get_octet_string_owned(&[1]),
-                            });
-                        }
-                        Some(items)
-                    } else {
-                        None
+            certificate_details: {
+                if let Some(tlv::TlvItemValue::List(l)) = item.get(&[0]) {
+                    let mut items = Vec::new();
+                    for list_item in l {
+                        items.push(TLSCert {
+                            caid: list_item.get_int(&[0]).map(|v| v as u16),
+                            certificate: list_item.get_octet_string_owned(&[1]),
+                        });
                     }
-                },
+                    Some(items)
+                } else {
+                    None
+                }
+            },
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -435,11 +551,16 @@ pub fn decode_find_root_certificate_response(inp: &tlv::TlvItemValue) -> anyhow:
 }
 
 /// Decode LookupRootCertificateResponse command response (05)
-pub fn decode_lookup_root_certificate_response(inp: &tlv::TlvItemValue) -> anyhow::Result<LookupRootCertificateResponse> {
+pub fn decode_lookup_root_certificate_response(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<LookupRootCertificateResponse> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(LookupRootCertificateResponse {
-                caid: item.get_int(&[0]).map(|v| v as u16),
+            caid: item.get_int(&[0]).map(|v| v as u16),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -449,11 +570,14 @@ pub fn decode_lookup_root_certificate_response(inp: &tlv::TlvItemValue) -> anyho
 /// Decode ClientCSRResponse command response (08)
 pub fn decode_client_csr_response(inp: &tlv::TlvItemValue) -> anyhow::Result<ClientCSRResponse> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(ClientCSRResponse {
-                ccdid: item.get_int(&[0]).map(|v| v as u16),
-                csr: item.get_octet_string_owned(&[1]),
-                nonce_signature: item.get_octet_string_owned(&[2]),
+            ccdid: item.get_int(&[0]).map(|v| v as u16),
+            csr: item.get_octet_string_owned(&[1]),
+            nonce_signature: item.get_octet_string_owned(&[2]),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -461,32 +585,46 @@ pub fn decode_client_csr_response(inp: &tlv::TlvItemValue) -> anyhow::Result<Cli
 }
 
 /// Decode FindClientCertificateResponse command response (0B)
-pub fn decode_find_client_certificate_response(inp: &tlv::TlvItemValue) -> anyhow::Result<FindClientCertificateResponse> {
+pub fn decode_find_client_certificate_response(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<FindClientCertificateResponse> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(FindClientCertificateResponse {
-                certificate_details: {
-                    if let Some(tlv::TlvItemValue::List(l)) = item.get(&[0]) {
-                        let mut items = Vec::new();
-                        for list_item in l {
-                            items.push(TLSClientCertificateDetail {
-                ccdid: list_item.get_int(&[0]).map(|v| v as u16),
-                client_certificate: list_item.get_octet_string_owned(&[1]),
-                intermediate_certificates: {
-                    if let Some(tlv::TlvItemValue::List(l)) = list_item.get(&[2]) {
-                        let items: Vec<Vec<u8>> = l.iter().filter_map(|e| { if let tlv::TlvItemValue::OctetString(v) = &e.value { Some(v.clone()) } else { None } }).collect();
-                        Some(items)
-                    } else {
-                        None
+            certificate_details: {
+                if let Some(tlv::TlvItemValue::List(l)) = item.get(&[0]) {
+                    let mut items = Vec::new();
+                    for list_item in l {
+                        items.push(TLSClientCertificateDetail {
+                            ccdid: list_item.get_int(&[0]).map(|v| v as u16),
+                            client_certificate: list_item.get_octet_string_owned(&[1]),
+                            intermediate_certificates: {
+                                if let Some(tlv::TlvItemValue::List(l)) = list_item.get(&[2]) {
+                                    let items: Vec<Vec<u8>> = l
+                                        .iter()
+                                        .filter_map(|e| {
+                                            if let tlv::TlvItemValue::OctetString(v) = &e.value {
+                                                Some(v.clone())
+                                            } else {
+                                                None
+                                            }
+                                        })
+                                        .collect();
+                                    Some(items)
+                                } else {
+                                    None
+                                }
+                            },
+                        });
                     }
-                },
-                            });
-                        }
-                        Some(items)
-                    } else {
-                        None
-                    }
-                },
+                    Some(items)
+                } else {
+                    None
+                }
+            },
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -494,11 +632,16 @@ pub fn decode_find_client_certificate_response(inp: &tlv::TlvItemValue) -> anyho
 }
 
 /// Decode LookupClientCertificateResponse command response (0D)
-pub fn decode_lookup_client_certificate_response(inp: &tlv::TlvItemValue) -> anyhow::Result<LookupClientCertificateResponse> {
+pub fn decode_lookup_client_certificate_response(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<LookupClientCertificateResponse> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(LookupClientCertificateResponse {
-                ccdid: item.get_int(&[0]).map(|v| v as u16),
+            ccdid: item.get_int(&[0]).map(|v| v as u16),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -508,80 +651,189 @@ pub fn decode_lookup_client_certificate_response(inp: &tlv::TlvItemValue) -> any
 // Typed facade (invokes + reads)
 
 /// Invoke `ProvisionRootCertificate` command on cluster `TLS Certificate Management`.
-pub async fn provision_root_certificate(conn: &crate::controller::Connection, endpoint: u16, certificate: Vec<u8>, caid: Option<u16>) -> anyhow::Result<ProvisionRootCertificateResponse> {
+pub async fn provision_root_certificate(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    certificate: Vec<u8>,
+    caid: Option<u16>,
+) -> anyhow::Result<ProvisionRootCertificateResponse> {
     let tlv = conn.invoke_request2(endpoint, crate::clusters::defs::CLUSTER_ID_TLS_CERTIFICATE_MANAGEMENT, crate::clusters::defs::CLUSTER_TLS_CERTIFICATE_MANAGEMENT_CMD_ID_PROVISIONROOTCERTIFICATE, &encode_provision_root_certificate(certificate, caid)?).await?;
     decode_provision_root_certificate_response(&tlv)
 }
 
 /// Invoke `FindRootCertificate` command on cluster `TLS Certificate Management`.
-pub async fn find_root_certificate(conn: &crate::controller::Connection, endpoint: u16, caid: Option<u16>) -> anyhow::Result<FindRootCertificateResponse> {
-    let tlv = conn.invoke_request2(endpoint, crate::clusters::defs::CLUSTER_ID_TLS_CERTIFICATE_MANAGEMENT, crate::clusters::defs::CLUSTER_TLS_CERTIFICATE_MANAGEMENT_CMD_ID_FINDROOTCERTIFICATE, &encode_find_root_certificate(caid)?).await?;
+pub async fn find_root_certificate(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    caid: Option<u16>,
+) -> anyhow::Result<FindRootCertificateResponse> {
+    let tlv = conn
+        .invoke_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_TLS_CERTIFICATE_MANAGEMENT,
+            crate::clusters::defs::CLUSTER_TLS_CERTIFICATE_MANAGEMENT_CMD_ID_FINDROOTCERTIFICATE,
+            &encode_find_root_certificate(caid)?,
+        )
+        .await?;
     decode_find_root_certificate_response(&tlv)
 }
 
 /// Invoke `LookupRootCertificate` command on cluster `TLS Certificate Management`.
-pub async fn lookup_root_certificate(conn: &crate::controller::Connection, endpoint: u16, fingerprint: Vec<u8>) -> anyhow::Result<LookupRootCertificateResponse> {
-    let tlv = conn.invoke_request2(endpoint, crate::clusters::defs::CLUSTER_ID_TLS_CERTIFICATE_MANAGEMENT, crate::clusters::defs::CLUSTER_TLS_CERTIFICATE_MANAGEMENT_CMD_ID_LOOKUPROOTCERTIFICATE, &encode_lookup_root_certificate(fingerprint)?).await?;
+pub async fn lookup_root_certificate(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    fingerprint: Vec<u8>,
+) -> anyhow::Result<LookupRootCertificateResponse> {
+    let tlv = conn
+        .invoke_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_TLS_CERTIFICATE_MANAGEMENT,
+            crate::clusters::defs::CLUSTER_TLS_CERTIFICATE_MANAGEMENT_CMD_ID_LOOKUPROOTCERTIFICATE,
+            &encode_lookup_root_certificate(fingerprint)?,
+        )
+        .await?;
     decode_lookup_root_certificate_response(&tlv)
 }
 
 /// Invoke `RemoveRootCertificate` command on cluster `TLS Certificate Management`.
-pub async fn remove_root_certificate(conn: &crate::controller::Connection, endpoint: u16, caid: u16) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_TLS_CERTIFICATE_MANAGEMENT, crate::clusters::defs::CLUSTER_TLS_CERTIFICATE_MANAGEMENT_CMD_ID_REMOVEROOTCERTIFICATE, &encode_remove_root_certificate(caid)?).await?;
+pub async fn remove_root_certificate(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    caid: u16,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_TLS_CERTIFICATE_MANAGEMENT,
+        crate::clusters::defs::CLUSTER_TLS_CERTIFICATE_MANAGEMENT_CMD_ID_REMOVEROOTCERTIFICATE,
+        &encode_remove_root_certificate(caid)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `ClientCSR` command on cluster `TLS Certificate Management`.
-pub async fn client_csr(conn: &crate::controller::Connection, endpoint: u16, nonce: Vec<u8>, ccdid: Option<u16>) -> anyhow::Result<ClientCSRResponse> {
-    let tlv = conn.invoke_request2(endpoint, crate::clusters::defs::CLUSTER_ID_TLS_CERTIFICATE_MANAGEMENT, crate::clusters::defs::CLUSTER_TLS_CERTIFICATE_MANAGEMENT_CMD_ID_CLIENTCSR, &encode_client_csr(nonce, ccdid)?).await?;
+pub async fn client_csr(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    nonce: Vec<u8>,
+    ccdid: Option<u16>,
+) -> anyhow::Result<ClientCSRResponse> {
+    let tlv = conn
+        .invoke_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_TLS_CERTIFICATE_MANAGEMENT,
+            crate::clusters::defs::CLUSTER_TLS_CERTIFICATE_MANAGEMENT_CMD_ID_CLIENTCSR,
+            &encode_client_csr(nonce, ccdid)?,
+        )
+        .await?;
     decode_client_csr_response(&tlv)
 }
 
 /// Invoke `ProvisionClientCertificate` command on cluster `TLS Certificate Management`.
-pub async fn provision_client_certificate(conn: &crate::controller::Connection, endpoint: u16, ccdid: u16, client_certificate: Vec<u8>, intermediate_certificates: Vec<Vec<u8>>) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_TLS_CERTIFICATE_MANAGEMENT, crate::clusters::defs::CLUSTER_TLS_CERTIFICATE_MANAGEMENT_CMD_ID_PROVISIONCLIENTCERTIFICATE, &encode_provision_client_certificate(ccdid, client_certificate, intermediate_certificates)?).await?;
+pub async fn provision_client_certificate(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    ccdid: u16,
+    client_certificate: Vec<u8>,
+    intermediate_certificates: Vec<Vec<u8>>,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_TLS_CERTIFICATE_MANAGEMENT,
+        crate::clusters::defs::CLUSTER_TLS_CERTIFICATE_MANAGEMENT_CMD_ID_PROVISIONCLIENTCERTIFICATE,
+        &encode_provision_client_certificate(ccdid, client_certificate, intermediate_certificates)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `FindClientCertificate` command on cluster `TLS Certificate Management`.
-pub async fn find_client_certificate(conn: &crate::controller::Connection, endpoint: u16, ccdid: Option<u16>) -> anyhow::Result<FindClientCertificateResponse> {
-    let tlv = conn.invoke_request2(endpoint, crate::clusters::defs::CLUSTER_ID_TLS_CERTIFICATE_MANAGEMENT, crate::clusters::defs::CLUSTER_TLS_CERTIFICATE_MANAGEMENT_CMD_ID_FINDCLIENTCERTIFICATE, &encode_find_client_certificate(ccdid)?).await?;
+pub async fn find_client_certificate(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    ccdid: Option<u16>,
+) -> anyhow::Result<FindClientCertificateResponse> {
+    let tlv = conn
+        .invoke_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_TLS_CERTIFICATE_MANAGEMENT,
+            crate::clusters::defs::CLUSTER_TLS_CERTIFICATE_MANAGEMENT_CMD_ID_FINDCLIENTCERTIFICATE,
+            &encode_find_client_certificate(ccdid)?,
+        )
+        .await?;
     decode_find_client_certificate_response(&tlv)
 }
 
 /// Invoke `LookupClientCertificate` command on cluster `TLS Certificate Management`.
-pub async fn lookup_client_certificate(conn: &crate::controller::Connection, endpoint: u16, fingerprint: Vec<u8>) -> anyhow::Result<LookupClientCertificateResponse> {
+pub async fn lookup_client_certificate(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    fingerprint: Vec<u8>,
+) -> anyhow::Result<LookupClientCertificateResponse> {
     let tlv = conn.invoke_request2(endpoint, crate::clusters::defs::CLUSTER_ID_TLS_CERTIFICATE_MANAGEMENT, crate::clusters::defs::CLUSTER_TLS_CERTIFICATE_MANAGEMENT_CMD_ID_LOOKUPCLIENTCERTIFICATE, &encode_lookup_client_certificate(fingerprint)?).await?;
     decode_lookup_client_certificate_response(&tlv)
 }
 
 /// Invoke `RemoveClientCertificate` command on cluster `TLS Certificate Management`.
-pub async fn remove_client_certificate(conn: &crate::controller::Connection, endpoint: u16, ccdid: u16) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_TLS_CERTIFICATE_MANAGEMENT, crate::clusters::defs::CLUSTER_TLS_CERTIFICATE_MANAGEMENT_CMD_ID_REMOVECLIENTCERTIFICATE, &encode_remove_client_certificate(ccdid)?).await?;
+pub async fn remove_client_certificate(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    ccdid: u16,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_TLS_CERTIFICATE_MANAGEMENT,
+        crate::clusters::defs::CLUSTER_TLS_CERTIFICATE_MANAGEMENT_CMD_ID_REMOVECLIENTCERTIFICATE,
+        &encode_remove_client_certificate(ccdid)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Read `MaxRootCertificates` attribute from cluster `TLS Certificate Management`.
-pub async fn read_max_root_certificates(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u8> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_TLS_CERTIFICATE_MANAGEMENT, crate::clusters::defs::CLUSTER_TLS_CERTIFICATE_MANAGEMENT_ATTR_ID_MAXROOTCERTIFICATES).await?;
+pub async fn read_max_root_certificates(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u8> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_TLS_CERTIFICATE_MANAGEMENT,
+            crate::clusters::defs::CLUSTER_TLS_CERTIFICATE_MANAGEMENT_ATTR_ID_MAXROOTCERTIFICATES,
+        )
+        .await?;
     decode_max_root_certificates(&tlv)
 }
 
 /// Read `ProvisionedRootCertificates` attribute from cluster `TLS Certificate Management`.
-pub async fn read_provisioned_root_certificates(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<TLSCert>> {
+pub async fn read_provisioned_root_certificates(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<TLSCert>> {
     let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_TLS_CERTIFICATE_MANAGEMENT, crate::clusters::defs::CLUSTER_TLS_CERTIFICATE_MANAGEMENT_ATTR_ID_PROVISIONEDROOTCERTIFICATES).await?;
     decode_provisioned_root_certificates(&tlv)
 }
 
 /// Read `MaxClientCertificates` attribute from cluster `TLS Certificate Management`.
-pub async fn read_max_client_certificates(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u8> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_TLS_CERTIFICATE_MANAGEMENT, crate::clusters::defs::CLUSTER_TLS_CERTIFICATE_MANAGEMENT_ATTR_ID_MAXCLIENTCERTIFICATES).await?;
+pub async fn read_max_client_certificates(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u8> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_TLS_CERTIFICATE_MANAGEMENT,
+            crate::clusters::defs::CLUSTER_TLS_CERTIFICATE_MANAGEMENT_ATTR_ID_MAXCLIENTCERTIFICATES,
+        )
+        .await?;
     decode_max_client_certificates(&tlv)
 }
 
 /// Read `ProvisionedClientCertificates` attribute from cluster `TLS Certificate Management`.
-pub async fn read_provisioned_client_certificates(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<TLSClientCertificateDetail>> {
+pub async fn read_provisioned_client_certificates(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<TLSClientCertificateDetail>> {
     let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_TLS_CERTIFICATE_MANAGEMENT, crate::clusters::defs::CLUSTER_TLS_CERTIFICATE_MANAGEMENT_ATTR_ID_PROVISIONEDCLIENTCERTIFICATES).await?;
     decode_provisioned_client_certificates(&tlv)
 }
-

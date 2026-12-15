@@ -9,7 +9,6 @@ use crate::tlv;
 use anyhow;
 use serde_json;
 
-
 // Enum definitions
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -130,22 +129,43 @@ pub struct Message {
 // Command encoders
 
 /// Encode PresentMessagesRequest command (0x00)
-pub fn encode_present_messages_request(message_id: u8, priority: MessagePriority, message_control: MessageControl, start_time: Option<u64>, duration: Option<u64>, message_text: String, responses: Vec<MessageResponseOption>) -> anyhow::Result<Vec<u8>> {
+pub fn encode_present_messages_request(
+    message_id: u8,
+    priority: MessagePriority,
+    message_control: MessageControl,
+    start_time: Option<u64>,
+    duration: Option<u64>,
+    message_text: String,
+    responses: Vec<MessageResponseOption>,
+) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt8(message_id)).into(),
-        (1, tlv::TlvItemValueEnc::UInt8(priority.to_u8())).into(),
-        (2, tlv::TlvItemValueEnc::UInt8(message_control)).into(),
-        (3, tlv::TlvItemValueEnc::UInt64(start_time.unwrap_or(0))).into(),
-        (4, tlv::TlvItemValueEnc::UInt64(duration.unwrap_or(0))).into(),
-        (5, tlv::TlvItemValueEnc::String(message_text)).into(),
-        (6, tlv::TlvItemValueEnc::Array(responses.into_iter().map(|v| {
-                    let mut fields = Vec::new();
-                    if let Some(x) = v.message_response_id { fields.push((0, tlv::TlvItemValueEnc::UInt32(x)).into()); }
-                    if let Some(x) = v.label { fields.push((1, tlv::TlvItemValueEnc::String(x.clone())).into()); }
-                    (0, tlv::TlvItemValueEnc::StructAnon(fields)).into()
-                }).collect())).into(),
+            (0, tlv::TlvItemValueEnc::UInt8(message_id)).into(),
+            (1, tlv::TlvItemValueEnc::UInt8(priority.to_u8())).into(),
+            (2, tlv::TlvItemValueEnc::UInt8(message_control)).into(),
+            (3, tlv::TlvItemValueEnc::UInt64(start_time.unwrap_or(0))).into(),
+            (4, tlv::TlvItemValueEnc::UInt64(duration.unwrap_or(0))).into(),
+            (5, tlv::TlvItemValueEnc::String(message_text)).into(),
+            (
+                6,
+                tlv::TlvItemValueEnc::Array(
+                    responses
+                        .into_iter()
+                        .map(|v| {
+                            let mut fields = Vec::new();
+                            if let Some(x) = v.message_response_id {
+                                fields.push((0, tlv::TlvItemValueEnc::UInt32(x)).into());
+                            }
+                            if let Some(x) = v.label {
+                                fields.push((1, tlv::TlvItemValueEnc::String(x.clone())).into());
+                            }
+                            (0, tlv::TlvItemValueEnc::StructAnon(fields)).into()
+                        })
+                        .collect(),
+                ),
+            )
+                .into(),
         ]),
     };
     Ok(tlv.encode()?)
@@ -155,9 +175,16 @@ pub fn encode_present_messages_request(message_id: u8, priority: MessagePriority
 pub fn encode_cancel_messages_request(message_i_ds: Vec<u8>) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::StructAnon(message_i_ds.into_iter().map(|v| (0, tlv::TlvItemValueEnc::UInt8(v)).into()).collect())).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::StructAnon(
+                message_i_ds
+                    .into_iter()
+                    .map(|v| (0, tlv::TlvItemValueEnc::UInt8(v)).into())
+                    .collect(),
+            ),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
@@ -171,7 +198,9 @@ pub fn decode_messages(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<Message>> 
         for item in v {
             res.push(Message {
                 message_id: item.get_int(&[0]).map(|v| v as u8),
-                priority: item.get_int(&[1]).and_then(|v| MessagePriority::from_u8(v as u8)),
+                priority: item
+                    .get_int(&[1])
+                    .and_then(|v| MessagePriority::from_u8(v as u8)),
                 message_control: item.get_int(&[2]).map(|v| v as u8),
                 start_time: item.get_int(&[3]),
                 duration: item.get_int(&[4]),
@@ -181,8 +210,8 @@ pub fn decode_messages(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<Message>> 
                         let mut items = Vec::new();
                         for list_item in l {
                             items.push(MessageResponseOption {
-                message_response_id: list_item.get_int(&[0]).map(|v| v as u32),
-                label: list_item.get_string_owned(&[1]),
+                                message_response_id: list_item.get_int(&[0]).map(|v| v as u32),
+                                label: list_item.get_string_owned(&[1]),
                             });
                         }
                         Some(items)
@@ -209,7 +238,6 @@ pub fn decode_active_message_i_ds(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec
     Ok(res)
 }
 
-
 // JSON dispatcher function
 
 /// Decode attribute value and return as JSON string
@@ -221,25 +249,28 @@ pub fn decode_active_message_i_ds(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec
 ///
 /// # Returns
 /// JSON string representation of the decoded value or error
-pub fn decode_attribute_json(cluster_id: u32, attribute_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_attribute_json(
+    cluster_id: u32,
+    attribute_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     // Verify this is the correct cluster
     if ![0x0097].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x0097], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x0097], got {}\"}}",
+            cluster_id
+        );
     }
 
     match attribute_id {
-        0x0000 => {
-            match decode_messages(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0001 => {
-            match decode_active_message_i_ds(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x0000 => match decode_messages(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0001 => match decode_active_message_i_ds(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown attribute ID: {}\"}}", attribute_id),
     }
 }
@@ -249,10 +280,7 @@ pub fn decode_attribute_json(cluster_id: u32, attribute_id: u32, tlv_value: &cra
 /// # Returns
 /// Vector of tuples containing (attribute_id, attribute_name)
 pub fn get_attribute_list() -> Vec<(u32, &'static str)> {
-    vec![
-        (0x0000, "Messages"),
-        (0x0001, "ActiveMessageIDs"),
-    ]
+    vec![(0x0000, "Messages"), (0x0001, "ActiveMessageIDs")]
 }
 
 // Command listing
@@ -275,25 +303,91 @@ pub fn get_command_name(cmd_id: u32) -> Option<&'static str> {
 pub fn get_command_schema(cmd_id: u32) -> Option<Vec<crate::clusters::codec::CommandField>> {
     match cmd_id {
         0x00 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "message_id", kind: crate::clusters::codec::FieldKind::U32, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "priority", kind: crate::clusters::codec::FieldKind::Enum { name: "MessagePriority", variants: &[(0, "Low"), (1, "Medium"), (2, "High"), (3, "Critical")] }, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 2, name: "message_control", kind: crate::clusters::codec::FieldKind::Bitmap { name: "MessageControl", bits: &[(1, "CONFIRMATION_REQUIRED"), (2, "RESPONSE_REQUIRED"), (4, "REPLY_MESSAGE"), (8, "MESSAGE_CONFIRMED"), (16, "MESSAGE_PROTECTED")] }, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 3, name: "start_time", kind: crate::clusters::codec::FieldKind::U64, optional: false, nullable: true },
-            crate::clusters::codec::CommandField { tag: 4, name: "duration", kind: crate::clusters::codec::FieldKind::U64, optional: false, nullable: true },
-            crate::clusters::codec::CommandField { tag: 5, name: "message_text", kind: crate::clusters::codec::FieldKind::String, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 6, name: "responses", kind: crate::clusters::codec::FieldKind::List { entry_type: "MessageResponseOptionStruct" }, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "message_id",
+                kind: crate::clusters::codec::FieldKind::U32,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "priority",
+                kind: crate::clusters::codec::FieldKind::Enum {
+                    name: "MessagePriority",
+                    variants: &[(0, "Low"), (1, "Medium"), (2, "High"), (3, "Critical")],
+                },
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 2,
+                name: "message_control",
+                kind: crate::clusters::codec::FieldKind::Bitmap {
+                    name: "MessageControl",
+                    bits: &[
+                        (1, "CONFIRMATION_REQUIRED"),
+                        (2, "RESPONSE_REQUIRED"),
+                        (4, "REPLY_MESSAGE"),
+                        (8, "MESSAGE_CONFIRMED"),
+                        (16, "MESSAGE_PROTECTED"),
+                    ],
+                },
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 3,
+                name: "start_time",
+                kind: crate::clusters::codec::FieldKind::U64,
+                optional: false,
+                nullable: true,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 4,
+                name: "duration",
+                kind: crate::clusters::codec::FieldKind::U64,
+                optional: false,
+                nullable: true,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 5,
+                name: "message_text",
+                kind: crate::clusters::codec::FieldKind::String,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 6,
+                name: "responses",
+                kind: crate::clusters::codec::FieldKind::List {
+                    entry_type: "MessageResponseOptionStruct",
+                },
+                optional: false,
+                nullable: false,
+            },
         ]),
-        0x01 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "message_i_ds", kind: crate::clusters::codec::FieldKind::List { entry_type: "message-id" }, optional: false, nullable: false },
-        ]),
+        0x01 => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "message_i_ds",
+            kind: crate::clusters::codec::FieldKind::List {
+                entry_type: "message-id",
+            },
+            optional: false,
+            nullable: false,
+        }]),
         _ => None,
     }
 }
 
 pub fn encode_command_json(cmd_id: u32, _args: &serde_json::Value) -> anyhow::Result<Vec<u8>> {
     match cmd_id {
-        0x00 => Err(anyhow::anyhow!("command \"PresentMessagesRequest\" has complex args: use raw mode")),
-        0x01 => Err(anyhow::anyhow!("command \"CancelMessagesRequest\" has complex args: use raw mode")),
+        0x00 => Err(anyhow::anyhow!(
+            "command \"PresentMessagesRequest\" has complex args: use raw mode"
+        )),
+        0x01 => Err(anyhow::anyhow!(
+            "command \"CancelMessagesRequest\" has complex args: use raw mode"
+        )),
         _ => Err(anyhow::anyhow!("unknown command ID: 0x{:02X}", cmd_id)),
     }
 }
@@ -301,26 +395,78 @@ pub fn encode_command_json(cmd_id: u32, _args: &serde_json::Value) -> anyhow::Re
 // Typed facade (invokes + reads)
 
 /// Invoke `PresentMessagesRequest` command on cluster `Messages`.
-pub async fn present_messages_request(conn: &crate::controller::Connection, endpoint: u16, message_id: u8, priority: MessagePriority, message_control: MessageControl, start_time: Option<u64>, duration: Option<u64>, message_text: String, responses: Vec<MessageResponseOption>) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_MESSAGES, crate::clusters::defs::CLUSTER_MESSAGES_CMD_ID_PRESENTMESSAGESREQUEST, &encode_present_messages_request(message_id, priority, message_control, start_time, duration, message_text, responses)?).await?;
+pub async fn present_messages_request(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    message_id: u8,
+    priority: MessagePriority,
+    message_control: MessageControl,
+    start_time: Option<u64>,
+    duration: Option<u64>,
+    message_text: String,
+    responses: Vec<MessageResponseOption>,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_MESSAGES,
+        crate::clusters::defs::CLUSTER_MESSAGES_CMD_ID_PRESENTMESSAGESREQUEST,
+        &encode_present_messages_request(
+            message_id,
+            priority,
+            message_control,
+            start_time,
+            duration,
+            message_text,
+            responses,
+        )?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `CancelMessagesRequest` command on cluster `Messages`.
-pub async fn cancel_messages_request(conn: &crate::controller::Connection, endpoint: u16, message_i_ds: Vec<u8>) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_MESSAGES, crate::clusters::defs::CLUSTER_MESSAGES_CMD_ID_CANCELMESSAGESREQUEST, &encode_cancel_messages_request(message_i_ds)?).await?;
+pub async fn cancel_messages_request(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    message_i_ds: Vec<u8>,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_MESSAGES,
+        crate::clusters::defs::CLUSTER_MESSAGES_CMD_ID_CANCELMESSAGESREQUEST,
+        &encode_cancel_messages_request(message_i_ds)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Read `Messages` attribute from cluster `Messages`.
-pub async fn read_messages(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<Message>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_MESSAGES, crate::clusters::defs::CLUSTER_MESSAGES_ATTR_ID_MESSAGES).await?;
+pub async fn read_messages(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<Message>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_MESSAGES,
+            crate::clusters::defs::CLUSTER_MESSAGES_ATTR_ID_MESSAGES,
+        )
+        .await?;
     decode_messages(&tlv)
 }
 
 /// Read `ActiveMessageIDs` attribute from cluster `Messages`.
-pub async fn read_active_message_i_ds(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<u8>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_MESSAGES, crate::clusters::defs::CLUSTER_MESSAGES_ATTR_ID_ACTIVEMESSAGEIDS).await?;
+pub async fn read_active_message_i_ds(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<u8>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_MESSAGES,
+            crate::clusters::defs::CLUSTER_MESSAGES_ATTR_ID_ACTIVEMESSAGEIDS,
+        )
+        .await?;
     decode_active_message_i_ds(&tlv)
 }
 
@@ -347,9 +493,12 @@ pub struct MessageCompleteEvent {
 /// Decode MessageQueued event (0x00, priority: info)
 pub fn decode_message_queued_event(inp: &tlv::TlvItemValue) -> anyhow::Result<MessageQueuedEvent> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(MessageQueuedEvent {
-                                message_id: item.get_int(&[0]).map(|v| v as u8),
+            message_id: item.get_int(&[0]).map(|v| v as u8),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -357,11 +506,16 @@ pub fn decode_message_queued_event(inp: &tlv::TlvItemValue) -> anyhow::Result<Me
 }
 
 /// Decode MessagePresented event (0x01, priority: info)
-pub fn decode_message_presented_event(inp: &tlv::TlvItemValue) -> anyhow::Result<MessagePresentedEvent> {
+pub fn decode_message_presented_event(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<MessagePresentedEvent> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(MessagePresentedEvent {
-                                message_id: item.get_int(&[0]).map(|v| v as u8),
+            message_id: item.get_int(&[0]).map(|v| v as u8),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -369,48 +523,55 @@ pub fn decode_message_presented_event(inp: &tlv::TlvItemValue) -> anyhow::Result
 }
 
 /// Decode MessageComplete event (0x02, priority: info)
-pub fn decode_message_complete_event(inp: &tlv::TlvItemValue) -> anyhow::Result<MessageCompleteEvent> {
+pub fn decode_message_complete_event(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<MessageCompleteEvent> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(MessageCompleteEvent {
-                                message_id: item.get_int(&[0]).map(|v| v as u8),
-                                response_id: item.get_int(&[1]).map(|v| v as u32),
-                                reply: item.get_string_owned(&[2]),
-                                future_messages_preference: item.get_int(&[3]).and_then(|v| FutureMessagePreference::from_u8(v as u8)),
+            message_id: item.get_int(&[0]).map(|v| v as u8),
+            response_id: item.get_int(&[1]).map(|v| v as u32),
+            reply: item.get_string_owned(&[2]),
+            future_messages_preference: item
+                .get_int(&[3])
+                .and_then(|v| FutureMessagePreference::from_u8(v as u8)),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
     }
 }
 
-
 // Event JSON dispatcher
 
 /// Decode event value and return as JSON string
-pub fn decode_event_json(cluster_id: u32, event_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_event_json(
+    cluster_id: u32,
+    event_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     if ![0x0097].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x0097], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x0097], got {}\"}}",
+            cluster_id
+        );
     }
 
     match event_id {
-        0x00 => {
-            match decode_message_queued_event(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x01 => {
-            match decode_message_presented_event(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x02 => {
-            match decode_message_complete_event(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x00 => match decode_message_queued_event(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x01 => match decode_message_presented_event(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x02 => match decode_message_complete_event(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown event ID: {}\"}}", event_id),
     }
 }
@@ -426,4 +587,3 @@ pub fn get_event_list() -> Vec<(u32, &'static str)> {
         (0x02, "MessageComplete"),
     ]
 }
-

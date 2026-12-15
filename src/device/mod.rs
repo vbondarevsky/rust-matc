@@ -10,14 +10,15 @@ mod persist;
 mod send;
 mod types;
 
-pub use types::DeviceConfig;
 pub use attributes::AttrContext;
-use types::{ActiveSubscription, CaseState, FabricInfo, PaseState, PendingChunkState, SubscribeState};
-
+pub use types::DeviceConfig;
+use types::{
+    ActiveSubscription, CaseState, FabricInfo, PaseState, PendingChunkState, SubscribeState,
+};
 
 use std::collections::{HashMap, HashSet};
-use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::Arc;
 
 use anyhow::{Ok, Result};
 use tokio::net::UdpSocket;
@@ -199,7 +200,12 @@ impl Device {
         }
     }
 
-    async fn handle_packet(&mut self, data: &[u8], addr: &std::net::SocketAddr, handler: &mut dyn AppHandler) -> Result<()> {
+    async fn handle_packet(
+        &mut self,
+        data: &[u8],
+        addr: &std::net::SocketAddr,
+        handler: &mut dyn AppHandler,
+    ) -> Result<()> {
         let (msg_header, rest) = messages::MessageHeader::decode(data)?;
         log::debug!(
             "Received message: session={} counter={} from {}",
@@ -341,15 +347,19 @@ impl Device {
             (
                 messages::ProtocolMessageHeader::PROTOCOL_ID_SECURE_CHANNEL,
                 messages::ProtocolMessageHeader::OPCODE_STATUS,
-            ) => {
-                self.handle_status_report(&proto_payload).await
-            }
+            ) => self.handle_status_report(&proto_payload).await,
             (
                 messages::ProtocolMessageHeader::PROTOCOL_ID_INTERACTION,
                 messages::ProtocolMessageHeader::INTERACTION_OPCODE_INVOKE_REQ,
             ) => {
-                self.handle_invoke_request(addr, &msg_header, &proto_header, &proto_payload, handler)
-                    .await
+                self.handle_invoke_request(
+                    addr,
+                    &msg_header,
+                    &proto_header,
+                    &proto_payload,
+                    handler,
+                )
+                .await
             }
             (
                 messages::ProtocolMessageHeader::PROTOCOL_ID_INTERACTION,

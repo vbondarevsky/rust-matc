@@ -9,9 +9,8 @@ use crate::tlv;
 use anyhow;
 use serde_json;
 
-
 // Import serialization helpers for octet strings
-use crate::clusters::helpers::{serialize_opt_bytes_as_hex};
+use crate::clusters::helpers::serialize_opt_bytes_as_hex;
 
 // Enum definitions
 
@@ -721,12 +720,15 @@ pub struct WeeklyScheduleTransition {
 // Command encoders
 
 /// Encode SetpointRaiseLower command (0x00)
-pub fn encode_setpoint_raise_lower(mode: SetpointRaiseLowerMode, amount: i8) -> anyhow::Result<Vec<u8>> {
+pub fn encode_setpoint_raise_lower(
+    mode: SetpointRaiseLowerMode,
+    amount: i8,
+) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt8(mode.to_u8())).into(),
-        (1, tlv::TlvItemValueEnc::Int8(amount)).into(),
+            (0, tlv::TlvItemValueEnc::UInt8(mode.to_u8())).into(),
+            (1, tlv::TlvItemValueEnc::Int8(amount)).into(),
         ]),
     };
     Ok(tlv.encode()?)
@@ -736,9 +738,11 @@ pub fn encode_setpoint_raise_lower(mode: SetpointRaiseLowerMode, amount: i8) -> 
 pub fn encode_set_active_schedule_request(schedule_handle: Vec<u8>) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::OctetString(schedule_handle)).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::OctetString(schedule_handle),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
@@ -747,21 +751,27 @@ pub fn encode_set_active_schedule_request(schedule_handle: Vec<u8>) -> anyhow::R
 pub fn encode_set_active_preset_request(preset_handle: Option<Vec<u8>>) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::OctetString(preset_handle.unwrap_or(vec![]))).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::OctetString(preset_handle.unwrap_or(vec![])),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
 
 /// Encode AddThermostatSuggestion command (0x07)
-pub fn encode_add_thermostat_suggestion(preset_handle: Vec<u8>, effective_time: Option<u64>, expiration_in_minutes: u16) -> anyhow::Result<Vec<u8>> {
+pub fn encode_add_thermostat_suggestion(
+    preset_handle: Vec<u8>,
+    effective_time: Option<u64>,
+    expiration_in_minutes: u16,
+) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
         value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::OctetString(preset_handle)).into(),
-        (1, tlv::TlvItemValueEnc::UInt64(effective_time.unwrap_or(0))).into(),
-        (2, tlv::TlvItemValueEnc::UInt16(expiration_in_minutes)).into(),
+            (0, tlv::TlvItemValueEnc::OctetString(preset_handle)).into(),
+            (1, tlv::TlvItemValueEnc::UInt64(effective_time.unwrap_or(0))).into(),
+            (2, tlv::TlvItemValueEnc::UInt16(expiration_in_minutes)).into(),
         ]),
     };
     Ok(tlv.encode()?)
@@ -771,9 +781,11 @@ pub fn encode_add_thermostat_suggestion(preset_handle: Vec<u8>, effective_time: 
 pub fn encode_remove_thermostat_suggestion(unique_id: u8) -> anyhow::Result<Vec<u8>> {
     let tlv = tlv::TlvItemEnc {
         tag: 0,
-        value: tlv::TlvItemValueEnc::StructInvisible(vec![
-        (0, tlv::TlvItemValueEnc::UInt8(unique_id)).into(),
-        ]),
+        value: tlv::TlvItemValueEnc::StructInvisible(vec![(
+            0,
+            tlv::TlvItemValueEnc::UInt8(unique_id),
+        )
+            .into()]),
     };
     Ok(tlv.encode()?)
 }
@@ -970,9 +982,12 @@ pub fn decode_remote_sensing(inp: &tlv::TlvItemValue) -> anyhow::Result<RemoteSe
 }
 
 /// Decode ControlSequenceOfOperation attribute (0x001B)
-pub fn decode_control_sequence_of_operation(inp: &tlv::TlvItemValue) -> anyhow::Result<ControlSequenceOfOperation> {
+pub fn decode_control_sequence_of_operation(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<ControlSequenceOfOperation> {
     if let tlv::TlvItemValue::Int(v) = inp {
-        ControlSequenceOfOperation::from_u8(*v as u8).ok_or_else(|| anyhow::anyhow!("Invalid enum value"))
+        ControlSequenceOfOperation::from_u8(*v as u8)
+            .ok_or_else(|| anyhow::anyhow!("Invalid enum value"))
     } else {
         Err(anyhow::anyhow!("Expected Integer"))
     }
@@ -988,25 +1003,33 @@ pub fn decode_system_mode(inp: &tlv::TlvItemValue) -> anyhow::Result<SystemMode>
 }
 
 /// Decode ThermostatRunningMode attribute (0x001E)
-pub fn decode_thermostat_running_mode(inp: &tlv::TlvItemValue) -> anyhow::Result<ThermostatRunningMode> {
+pub fn decode_thermostat_running_mode(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<ThermostatRunningMode> {
     if let tlv::TlvItemValue::Int(v) = inp {
-        ThermostatRunningMode::from_u8(*v as u8).ok_or_else(|| anyhow::anyhow!("Invalid enum value"))
+        ThermostatRunningMode::from_u8(*v as u8)
+            .ok_or_else(|| anyhow::anyhow!("Invalid enum value"))
     } else {
         Err(anyhow::anyhow!("Expected Integer"))
     }
 }
 
 /// Decode TemperatureSetpointHold attribute (0x0023)
-pub fn decode_temperature_setpoint_hold(inp: &tlv::TlvItemValue) -> anyhow::Result<TemperatureSetpointHold> {
+pub fn decode_temperature_setpoint_hold(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<TemperatureSetpointHold> {
     if let tlv::TlvItemValue::Int(v) = inp {
-        TemperatureSetpointHold::from_u8(*v as u8).ok_or_else(|| anyhow::anyhow!("Invalid enum value"))
+        TemperatureSetpointHold::from_u8(*v as u8)
+            .ok_or_else(|| anyhow::anyhow!("Invalid enum value"))
     } else {
         Err(anyhow::anyhow!("Expected Integer"))
     }
 }
 
 /// Decode TemperatureSetpointHoldDuration attribute (0x0024)
-pub fn decode_temperature_setpoint_hold_duration(inp: &tlv::TlvItemValue) -> anyhow::Result<Option<u16>> {
+pub fn decode_temperature_setpoint_hold_duration(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<Option<u16>> {
     if let tlv::TlvItemValue::Int(v) = inp {
         Ok(Some(*v as u16))
     } else {
@@ -1033,7 +1056,9 @@ pub fn decode_thermostat_running_state(inp: &tlv::TlvItemValue) -> anyhow::Resul
 }
 
 /// Decode SetpointChangeSource attribute (0x0030)
-pub fn decode_setpoint_change_source(inp: &tlv::TlvItemValue) -> anyhow::Result<SetpointChangeSource> {
+pub fn decode_setpoint_change_source(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<SetpointChangeSource> {
     if let tlv::TlvItemValue::Int(v) = inp {
         SetpointChangeSource::from_u8(*v as u8).ok_or_else(|| anyhow::anyhow!("Invalid enum value"))
     } else {
@@ -1200,7 +1225,9 @@ pub fn decode_preset_types(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<Preset
     if let tlv::TlvItemValue::List(v) = inp {
         for item in v {
             res.push(PresetType {
-                preset_scenario: item.get_int(&[0]).and_then(|v| PresetScenario::from_u8(v as u8)),
+                preset_scenario: item
+                    .get_int(&[0])
+                    .and_then(|v| PresetScenario::from_u8(v as u8)),
                 number_of_presets: item.get_int(&[1]).map(|v| v as u8),
                 preset_type_features: item.get_int(&[2]).map(|v| v as u8),
             });
@@ -1215,7 +1242,9 @@ pub fn decode_schedule_types(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<Sche
     if let tlv::TlvItemValue::List(v) = inp {
         for item in v {
             res.push(ScheduleType {
-                system_mode: item.get_int(&[0]).and_then(|v| SystemMode::from_u8(v as u8)),
+                system_mode: item
+                    .get_int(&[0])
+                    .and_then(|v| SystemMode::from_u8(v as u8)),
                 number_of_schedules: item.get_int(&[1]).map(|v| v as u8),
                 schedule_type_features: item.get_int(&[2]).map(|v| v as u8),
             });
@@ -1252,7 +1281,9 @@ pub fn decode_number_of_schedule_transitions(inp: &tlv::TlvItemValue) -> anyhow:
 }
 
 /// Decode NumberOfScheduleTransitionPerDay attribute (0x004D)
-pub fn decode_number_of_schedule_transition_per_day(inp: &tlv::TlvItemValue) -> anyhow::Result<Option<u8>> {
+pub fn decode_number_of_schedule_transition_per_day(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<Option<u8>> {
     if let tlv::TlvItemValue::Int(v) = inp {
         Ok(Some(*v as u8))
     } else {
@@ -1285,7 +1316,9 @@ pub fn decode_presets(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<Preset>> {
         for item in v {
             res.push(Preset {
                 preset_handle: item.get_octet_string_owned(&[0]),
-                preset_scenario: item.get_int(&[1]).and_then(|v| PresetScenario::from_u8(v as u8)),
+                preset_scenario: item
+                    .get_int(&[1])
+                    .and_then(|v| PresetScenario::from_u8(v as u8)),
                 name: item.get_string_owned(&[2]),
                 cooling_setpoint: item.get_int(&[3]).map(|v| v as i16),
                 heating_setpoint: item.get_int(&[4]).map(|v| v as i16),
@@ -1303,7 +1336,9 @@ pub fn decode_schedules(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<Schedule>
         for item in v {
             res.push(Schedule {
                 schedule_handle: item.get_octet_string_owned(&[0]),
-                system_mode: item.get_int(&[1]).and_then(|v| SystemMode::from_u8(v as u8)),
+                system_mode: item
+                    .get_int(&[1])
+                    .and_then(|v| SystemMode::from_u8(v as u8)),
                 name: item.get_string_owned(&[2]),
                 preset_handle: item.get_octet_string_owned(&[3]),
                 transitions: {
@@ -1311,12 +1346,14 @@ pub fn decode_schedules(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<Schedule>
                         let mut items = Vec::new();
                         for list_item in l {
                             items.push(ScheduleTransition {
-                day_of_week: list_item.get_int(&[0]).map(|v| v as u8),
-                transition_time: list_item.get_int(&[1]).map(|v| v as u16),
-                preset_handle: list_item.get_octet_string_owned(&[2]),
-                system_mode: list_item.get_int(&[3]).and_then(|v| SystemMode::from_u8(v as u8)),
-                cooling_setpoint: list_item.get_int(&[4]).map(|v| v as i16),
-                heating_setpoint: list_item.get_int(&[5]).map(|v| v as i16),
+                                day_of_week: list_item.get_int(&[0]).map(|v| v as u8),
+                                transition_time: list_item.get_int(&[1]).map(|v| v as u16),
+                                preset_handle: list_item.get_octet_string_owned(&[2]),
+                                system_mode: list_item
+                                    .get_int(&[3])
+                                    .and_then(|v| SystemMode::from_u8(v as u8)),
+                                cooling_setpoint: list_item.get_int(&[4]).map(|v| v as i16),
+                                heating_setpoint: list_item.get_int(&[5]).map(|v| v as i16),
                             });
                         }
                         Some(items)
@@ -1332,7 +1369,9 @@ pub fn decode_schedules(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<Schedule>
 }
 
 /// Decode SetpointHoldExpiryTimestamp attribute (0x0052)
-pub fn decode_setpoint_hold_expiry_timestamp(inp: &tlv::TlvItemValue) -> anyhow::Result<Option<u64>> {
+pub fn decode_setpoint_hold_expiry_timestamp(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<Option<u64>> {
     if let tlv::TlvItemValue::Int(v) = inp {
         Ok(Some(*v))
     } else {
@@ -1350,7 +1389,9 @@ pub fn decode_max_thermostat_suggestions(inp: &tlv::TlvItemValue) -> anyhow::Res
 }
 
 /// Decode ThermostatSuggestions attribute (0x0054)
-pub fn decode_thermostat_suggestions(inp: &tlv::TlvItemValue) -> anyhow::Result<Vec<ThermostatSuggestion>> {
+pub fn decode_thermostat_suggestions(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<Vec<ThermostatSuggestion>> {
     let mut res = Vec::new();
     if let tlv::TlvItemValue::List(v) = inp {
         for item in v {
@@ -1366,34 +1407,40 @@ pub fn decode_thermostat_suggestions(inp: &tlv::TlvItemValue) -> anyhow::Result<
 }
 
 /// Decode CurrentThermostatSuggestion attribute (0x0055)
-pub fn decode_current_thermostat_suggestion(inp: &tlv::TlvItemValue) -> anyhow::Result<Option<ThermostatSuggestion>> {
+pub fn decode_current_thermostat_suggestion(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<Option<ThermostatSuggestion>> {
     if let tlv::TlvItemValue::List(_fields) = inp {
         // Struct with fields
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(Some(ThermostatSuggestion {
-                unique_id: item.get_int(&[0]).map(|v| v as u8),
-                preset_handle: item.get_octet_string_owned(&[1]),
-                effective_time: item.get_int(&[2]),
-                expiration_time: item.get_int(&[3]),
+            unique_id: item.get_int(&[0]).map(|v| v as u8),
+            preset_handle: item.get_octet_string_owned(&[1]),
+            effective_time: item.get_int(&[2]),
+            expiration_time: item.get_int(&[3]),
         }))
     //} else if let tlv::TlvItemValue::Null = inp {
     //    // Null value for nullable struct
     //    Ok(None)
     } else {
-    Ok(None)
-    //    Err(anyhow::anyhow!("Expected struct fields or null"))
+        Ok(None)
+        //    Err(anyhow::anyhow!("Expected struct fields or null"))
     }
 }
 
 /// Decode ThermostatSuggestionNotFollowingReason attribute (0x0056)
-pub fn decode_thermostat_suggestion_not_following_reason(inp: &tlv::TlvItemValue) -> anyhow::Result<Option<ThermostatSuggestionNotFollowingReason>> {
+pub fn decode_thermostat_suggestion_not_following_reason(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<Option<ThermostatSuggestionNotFollowingReason>> {
     if let tlv::TlvItemValue::Int(v) = inp {
         Ok(Some(*v as u8))
     } else {
         Ok(None)
     }
 }
-
 
 // JSON dispatcher function
 
@@ -1406,379 +1453,264 @@ pub fn decode_thermostat_suggestion_not_following_reason(inp: &tlv::TlvItemValue
 ///
 /// # Returns
 /// JSON string representation of the decoded value or error
-pub fn decode_attribute_json(cluster_id: u32, attribute_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_attribute_json(
+    cluster_id: u32,
+    attribute_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     // Verify this is the correct cluster
     if ![0x0201].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x0201], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x0201], got {}\"}}",
+            cluster_id
+        );
     }
 
     match attribute_id {
-        0x0000 => {
-            match decode_local_temperature(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0001 => {
-            match decode_outdoor_temperature(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0002 => {
-            match decode_occupancy(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0003 => {
-            match decode_abs_min_heat_setpoint_limit(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0004 => {
-            match decode_abs_max_heat_setpoint_limit(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0005 => {
-            match decode_abs_min_cool_setpoint_limit(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0006 => {
-            match decode_abs_max_cool_setpoint_limit(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0007 => {
-            match decode_pi_cooling_demand(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0008 => {
-            match decode_pi_heating_demand(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0009 => {
-            match decode_hvac_system_type_configuration(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0010 => {
-            match decode_local_temperature_calibration(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0011 => {
-            match decode_occupied_cooling_setpoint(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0012 => {
-            match decode_occupied_heating_setpoint(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0013 => {
-            match decode_unoccupied_cooling_setpoint(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0014 => {
-            match decode_unoccupied_heating_setpoint(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0015 => {
-            match decode_min_heat_setpoint_limit(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0016 => {
-            match decode_max_heat_setpoint_limit(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0017 => {
-            match decode_min_cool_setpoint_limit(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0018 => {
-            match decode_max_cool_setpoint_limit(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0019 => {
-            match decode_min_setpoint_dead_band(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x001A => {
-            match decode_remote_sensing(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x001B => {
-            match decode_control_sequence_of_operation(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x001C => {
-            match decode_system_mode(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x001E => {
-            match decode_thermostat_running_mode(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0023 => {
-            match decode_temperature_setpoint_hold(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0024 => {
-            match decode_temperature_setpoint_hold_duration(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0025 => {
-            match decode_thermostat_programming_operation_mode(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0029 => {
-            match decode_thermostat_running_state(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0030 => {
-            match decode_setpoint_change_source(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0031 => {
-            match decode_setpoint_change_amount(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0032 => {
-            match decode_setpoint_change_source_timestamp(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0034 => {
-            match decode_occupied_setback(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0035 => {
-            match decode_occupied_setback_min(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0036 => {
-            match decode_occupied_setback_max(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0037 => {
-            match decode_unoccupied_setback(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0038 => {
-            match decode_unoccupied_setback_min(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0039 => {
-            match decode_unoccupied_setback_max(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x003A => {
-            match decode_emergency_heat_delta(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0040 => {
-            match decode_ac_type(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0041 => {
-            match decode_ac_capacity(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0042 => {
-            match decode_ac_refrigerant_type(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0043 => {
-            match decode_ac_compressor_type(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0044 => {
-            match decode_ac_error_code(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0045 => {
-            match decode_aclouver_position(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0046 => {
-            match decode_ac_coil_temperature(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0047 => {
-            match decode_ac_capacity_format(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0048 => {
-            match decode_preset_types(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0049 => {
-            match decode_schedule_types(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x004A => {
-            match decode_number_of_presets(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x004B => {
-            match decode_number_of_schedules(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x004C => {
-            match decode_number_of_schedule_transitions(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x004D => {
-            match decode_number_of_schedule_transition_per_day(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x004E => {
-            match decode_active_preset_handle(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x004F => {
-            match decode_active_schedule_handle(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0050 => {
-            match decode_presets(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0051 => {
-            match decode_schedules(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0052 => {
-            match decode_setpoint_hold_expiry_timestamp(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0053 => {
-            match decode_max_thermostat_suggestions(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0054 => {
-            match decode_thermostat_suggestions(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0055 => {
-            match decode_current_thermostat_suggestion(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x0056 => {
-            match decode_thermostat_suggestion_not_following_reason(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x0000 => match decode_local_temperature(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0001 => match decode_outdoor_temperature(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0002 => match decode_occupancy(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0003 => match decode_abs_min_heat_setpoint_limit(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0004 => match decode_abs_max_heat_setpoint_limit(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0005 => match decode_abs_min_cool_setpoint_limit(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0006 => match decode_abs_max_cool_setpoint_limit(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0007 => match decode_pi_cooling_demand(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0008 => match decode_pi_heating_demand(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0009 => match decode_hvac_system_type_configuration(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0010 => match decode_local_temperature_calibration(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0011 => match decode_occupied_cooling_setpoint(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0012 => match decode_occupied_heating_setpoint(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0013 => match decode_unoccupied_cooling_setpoint(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0014 => match decode_unoccupied_heating_setpoint(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0015 => match decode_min_heat_setpoint_limit(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0016 => match decode_max_heat_setpoint_limit(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0017 => match decode_min_cool_setpoint_limit(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0018 => match decode_max_cool_setpoint_limit(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0019 => match decode_min_setpoint_dead_band(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x001A => match decode_remote_sensing(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x001B => match decode_control_sequence_of_operation(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x001C => match decode_system_mode(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x001E => match decode_thermostat_running_mode(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0023 => match decode_temperature_setpoint_hold(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0024 => match decode_temperature_setpoint_hold_duration(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0025 => match decode_thermostat_programming_operation_mode(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0029 => match decode_thermostat_running_state(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0030 => match decode_setpoint_change_source(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0031 => match decode_setpoint_change_amount(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0032 => match decode_setpoint_change_source_timestamp(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0034 => match decode_occupied_setback(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0035 => match decode_occupied_setback_min(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0036 => match decode_occupied_setback_max(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0037 => match decode_unoccupied_setback(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0038 => match decode_unoccupied_setback_min(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0039 => match decode_unoccupied_setback_max(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x003A => match decode_emergency_heat_delta(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0040 => match decode_ac_type(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0041 => match decode_ac_capacity(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0042 => match decode_ac_refrigerant_type(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0043 => match decode_ac_compressor_type(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0044 => match decode_ac_error_code(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0045 => match decode_aclouver_position(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0046 => match decode_ac_coil_temperature(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0047 => match decode_ac_capacity_format(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0048 => match decode_preset_types(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0049 => match decode_schedule_types(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x004A => match decode_number_of_presets(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x004B => match decode_number_of_schedules(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x004C => match decode_number_of_schedule_transitions(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x004D => match decode_number_of_schedule_transition_per_day(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x004E => match decode_active_preset_handle(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x004F => match decode_active_schedule_handle(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0050 => match decode_presets(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0051 => match decode_schedules(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0052 => match decode_setpoint_hold_expiry_timestamp(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0053 => match decode_max_thermostat_suggestions(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0054 => match decode_thermostat_suggestions(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0055 => match decode_current_thermostat_suggestion(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x0056 => match decode_thermostat_suggestion_not_following_reason(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown attribute ID: {}\"}}", attribute_id),
     }
 }
@@ -1879,23 +1811,68 @@ pub fn get_command_name(cmd_id: u32) -> Option<&'static str> {
 pub fn get_command_schema(cmd_id: u32) -> Option<Vec<crate::clusters::codec::CommandField>> {
     match cmd_id {
         0x00 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "mode", kind: crate::clusters::codec::FieldKind::Enum { name: "SetpointRaiseLowerMode", variants: &[(0, "Heat"), (1, "Cool"), (2, "Both")] }, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "amount", kind: crate::clusters::codec::FieldKind::I8, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "mode",
+                kind: crate::clusters::codec::FieldKind::Enum {
+                    name: "SetpointRaiseLowerMode",
+                    variants: &[(0, "Heat"), (1, "Cool"), (2, "Both")],
+                },
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "amount",
+                kind: crate::clusters::codec::FieldKind::I8,
+                optional: false,
+                nullable: false,
+            },
         ]),
-        0x05 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "schedule_handle", kind: crate::clusters::codec::FieldKind::OctetString, optional: false, nullable: false },
-        ]),
-        0x06 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "preset_handle", kind: crate::clusters::codec::FieldKind::OctetString, optional: false, nullable: true },
-        ]),
+        0x05 => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "schedule_handle",
+            kind: crate::clusters::codec::FieldKind::OctetString,
+            optional: false,
+            nullable: false,
+        }]),
+        0x06 => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "preset_handle",
+            kind: crate::clusters::codec::FieldKind::OctetString,
+            optional: false,
+            nullable: true,
+        }]),
         0x07 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "preset_handle", kind: crate::clusters::codec::FieldKind::OctetString, optional: false, nullable: false },
-            crate::clusters::codec::CommandField { tag: 1, name: "effective_time", kind: crate::clusters::codec::FieldKind::U64, optional: false, nullable: true },
-            crate::clusters::codec::CommandField { tag: 2, name: "expiration_in_minutes", kind: crate::clusters::codec::FieldKind::U16, optional: false, nullable: false },
+            crate::clusters::codec::CommandField {
+                tag: 0,
+                name: "preset_handle",
+                kind: crate::clusters::codec::FieldKind::OctetString,
+                optional: false,
+                nullable: false,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 1,
+                name: "effective_time",
+                kind: crate::clusters::codec::FieldKind::U64,
+                optional: false,
+                nullable: true,
+            },
+            crate::clusters::codec::CommandField {
+                tag: 2,
+                name: "expiration_in_minutes",
+                kind: crate::clusters::codec::FieldKind::U16,
+                optional: false,
+                nullable: false,
+            },
         ]),
-        0x08 => Some(vec![
-            crate::clusters::codec::CommandField { tag: 0, name: "unique_id", kind: crate::clusters::codec::FieldKind::U8, optional: false, nullable: false },
-        ]),
+        0x08 => Some(vec![crate::clusters::codec::CommandField {
+            tag: 0,
+            name: "unique_id",
+            kind: crate::clusters::codec::FieldKind::U8,
+            optional: false,
+            nullable: false,
+        }]),
         _ => None,
     }
 }
@@ -1903,30 +1880,36 @@ pub fn get_command_schema(cmd_id: u32) -> Option<Vec<crate::clusters::codec::Com
 pub fn encode_command_json(cmd_id: u32, args: &serde_json::Value) -> anyhow::Result<Vec<u8>> {
     match cmd_id {
         0x00 => {
-        let mode = {
-            let n = crate::clusters::codec::json_util::get_u64(args, "mode")?;
-            SetpointRaiseLowerMode::from_u8(n as u8).ok_or_else(|| anyhow::anyhow!("invalid SetpointRaiseLowerMode: {}", n))?
-        };
-        let amount = crate::clusters::codec::json_util::get_i8(args, "amount")?;
-        encode_setpoint_raise_lower(mode, amount)
+            let mode = {
+                let n = crate::clusters::codec::json_util::get_u64(args, "mode")?;
+                SetpointRaiseLowerMode::from_u8(n as u8)
+                    .ok_or_else(|| anyhow::anyhow!("invalid SetpointRaiseLowerMode: {}", n))?
+            };
+            let amount = crate::clusters::codec::json_util::get_i8(args, "amount")?;
+            encode_setpoint_raise_lower(mode, amount)
         }
         0x05 => {
-        let schedule_handle = crate::clusters::codec::json_util::get_octstr(args, "schedule_handle")?;
-        encode_set_active_schedule_request(schedule_handle)
+            let schedule_handle =
+                crate::clusters::codec::json_util::get_octstr(args, "schedule_handle")?;
+            encode_set_active_schedule_request(schedule_handle)
         }
         0x06 => {
-        let preset_handle = crate::clusters::codec::json_util::get_opt_octstr(args, "preset_handle")?;
-        encode_set_active_preset_request(preset_handle)
+            let preset_handle =
+                crate::clusters::codec::json_util::get_opt_octstr(args, "preset_handle")?;
+            encode_set_active_preset_request(preset_handle)
         }
         0x07 => {
-        let preset_handle = crate::clusters::codec::json_util::get_octstr(args, "preset_handle")?;
-        let effective_time = crate::clusters::codec::json_util::get_opt_u64(args, "effective_time")?;
-        let expiration_in_minutes = crate::clusters::codec::json_util::get_u16(args, "expiration_in_minutes")?;
-        encode_add_thermostat_suggestion(preset_handle, effective_time, expiration_in_minutes)
+            let preset_handle =
+                crate::clusters::codec::json_util::get_octstr(args, "preset_handle")?;
+            let effective_time =
+                crate::clusters::codec::json_util::get_opt_u64(args, "effective_time")?;
+            let expiration_in_minutes =
+                crate::clusters::codec::json_util::get_u16(args, "expiration_in_minutes")?;
+            encode_add_thermostat_suggestion(preset_handle, effective_time, expiration_in_minutes)
         }
         0x08 => {
-        let unique_id = crate::clusters::codec::json_util::get_u8(args, "unique_id")?;
-        encode_remove_thermostat_suggestion(unique_id)
+            let unique_id = crate::clusters::codec::json_util::get_u8(args, "unique_id")?;
+            encode_remove_thermostat_suggestion(unique_id)
         }
         _ => Err(anyhow::anyhow!("unknown command ID: 0x{:02X}", cmd_id)),
     }
@@ -1940,11 +1923,16 @@ pub struct AddThermostatSuggestionResponse {
 // Command response decoders
 
 /// Decode AddThermostatSuggestionResponse command response (02)
-pub fn decode_add_thermostat_suggestion_response(inp: &tlv::TlvItemValue) -> anyhow::Result<AddThermostatSuggestionResponse> {
+pub fn decode_add_thermostat_suggestion_response(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<AddThermostatSuggestionResponse> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(AddThermostatSuggestionResponse {
-                unique_id: item.get_int(&[0]).map(|v| v as u8),
+            unique_id: item.get_int(&[0]).map(|v| v as u8),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -1954,397 +1942,998 @@ pub fn decode_add_thermostat_suggestion_response(inp: &tlv::TlvItemValue) -> any
 // Typed facade (invokes + reads)
 
 /// Invoke `SetpointRaiseLower` command on cluster `Thermostat`.
-pub async fn setpoint_raise_lower(conn: &crate::controller::Connection, endpoint: u16, mode: SetpointRaiseLowerMode, amount: i8) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_THERMOSTAT, crate::clusters::defs::CLUSTER_THERMOSTAT_CMD_ID_SETPOINTRAISELOWER, &encode_setpoint_raise_lower(mode, amount)?).await?;
+pub async fn setpoint_raise_lower(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    mode: SetpointRaiseLowerMode,
+    amount: i8,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_THERMOSTAT,
+        crate::clusters::defs::CLUSTER_THERMOSTAT_CMD_ID_SETPOINTRAISELOWER,
+        &encode_setpoint_raise_lower(mode, amount)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `SetActiveScheduleRequest` command on cluster `Thermostat`.
-pub async fn set_active_schedule_request(conn: &crate::controller::Connection, endpoint: u16, schedule_handle: Vec<u8>) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_THERMOSTAT, crate::clusters::defs::CLUSTER_THERMOSTAT_CMD_ID_SETACTIVESCHEDULEREQUEST, &encode_set_active_schedule_request(schedule_handle)?).await?;
+pub async fn set_active_schedule_request(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    schedule_handle: Vec<u8>,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_THERMOSTAT,
+        crate::clusters::defs::CLUSTER_THERMOSTAT_CMD_ID_SETACTIVESCHEDULEREQUEST,
+        &encode_set_active_schedule_request(schedule_handle)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `SetActivePresetRequest` command on cluster `Thermostat`.
-pub async fn set_active_preset_request(conn: &crate::controller::Connection, endpoint: u16, preset_handle: Option<Vec<u8>>) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_THERMOSTAT, crate::clusters::defs::CLUSTER_THERMOSTAT_CMD_ID_SETACTIVEPRESETREQUEST, &encode_set_active_preset_request(preset_handle)?).await?;
+pub async fn set_active_preset_request(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    preset_handle: Option<Vec<u8>>,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_THERMOSTAT,
+        crate::clusters::defs::CLUSTER_THERMOSTAT_CMD_ID_SETACTIVEPRESETREQUEST,
+        &encode_set_active_preset_request(preset_handle)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Invoke `AddThermostatSuggestion` command on cluster `Thermostat`.
-pub async fn add_thermostat_suggestion(conn: &crate::controller::Connection, endpoint: u16, preset_handle: Vec<u8>, effective_time: Option<u64>, expiration_in_minutes: u16) -> anyhow::Result<AddThermostatSuggestionResponse> {
-    let tlv = conn.invoke_request2(endpoint, crate::clusters::defs::CLUSTER_ID_THERMOSTAT, crate::clusters::defs::CLUSTER_THERMOSTAT_CMD_ID_ADDTHERMOSTATSUGGESTION, &encode_add_thermostat_suggestion(preset_handle, effective_time, expiration_in_minutes)?).await?;
+pub async fn add_thermostat_suggestion(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    preset_handle: Vec<u8>,
+    effective_time: Option<u64>,
+    expiration_in_minutes: u16,
+) -> anyhow::Result<AddThermostatSuggestionResponse> {
+    let tlv = conn
+        .invoke_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_THERMOSTAT,
+            crate::clusters::defs::CLUSTER_THERMOSTAT_CMD_ID_ADDTHERMOSTATSUGGESTION,
+            &encode_add_thermostat_suggestion(
+                preset_handle,
+                effective_time,
+                expiration_in_minutes,
+            )?,
+        )
+        .await?;
     decode_add_thermostat_suggestion_response(&tlv)
 }
 
 /// Invoke `RemoveThermostatSuggestion` command on cluster `Thermostat`.
-pub async fn remove_thermostat_suggestion(conn: &crate::controller::Connection, endpoint: u16, unique_id: u8) -> anyhow::Result<()> {
-    conn.invoke_request(endpoint, crate::clusters::defs::CLUSTER_ID_THERMOSTAT, crate::clusters::defs::CLUSTER_THERMOSTAT_CMD_ID_REMOVETHERMOSTATSUGGESTION, &encode_remove_thermostat_suggestion(unique_id)?).await?;
+pub async fn remove_thermostat_suggestion(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+    unique_id: u8,
+) -> anyhow::Result<()> {
+    conn.invoke_request(
+        endpoint,
+        crate::clusters::defs::CLUSTER_ID_THERMOSTAT,
+        crate::clusters::defs::CLUSTER_THERMOSTAT_CMD_ID_REMOVETHERMOSTATSUGGESTION,
+        &encode_remove_thermostat_suggestion(unique_id)?,
+    )
+    .await?;
     Ok(())
 }
 
 /// Read `LocalTemperature` attribute from cluster `Thermostat`.
-pub async fn read_local_temperature(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<i16>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_THERMOSTAT, crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_LOCALTEMPERATURE).await?;
+pub async fn read_local_temperature(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<i16>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_THERMOSTAT,
+            crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_LOCALTEMPERATURE,
+        )
+        .await?;
     decode_local_temperature(&tlv)
 }
 
 /// Read `OutdoorTemperature` attribute from cluster `Thermostat`.
-pub async fn read_outdoor_temperature(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<i16>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_THERMOSTAT, crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_OUTDOORTEMPERATURE).await?;
+pub async fn read_outdoor_temperature(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<i16>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_THERMOSTAT,
+            crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_OUTDOORTEMPERATURE,
+        )
+        .await?;
     decode_outdoor_temperature(&tlv)
 }
 
 /// Read `Occupancy` attribute from cluster `Thermostat`.
-pub async fn read_occupancy(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Occupancy> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_THERMOSTAT, crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_OCCUPANCY).await?;
+pub async fn read_occupancy(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Occupancy> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_THERMOSTAT,
+            crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_OCCUPANCY,
+        )
+        .await?;
     decode_occupancy(&tlv)
 }
 
 /// Read `AbsMinHeatSetpointLimit` attribute from cluster `Thermostat`.
-pub async fn read_abs_min_heat_setpoint_limit(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<i16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_THERMOSTAT, crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_ABSMINHEATSETPOINTLIMIT).await?;
+pub async fn read_abs_min_heat_setpoint_limit(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<i16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_THERMOSTAT,
+            crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_ABSMINHEATSETPOINTLIMIT,
+        )
+        .await?;
     decode_abs_min_heat_setpoint_limit(&tlv)
 }
 
 /// Read `AbsMaxHeatSetpointLimit` attribute from cluster `Thermostat`.
-pub async fn read_abs_max_heat_setpoint_limit(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<i16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_THERMOSTAT, crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_ABSMAXHEATSETPOINTLIMIT).await?;
+pub async fn read_abs_max_heat_setpoint_limit(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<i16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_THERMOSTAT,
+            crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_ABSMAXHEATSETPOINTLIMIT,
+        )
+        .await?;
     decode_abs_max_heat_setpoint_limit(&tlv)
 }
 
 /// Read `AbsMinCoolSetpointLimit` attribute from cluster `Thermostat`.
-pub async fn read_abs_min_cool_setpoint_limit(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<i16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_THERMOSTAT, crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_ABSMINCOOLSETPOINTLIMIT).await?;
+pub async fn read_abs_min_cool_setpoint_limit(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<i16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_THERMOSTAT,
+            crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_ABSMINCOOLSETPOINTLIMIT,
+        )
+        .await?;
     decode_abs_min_cool_setpoint_limit(&tlv)
 }
 
 /// Read `AbsMaxCoolSetpointLimit` attribute from cluster `Thermostat`.
-pub async fn read_abs_max_cool_setpoint_limit(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<i16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_THERMOSTAT, crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_ABSMAXCOOLSETPOINTLIMIT).await?;
+pub async fn read_abs_max_cool_setpoint_limit(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<i16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_THERMOSTAT,
+            crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_ABSMAXCOOLSETPOINTLIMIT,
+        )
+        .await?;
     decode_abs_max_cool_setpoint_limit(&tlv)
 }
 
 /// Read `PICoolingDemand` attribute from cluster `Thermostat`.
-pub async fn read_pi_cooling_demand(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u8> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_THERMOSTAT, crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_PICOOLINGDEMAND).await?;
+pub async fn read_pi_cooling_demand(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u8> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_THERMOSTAT,
+            crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_PICOOLINGDEMAND,
+        )
+        .await?;
     decode_pi_cooling_demand(&tlv)
 }
 
 /// Read `PIHeatingDemand` attribute from cluster `Thermostat`.
-pub async fn read_pi_heating_demand(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u8> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_THERMOSTAT, crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_PIHEATINGDEMAND).await?;
+pub async fn read_pi_heating_demand(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u8> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_THERMOSTAT,
+            crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_PIHEATINGDEMAND,
+        )
+        .await?;
     decode_pi_heating_demand(&tlv)
 }
 
 /// Read `HVACSystemTypeConfiguration` attribute from cluster `Thermostat`.
-pub async fn read_hvac_system_type_configuration(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u8> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_THERMOSTAT, crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_HVACSYSTEMTYPECONFIGURATION).await?;
+pub async fn read_hvac_system_type_configuration(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u8> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_THERMOSTAT,
+            crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_HVACSYSTEMTYPECONFIGURATION,
+        )
+        .await?;
     decode_hvac_system_type_configuration(&tlv)
 }
 
 /// Read `LocalTemperatureCalibration` attribute from cluster `Thermostat`.
-pub async fn read_local_temperature_calibration(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<i8> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_THERMOSTAT, crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_LOCALTEMPERATURECALIBRATION).await?;
+pub async fn read_local_temperature_calibration(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<i8> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_THERMOSTAT,
+            crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_LOCALTEMPERATURECALIBRATION,
+        )
+        .await?;
     decode_local_temperature_calibration(&tlv)
 }
 
 /// Read `OccupiedCoolingSetpoint` attribute from cluster `Thermostat`.
-pub async fn read_occupied_cooling_setpoint(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<i16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_THERMOSTAT, crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_OCCUPIEDCOOLINGSETPOINT).await?;
+pub async fn read_occupied_cooling_setpoint(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<i16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_THERMOSTAT,
+            crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_OCCUPIEDCOOLINGSETPOINT,
+        )
+        .await?;
     decode_occupied_cooling_setpoint(&tlv)
 }
 
 /// Read `OccupiedHeatingSetpoint` attribute from cluster `Thermostat`.
-pub async fn read_occupied_heating_setpoint(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<i16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_THERMOSTAT, crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_OCCUPIEDHEATINGSETPOINT).await?;
+pub async fn read_occupied_heating_setpoint(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<i16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_THERMOSTAT,
+            crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_OCCUPIEDHEATINGSETPOINT,
+        )
+        .await?;
     decode_occupied_heating_setpoint(&tlv)
 }
 
 /// Read `UnoccupiedCoolingSetpoint` attribute from cluster `Thermostat`.
-pub async fn read_unoccupied_cooling_setpoint(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<i16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_THERMOSTAT, crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_UNOCCUPIEDCOOLINGSETPOINT).await?;
+pub async fn read_unoccupied_cooling_setpoint(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<i16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_THERMOSTAT,
+            crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_UNOCCUPIEDCOOLINGSETPOINT,
+        )
+        .await?;
     decode_unoccupied_cooling_setpoint(&tlv)
 }
 
 /// Read `UnoccupiedHeatingSetpoint` attribute from cluster `Thermostat`.
-pub async fn read_unoccupied_heating_setpoint(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<i16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_THERMOSTAT, crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_UNOCCUPIEDHEATINGSETPOINT).await?;
+pub async fn read_unoccupied_heating_setpoint(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<i16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_THERMOSTAT,
+            crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_UNOCCUPIEDHEATINGSETPOINT,
+        )
+        .await?;
     decode_unoccupied_heating_setpoint(&tlv)
 }
 
 /// Read `MinHeatSetpointLimit` attribute from cluster `Thermostat`.
-pub async fn read_min_heat_setpoint_limit(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<i16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_THERMOSTAT, crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_MINHEATSETPOINTLIMIT).await?;
+pub async fn read_min_heat_setpoint_limit(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<i16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_THERMOSTAT,
+            crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_MINHEATSETPOINTLIMIT,
+        )
+        .await?;
     decode_min_heat_setpoint_limit(&tlv)
 }
 
 /// Read `MaxHeatSetpointLimit` attribute from cluster `Thermostat`.
-pub async fn read_max_heat_setpoint_limit(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<i16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_THERMOSTAT, crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_MAXHEATSETPOINTLIMIT).await?;
+pub async fn read_max_heat_setpoint_limit(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<i16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_THERMOSTAT,
+            crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_MAXHEATSETPOINTLIMIT,
+        )
+        .await?;
     decode_max_heat_setpoint_limit(&tlv)
 }
 
 /// Read `MinCoolSetpointLimit` attribute from cluster `Thermostat`.
-pub async fn read_min_cool_setpoint_limit(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<i16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_THERMOSTAT, crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_MINCOOLSETPOINTLIMIT).await?;
+pub async fn read_min_cool_setpoint_limit(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<i16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_THERMOSTAT,
+            crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_MINCOOLSETPOINTLIMIT,
+        )
+        .await?;
     decode_min_cool_setpoint_limit(&tlv)
 }
 
 /// Read `MaxCoolSetpointLimit` attribute from cluster `Thermostat`.
-pub async fn read_max_cool_setpoint_limit(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<i16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_THERMOSTAT, crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_MAXCOOLSETPOINTLIMIT).await?;
+pub async fn read_max_cool_setpoint_limit(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<i16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_THERMOSTAT,
+            crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_MAXCOOLSETPOINTLIMIT,
+        )
+        .await?;
     decode_max_cool_setpoint_limit(&tlv)
 }
 
 /// Read `MinSetpointDeadBand` attribute from cluster `Thermostat`.
-pub async fn read_min_setpoint_dead_band(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<i8> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_THERMOSTAT, crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_MINSETPOINTDEADBAND).await?;
+pub async fn read_min_setpoint_dead_band(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<i8> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_THERMOSTAT,
+            crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_MINSETPOINTDEADBAND,
+        )
+        .await?;
     decode_min_setpoint_dead_band(&tlv)
 }
 
 /// Read `RemoteSensing` attribute from cluster `Thermostat`.
-pub async fn read_remote_sensing(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<RemoteSensing> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_THERMOSTAT, crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_REMOTESENSING).await?;
+pub async fn read_remote_sensing(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<RemoteSensing> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_THERMOSTAT,
+            crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_REMOTESENSING,
+        )
+        .await?;
     decode_remote_sensing(&tlv)
 }
 
 /// Read `ControlSequenceOfOperation` attribute from cluster `Thermostat`.
-pub async fn read_control_sequence_of_operation(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<ControlSequenceOfOperation> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_THERMOSTAT, crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_CONTROLSEQUENCEOFOPERATION).await?;
+pub async fn read_control_sequence_of_operation(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<ControlSequenceOfOperation> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_THERMOSTAT,
+            crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_CONTROLSEQUENCEOFOPERATION,
+        )
+        .await?;
     decode_control_sequence_of_operation(&tlv)
 }
 
 /// Read `SystemMode` attribute from cluster `Thermostat`.
-pub async fn read_system_mode(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<SystemMode> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_THERMOSTAT, crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_SYSTEMMODE).await?;
+pub async fn read_system_mode(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<SystemMode> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_THERMOSTAT,
+            crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_SYSTEMMODE,
+        )
+        .await?;
     decode_system_mode(&tlv)
 }
 
 /// Read `ThermostatRunningMode` attribute from cluster `Thermostat`.
-pub async fn read_thermostat_running_mode(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<ThermostatRunningMode> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_THERMOSTAT, crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_THERMOSTATRUNNINGMODE).await?;
+pub async fn read_thermostat_running_mode(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<ThermostatRunningMode> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_THERMOSTAT,
+            crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_THERMOSTATRUNNINGMODE,
+        )
+        .await?;
     decode_thermostat_running_mode(&tlv)
 }
 
 /// Read `TemperatureSetpointHold` attribute from cluster `Thermostat`.
-pub async fn read_temperature_setpoint_hold(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<TemperatureSetpointHold> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_THERMOSTAT, crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_TEMPERATURESETPOINTHOLD).await?;
+pub async fn read_temperature_setpoint_hold(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<TemperatureSetpointHold> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_THERMOSTAT,
+            crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_TEMPERATURESETPOINTHOLD,
+        )
+        .await?;
     decode_temperature_setpoint_hold(&tlv)
 }
 
 /// Read `TemperatureSetpointHoldDuration` attribute from cluster `Thermostat`.
-pub async fn read_temperature_setpoint_hold_duration(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u16>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_THERMOSTAT, crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_TEMPERATURESETPOINTHOLDDURATION).await?;
+pub async fn read_temperature_setpoint_hold_duration(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u16>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_THERMOSTAT,
+            crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_TEMPERATURESETPOINTHOLDDURATION,
+        )
+        .await?;
     decode_temperature_setpoint_hold_duration(&tlv)
 }
 
 /// Read `ThermostatProgrammingOperationMode` attribute from cluster `Thermostat`.
-pub async fn read_thermostat_programming_operation_mode(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u8> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_THERMOSTAT, crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_THERMOSTATPROGRAMMINGOPERATIONMODE).await?;
+pub async fn read_thermostat_programming_operation_mode(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u8> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_THERMOSTAT,
+            crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_THERMOSTATPROGRAMMINGOPERATIONMODE,
+        )
+        .await?;
     decode_thermostat_programming_operation_mode(&tlv)
 }
 
 /// Read `ThermostatRunningState` attribute from cluster `Thermostat`.
-pub async fn read_thermostat_running_state(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<RelayState> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_THERMOSTAT, crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_THERMOSTATRUNNINGSTATE).await?;
+pub async fn read_thermostat_running_state(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<RelayState> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_THERMOSTAT,
+            crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_THERMOSTATRUNNINGSTATE,
+        )
+        .await?;
     decode_thermostat_running_state(&tlv)
 }
 
 /// Read `SetpointChangeSource` attribute from cluster `Thermostat`.
-pub async fn read_setpoint_change_source(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<SetpointChangeSource> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_THERMOSTAT, crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_SETPOINTCHANGESOURCE).await?;
+pub async fn read_setpoint_change_source(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<SetpointChangeSource> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_THERMOSTAT,
+            crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_SETPOINTCHANGESOURCE,
+        )
+        .await?;
     decode_setpoint_change_source(&tlv)
 }
 
 /// Read `SetpointChangeAmount` attribute from cluster `Thermostat`.
-pub async fn read_setpoint_change_amount(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u8>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_THERMOSTAT, crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_SETPOINTCHANGEAMOUNT).await?;
+pub async fn read_setpoint_change_amount(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u8>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_THERMOSTAT,
+            crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_SETPOINTCHANGEAMOUNT,
+        )
+        .await?;
     decode_setpoint_change_amount(&tlv)
 }
 
 /// Read `SetpointChangeSourceTimestamp` attribute from cluster `Thermostat`.
-pub async fn read_setpoint_change_source_timestamp(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u64> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_THERMOSTAT, crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_SETPOINTCHANGESOURCETIMESTAMP).await?;
+pub async fn read_setpoint_change_source_timestamp(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u64> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_THERMOSTAT,
+            crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_SETPOINTCHANGESOURCETIMESTAMP,
+        )
+        .await?;
     decode_setpoint_change_source_timestamp(&tlv)
 }
 
 /// Read `OccupiedSetback` attribute from cluster `Thermostat`.
-pub async fn read_occupied_setback(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u8> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_THERMOSTAT, crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_OCCUPIEDSETBACK).await?;
+pub async fn read_occupied_setback(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u8> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_THERMOSTAT,
+            crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_OCCUPIEDSETBACK,
+        )
+        .await?;
     decode_occupied_setback(&tlv)
 }
 
 /// Read `OccupiedSetbackMin` attribute from cluster `Thermostat`.
-pub async fn read_occupied_setback_min(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u8> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_THERMOSTAT, crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_OCCUPIEDSETBACKMIN).await?;
+pub async fn read_occupied_setback_min(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u8> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_THERMOSTAT,
+            crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_OCCUPIEDSETBACKMIN,
+        )
+        .await?;
     decode_occupied_setback_min(&tlv)
 }
 
 /// Read `OccupiedSetbackMax` attribute from cluster `Thermostat`.
-pub async fn read_occupied_setback_max(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u8> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_THERMOSTAT, crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_OCCUPIEDSETBACKMAX).await?;
+pub async fn read_occupied_setback_max(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u8> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_THERMOSTAT,
+            crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_OCCUPIEDSETBACKMAX,
+        )
+        .await?;
     decode_occupied_setback_max(&tlv)
 }
 
 /// Read `UnoccupiedSetback` attribute from cluster `Thermostat`.
-pub async fn read_unoccupied_setback(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u8> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_THERMOSTAT, crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_UNOCCUPIEDSETBACK).await?;
+pub async fn read_unoccupied_setback(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u8> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_THERMOSTAT,
+            crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_UNOCCUPIEDSETBACK,
+        )
+        .await?;
     decode_unoccupied_setback(&tlv)
 }
 
 /// Read `UnoccupiedSetbackMin` attribute from cluster `Thermostat`.
-pub async fn read_unoccupied_setback_min(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u8> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_THERMOSTAT, crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_UNOCCUPIEDSETBACKMIN).await?;
+pub async fn read_unoccupied_setback_min(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u8> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_THERMOSTAT,
+            crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_UNOCCUPIEDSETBACKMIN,
+        )
+        .await?;
     decode_unoccupied_setback_min(&tlv)
 }
 
 /// Read `UnoccupiedSetbackMax` attribute from cluster `Thermostat`.
-pub async fn read_unoccupied_setback_max(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u8> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_THERMOSTAT, crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_UNOCCUPIEDSETBACKMAX).await?;
+pub async fn read_unoccupied_setback_max(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u8> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_THERMOSTAT,
+            crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_UNOCCUPIEDSETBACKMAX,
+        )
+        .await?;
     decode_unoccupied_setback_max(&tlv)
 }
 
 /// Read `EmergencyHeatDelta` attribute from cluster `Thermostat`.
-pub async fn read_emergency_heat_delta(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u8> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_THERMOSTAT, crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_EMERGENCYHEATDELTA).await?;
+pub async fn read_emergency_heat_delta(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u8> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_THERMOSTAT,
+            crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_EMERGENCYHEATDELTA,
+        )
+        .await?;
     decode_emergency_heat_delta(&tlv)
 }
 
 /// Read `ACType` attribute from cluster `Thermostat`.
-pub async fn read_ac_type(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<ACType> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_THERMOSTAT, crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_ACTYPE).await?;
+pub async fn read_ac_type(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<ACType> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_THERMOSTAT,
+            crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_ACTYPE,
+        )
+        .await?;
     decode_ac_type(&tlv)
 }
 
 /// Read `ACCapacity` attribute from cluster `Thermostat`.
-pub async fn read_ac_capacity(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u16> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_THERMOSTAT, crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_ACCAPACITY).await?;
+pub async fn read_ac_capacity(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u16> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_THERMOSTAT,
+            crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_ACCAPACITY,
+        )
+        .await?;
     decode_ac_capacity(&tlv)
 }
 
 /// Read `ACRefrigerantType` attribute from cluster `Thermostat`.
-pub async fn read_ac_refrigerant_type(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<ACRefrigerantType> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_THERMOSTAT, crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_ACREFRIGERANTTYPE).await?;
+pub async fn read_ac_refrigerant_type(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<ACRefrigerantType> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_THERMOSTAT,
+            crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_ACREFRIGERANTTYPE,
+        )
+        .await?;
     decode_ac_refrigerant_type(&tlv)
 }
 
 /// Read `ACCompressorType` attribute from cluster `Thermostat`.
-pub async fn read_ac_compressor_type(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<ACCompressorType> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_THERMOSTAT, crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_ACCOMPRESSORTYPE).await?;
+pub async fn read_ac_compressor_type(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<ACCompressorType> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_THERMOSTAT,
+            crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_ACCOMPRESSORTYPE,
+        )
+        .await?;
     decode_ac_compressor_type(&tlv)
 }
 
 /// Read `ACErrorCode` attribute from cluster `Thermostat`.
-pub async fn read_ac_error_code(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<ACErrorCode> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_THERMOSTAT, crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_ACERRORCODE).await?;
+pub async fn read_ac_error_code(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<ACErrorCode> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_THERMOSTAT,
+            crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_ACERRORCODE,
+        )
+        .await?;
     decode_ac_error_code(&tlv)
 }
 
 /// Read `ACLouverPosition` attribute from cluster `Thermostat`.
-pub async fn read_aclouver_position(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<ACLouverPosition> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_THERMOSTAT, crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_ACLOUVERPOSITION).await?;
+pub async fn read_aclouver_position(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<ACLouverPosition> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_THERMOSTAT,
+            crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_ACLOUVERPOSITION,
+        )
+        .await?;
     decode_aclouver_position(&tlv)
 }
 
 /// Read `ACCoilTemperature` attribute from cluster `Thermostat`.
-pub async fn read_ac_coil_temperature(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<i16>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_THERMOSTAT, crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_ACCOILTEMPERATURE).await?;
+pub async fn read_ac_coil_temperature(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<i16>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_THERMOSTAT,
+            crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_ACCOILTEMPERATURE,
+        )
+        .await?;
     decode_ac_coil_temperature(&tlv)
 }
 
 /// Read `ACCapacityFormat` attribute from cluster `Thermostat`.
-pub async fn read_ac_capacity_format(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<ACCapacityFormat> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_THERMOSTAT, crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_ACCAPACITYFORMAT).await?;
+pub async fn read_ac_capacity_format(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<ACCapacityFormat> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_THERMOSTAT,
+            crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_ACCAPACITYFORMAT,
+        )
+        .await?;
     decode_ac_capacity_format(&tlv)
 }
 
 /// Read `PresetTypes` attribute from cluster `Thermostat`.
-pub async fn read_preset_types(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<PresetType>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_THERMOSTAT, crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_PRESETTYPES).await?;
+pub async fn read_preset_types(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<PresetType>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_THERMOSTAT,
+            crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_PRESETTYPES,
+        )
+        .await?;
     decode_preset_types(&tlv)
 }
 
 /// Read `ScheduleTypes` attribute from cluster `Thermostat`.
-pub async fn read_schedule_types(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<ScheduleType>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_THERMOSTAT, crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_SCHEDULETYPES).await?;
+pub async fn read_schedule_types(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<ScheduleType>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_THERMOSTAT,
+            crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_SCHEDULETYPES,
+        )
+        .await?;
     decode_schedule_types(&tlv)
 }
 
 /// Read `NumberOfPresets` attribute from cluster `Thermostat`.
-pub async fn read_number_of_presets(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u8> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_THERMOSTAT, crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_NUMBEROFPRESETS).await?;
+pub async fn read_number_of_presets(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u8> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_THERMOSTAT,
+            crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_NUMBEROFPRESETS,
+        )
+        .await?;
     decode_number_of_presets(&tlv)
 }
 
 /// Read `NumberOfSchedules` attribute from cluster `Thermostat`.
-pub async fn read_number_of_schedules(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u8> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_THERMOSTAT, crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_NUMBEROFSCHEDULES).await?;
+pub async fn read_number_of_schedules(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u8> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_THERMOSTAT,
+            crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_NUMBEROFSCHEDULES,
+        )
+        .await?;
     decode_number_of_schedules(&tlv)
 }
 
 /// Read `NumberOfScheduleTransitions` attribute from cluster `Thermostat`.
-pub async fn read_number_of_schedule_transitions(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u8> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_THERMOSTAT, crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_NUMBEROFSCHEDULETRANSITIONS).await?;
+pub async fn read_number_of_schedule_transitions(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u8> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_THERMOSTAT,
+            crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_NUMBEROFSCHEDULETRANSITIONS,
+        )
+        .await?;
     decode_number_of_schedule_transitions(&tlv)
 }
 
 /// Read `NumberOfScheduleTransitionPerDay` attribute from cluster `Thermostat`.
-pub async fn read_number_of_schedule_transition_per_day(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u8>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_THERMOSTAT, crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_NUMBEROFSCHEDULETRANSITIONPERDAY).await?;
+pub async fn read_number_of_schedule_transition_per_day(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u8>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_THERMOSTAT,
+            crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_NUMBEROFSCHEDULETRANSITIONPERDAY,
+        )
+        .await?;
     decode_number_of_schedule_transition_per_day(&tlv)
 }
 
 /// Read `ActivePresetHandle` attribute from cluster `Thermostat`.
-pub async fn read_active_preset_handle(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<Vec<u8>>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_THERMOSTAT, crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_ACTIVEPRESETHANDLE).await?;
+pub async fn read_active_preset_handle(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<Vec<u8>>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_THERMOSTAT,
+            crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_ACTIVEPRESETHANDLE,
+        )
+        .await?;
     decode_active_preset_handle(&tlv)
 }
 
 /// Read `ActiveScheduleHandle` attribute from cluster `Thermostat`.
-pub async fn read_active_schedule_handle(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<Vec<u8>>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_THERMOSTAT, crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_ACTIVESCHEDULEHANDLE).await?;
+pub async fn read_active_schedule_handle(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<Vec<u8>>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_THERMOSTAT,
+            crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_ACTIVESCHEDULEHANDLE,
+        )
+        .await?;
     decode_active_schedule_handle(&tlv)
 }
 
 /// Read `Presets` attribute from cluster `Thermostat`.
-pub async fn read_presets(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<Preset>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_THERMOSTAT, crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_PRESETS).await?;
+pub async fn read_presets(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<Preset>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_THERMOSTAT,
+            crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_PRESETS,
+        )
+        .await?;
     decode_presets(&tlv)
 }
 
 /// Read `Schedules` attribute from cluster `Thermostat`.
-pub async fn read_schedules(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<Schedule>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_THERMOSTAT, crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_SCHEDULES).await?;
+pub async fn read_schedules(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<Schedule>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_THERMOSTAT,
+            crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_SCHEDULES,
+        )
+        .await?;
     decode_schedules(&tlv)
 }
 
 /// Read `SetpointHoldExpiryTimestamp` attribute from cluster `Thermostat`.
-pub async fn read_setpoint_hold_expiry_timestamp(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<u64>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_THERMOSTAT, crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_SETPOINTHOLDEXPIRYTIMESTAMP).await?;
+pub async fn read_setpoint_hold_expiry_timestamp(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<u64>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_THERMOSTAT,
+            crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_SETPOINTHOLDEXPIRYTIMESTAMP,
+        )
+        .await?;
     decode_setpoint_hold_expiry_timestamp(&tlv)
 }
 
 /// Read `MaxThermostatSuggestions` attribute from cluster `Thermostat`.
-pub async fn read_max_thermostat_suggestions(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<u8> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_THERMOSTAT, crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_MAXTHERMOSTATSUGGESTIONS).await?;
+pub async fn read_max_thermostat_suggestions(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<u8> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_THERMOSTAT,
+            crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_MAXTHERMOSTATSUGGESTIONS,
+        )
+        .await?;
     decode_max_thermostat_suggestions(&tlv)
 }
 
 /// Read `ThermostatSuggestions` attribute from cluster `Thermostat`.
-pub async fn read_thermostat_suggestions(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Vec<ThermostatSuggestion>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_THERMOSTAT, crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_THERMOSTATSUGGESTIONS).await?;
+pub async fn read_thermostat_suggestions(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Vec<ThermostatSuggestion>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_THERMOSTAT,
+            crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_THERMOSTATSUGGESTIONS,
+        )
+        .await?;
     decode_thermostat_suggestions(&tlv)
 }
 
 /// Read `CurrentThermostatSuggestion` attribute from cluster `Thermostat`.
-pub async fn read_current_thermostat_suggestion(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<ThermostatSuggestion>> {
-    let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_THERMOSTAT, crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_CURRENTTHERMOSTATSUGGESTION).await?;
+pub async fn read_current_thermostat_suggestion(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<ThermostatSuggestion>> {
+    let tlv = conn
+        .read_request2(
+            endpoint,
+            crate::clusters::defs::CLUSTER_ID_THERMOSTAT,
+            crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_CURRENTTHERMOSTATSUGGESTION,
+        )
+        .await?;
     decode_current_thermostat_suggestion(&tlv)
 }
 
 /// Read `ThermostatSuggestionNotFollowingReason` attribute from cluster `Thermostat`.
-pub async fn read_thermostat_suggestion_not_following_reason(conn: &crate::controller::Connection, endpoint: u16) -> anyhow::Result<Option<ThermostatSuggestionNotFollowingReason>> {
+pub async fn read_thermostat_suggestion_not_following_reason(
+    conn: &crate::controller::Connection,
+    endpoint: u16,
+) -> anyhow::Result<Option<ThermostatSuggestionNotFollowingReason>> {
     let tlv = conn.read_request2(endpoint, crate::clusters::defs::CLUSTER_ID_THERMOSTAT, crate::clusters::defs::CLUSTER_THERMOSTAT_ATTR_ID_THERMOSTATSUGGESTIONNOTFOLLOWINGREASON).await?;
     decode_thermostat_suggestion_not_following_reason(&tlv)
 }
@@ -2405,12 +2994,21 @@ pub struct ActivePresetChangeEvent {
 // Event decoders
 
 /// Decode SystemModeChange event (0x00, priority: info)
-pub fn decode_system_mode_change_event(inp: &tlv::TlvItemValue) -> anyhow::Result<SystemModeChangeEvent> {
+pub fn decode_system_mode_change_event(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<SystemModeChangeEvent> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(SystemModeChangeEvent {
-                                previous_system_mode: item.get_int(&[0]).and_then(|v| SystemMode::from_u8(v as u8)),
-                                current_system_mode: item.get_int(&[1]).and_then(|v| SystemMode::from_u8(v as u8)),
+            previous_system_mode: item
+                .get_int(&[0])
+                .and_then(|v| SystemMode::from_u8(v as u8)),
+            current_system_mode: item
+                .get_int(&[1])
+                .and_then(|v| SystemMode::from_u8(v as u8)),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -2418,11 +3016,16 @@ pub fn decode_system_mode_change_event(inp: &tlv::TlvItemValue) -> anyhow::Resul
 }
 
 /// Decode LocalTemperatureChange event (0x01, priority: info)
-pub fn decode_local_temperature_change_event(inp: &tlv::TlvItemValue) -> anyhow::Result<LocalTemperatureChangeEvent> {
+pub fn decode_local_temperature_change_event(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<LocalTemperatureChangeEvent> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(LocalTemperatureChangeEvent {
-                                current_local_temperature: item.get_int(&[0]).map(|v| v as i16),
+            current_local_temperature: item.get_int(&[0]).map(|v| v as i16),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -2430,12 +3033,17 @@ pub fn decode_local_temperature_change_event(inp: &tlv::TlvItemValue) -> anyhow:
 }
 
 /// Decode OccupancyChange event (0x02, priority: info)
-pub fn decode_occupancy_change_event(inp: &tlv::TlvItemValue) -> anyhow::Result<OccupancyChangeEvent> {
+pub fn decode_occupancy_change_event(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<OccupancyChangeEvent> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(OccupancyChangeEvent {
-                                previous_occupancy: item.get_int(&[0]).map(|v| v as u8),
-                                current_occupancy: item.get_int(&[1]).map(|v| v as u8),
+            previous_occupancy: item.get_int(&[0]).map(|v| v as u8),
+            current_occupancy: item.get_int(&[1]).map(|v| v as u8),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -2443,14 +3051,21 @@ pub fn decode_occupancy_change_event(inp: &tlv::TlvItemValue) -> anyhow::Result<
 }
 
 /// Decode SetpointChange event (0x03, priority: info)
-pub fn decode_setpoint_change_event(inp: &tlv::TlvItemValue) -> anyhow::Result<SetpointChangeEvent> {
+pub fn decode_setpoint_change_event(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<SetpointChangeEvent> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(SetpointChangeEvent {
-                                system_mode: item.get_int(&[0]).and_then(|v| SystemMode::from_u8(v as u8)),
-                                occupancy: item.get_int(&[1]).map(|v| v as u8),
-                                previous_setpoint: item.get_int(&[2]).map(|v| v as i16),
-                                current_setpoint: item.get_int(&[3]).map(|v| v as i16),
+            system_mode: item
+                .get_int(&[0])
+                .and_then(|v| SystemMode::from_u8(v as u8)),
+            occupancy: item.get_int(&[1]).map(|v| v as u8),
+            previous_setpoint: item.get_int(&[2]).map(|v| v as i16),
+            current_setpoint: item.get_int(&[3]).map(|v| v as i16),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -2458,12 +3073,17 @@ pub fn decode_setpoint_change_event(inp: &tlv::TlvItemValue) -> anyhow::Result<S
 }
 
 /// Decode RunningStateChange event (0x04, priority: info)
-pub fn decode_running_state_change_event(inp: &tlv::TlvItemValue) -> anyhow::Result<RunningStateChangeEvent> {
+pub fn decode_running_state_change_event(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<RunningStateChangeEvent> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(RunningStateChangeEvent {
-                                previous_running_state: item.get_int(&[0]).map(|v| v as u8),
-                                current_running_state: item.get_int(&[1]).map(|v| v as u8),
+            previous_running_state: item.get_int(&[0]).map(|v| v as u8),
+            current_running_state: item.get_int(&[1]).map(|v| v as u8),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -2471,12 +3091,21 @@ pub fn decode_running_state_change_event(inp: &tlv::TlvItemValue) -> anyhow::Res
 }
 
 /// Decode RunningModeChange event (0x05, priority: info)
-pub fn decode_running_mode_change_event(inp: &tlv::TlvItemValue) -> anyhow::Result<RunningModeChangeEvent> {
+pub fn decode_running_mode_change_event(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<RunningModeChangeEvent> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(RunningModeChangeEvent {
-                                previous_running_mode: item.get_int(&[0]).and_then(|v| ThermostatRunningMode::from_u8(v as u8)),
-                                current_running_mode: item.get_int(&[1]).and_then(|v| ThermostatRunningMode::from_u8(v as u8)),
+            previous_running_mode: item
+                .get_int(&[0])
+                .and_then(|v| ThermostatRunningMode::from_u8(v as u8)),
+            current_running_mode: item
+                .get_int(&[1])
+                .and_then(|v| ThermostatRunningMode::from_u8(v as u8)),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -2484,12 +3113,17 @@ pub fn decode_running_mode_change_event(inp: &tlv::TlvItemValue) -> anyhow::Resu
 }
 
 /// Decode ActiveScheduleChange event (0x06, priority: info)
-pub fn decode_active_schedule_change_event(inp: &tlv::TlvItemValue) -> anyhow::Result<ActiveScheduleChangeEvent> {
+pub fn decode_active_schedule_change_event(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<ActiveScheduleChangeEvent> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(ActiveScheduleChangeEvent {
-                                previous_schedule_handle: item.get_octet_string_owned(&[0]),
-                                current_schedule_handle: item.get_octet_string_owned(&[1]),
+            previous_schedule_handle: item.get_octet_string_owned(&[0]),
+            current_schedule_handle: item.get_octet_string_owned(&[1]),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
@@ -2497,76 +3131,71 @@ pub fn decode_active_schedule_change_event(inp: &tlv::TlvItemValue) -> anyhow::R
 }
 
 /// Decode ActivePresetChange event (0x07, priority: info)
-pub fn decode_active_preset_change_event(inp: &tlv::TlvItemValue) -> anyhow::Result<ActivePresetChangeEvent> {
+pub fn decode_active_preset_change_event(
+    inp: &tlv::TlvItemValue,
+) -> anyhow::Result<ActivePresetChangeEvent> {
     if let tlv::TlvItemValue::List(_fields) = inp {
-        let item = tlv::TlvItem { tag: 0, value: inp.clone() };
+        let item = tlv::TlvItem {
+            tag: 0,
+            value: inp.clone(),
+        };
         Ok(ActivePresetChangeEvent {
-                                previous_preset_handle: item.get_octet_string_owned(&[0]),
-                                current_preset_handle: item.get_octet_string_owned(&[1]),
+            previous_preset_handle: item.get_octet_string_owned(&[0]),
+            current_preset_handle: item.get_octet_string_owned(&[1]),
         })
     } else {
         Err(anyhow::anyhow!("Expected struct fields"))
     }
 }
 
-
 // Event JSON dispatcher
 
 /// Decode event value and return as JSON string
-pub fn decode_event_json(cluster_id: u32, event_id: u32, tlv_value: &crate::tlv::TlvItemValue) -> String {
+pub fn decode_event_json(
+    cluster_id: u32,
+    event_id: u32,
+    tlv_value: &crate::tlv::TlvItemValue,
+) -> String {
     if ![0x0201].contains(&cluster_id) {
-        return format!("{{\"error\": \"Invalid cluster ID. Expected [0x0201], got {}\"}}", cluster_id);
+        return format!(
+            "{{\"error\": \"Invalid cluster ID. Expected [0x0201], got {}\"}}",
+            cluster_id
+        );
     }
 
     match event_id {
-        0x00 => {
-            match decode_system_mode_change_event(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x01 => {
-            match decode_local_temperature_change_event(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x02 => {
-            match decode_occupancy_change_event(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x03 => {
-            match decode_setpoint_change_event(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x04 => {
-            match decode_running_state_change_event(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x05 => {
-            match decode_running_mode_change_event(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x06 => {
-            match decode_active_schedule_change_event(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
-        0x07 => {
-            match decode_active_preset_change_event(tlv_value) {
-                Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
-                Err(e) => format!("{{\"error\": \"{}\"}}", e),
-            }
-        }
+        0x00 => match decode_system_mode_change_event(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x01 => match decode_local_temperature_change_event(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x02 => match decode_occupancy_change_event(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x03 => match decode_setpoint_change_event(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x04 => match decode_running_state_change_event(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x05 => match decode_running_mode_change_event(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x06 => match decode_active_schedule_change_event(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
+        0x07 => match decode_active_preset_change_event(tlv_value) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string()),
+            Err(e) => format!("{{\"error\": \"{}\"}}", e),
+        },
         _ => format!("{{\"error\": \"Unknown event ID: {}\"}}", event_id),
     }
 }
@@ -2587,4 +3216,3 @@ pub fn get_event_list() -> Vec<(u32, &'static str)> {
         (0x07, "ActivePresetChange"),
     ]
 }
-

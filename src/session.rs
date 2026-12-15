@@ -99,8 +99,10 @@ impl Session {
     /// handshake that established the session must not be applied to it.
     pub fn set_decrypt_key(&mut self, k: &[u8]) {
         self.decrypt_key = Some(*crypto_common::Key::<Aes128Ccm>::from_slice(k));
-        *self.reception_state.lock().unwrap_or_else(|e| e.into_inner()) =
-            MessageReceptionState::default();
+        *self
+            .reception_state
+            .lock()
+            .unwrap_or_else(|e| e.into_inner()) = MessageReceptionState::default();
     }
 
     pub fn encode_message(&self, data: &[u8]) -> Result<Vec<u8>> {

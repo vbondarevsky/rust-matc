@@ -11,8 +11,8 @@ use crate::{
     util::cryptoutil,
 };
 use anyhow::{Context, Result};
-use tokio::sync::mpsc;
 use byteorder::{LittleEndian, WriteBytesExt};
+use tokio::sync::mpsc;
 
 pub struct Controller {
     certmanager: Arc<dyn certmanager::CertManager>,
@@ -264,11 +264,19 @@ impl Controller {
 
         // Responder sent a status report instead of Sigma2 / Sigma2Resume - this includes
         // Fall back to full SIGMA in all cases.
-        if sigma2.protocol_header.protocol_id == messages::ProtocolMessageHeader::PROTOCOL_ID_SECURE_CHANNEL
+        if sigma2.protocol_header.protocol_id
+            == messages::ProtocolMessageHeader::PROTOCOL_ID_SECURE_CHANNEL
             && sigma2.protocol_header.opcode == messages::ProtocolMessageHeader::OPCODE_STATUS
         {
-            if let Some(status) = sigma2.status_report_info.as_ref().filter(|status| status.is_busy()) {
-                return Err(SigmaBusy { wait_ms: status.minimum_wait_time_ms() }.into());
+            if let Some(status) = sigma2
+                .status_report_info
+                .as_ref()
+                .filter(|status| status.is_busy())
+            {
+                return Err(SigmaBusy {
+                    wait_ms: status.minimum_wait_time_ms(),
+                }
+                .into());
             }
             log::debug!(
                 "CASE resume: responder rejected with status report, falling back to full SIGMA (exchange:{} {:?})",
@@ -289,7 +297,10 @@ impl Controller {
         let parsed = match sigma::parse_sigma2_resume(&sigma2.payload) {
             Ok(p) => p,
             Err(e) => {
-                log::debug!("CASE resume: malformed Sigma2Resume ({:?}), falling back to full SIGMA", e);
+                log::debug!(
+                    "CASE resume: malformed Sigma2Resume ({:?}), falling back to full SIGMA",
+                    e
+                );
                 self.resumption.lock().await.remove(&node_id);
                 return Ok(None);
             }
@@ -301,14 +312,20 @@ impl Controller {
             &parsed.new_resumption_id,
             &parsed.sigma2_resume_mic,
         ) {
-            log::debug!("CASE resume: MIC verification failed: {:?}, falling back to full SIGMA", e);
+            log::debug!(
+                "CASE resume: MIC verification failed: {:?}, falling back to full SIGMA",
+                e
+            );
             self.resumption.lock().await.remove(&node_id);
             return Ok(None);
         }
 
         let sr = messages::status_report_success(exchange)?;
         if let Err(e) = retrctx.send(&sr).await {
-            log::debug!("CASE resume: failed to send StatusReport ({:?}), falling back to full SIGMA", e);
+            log::debug!(
+                "CASE resume: failed to send StatusReport ({:?}), falling back to full SIGMA",
+                e
+            );
             self.resumption.lock().await.remove(&node_id);
             return Ok(None);
         }
@@ -359,7 +376,10 @@ impl Controller {
     ///
     /// Requires the `ble` Cargo feature.
     #[cfg(feature = "ble")]
-    #[expect(clippy::too_many_arguments, reason = "Keep the public BLE commissioning signature compatible with existing callers")]
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "Keep the public BLE commissioning signature compatible with existing callers"
+    )]
     pub async fn commission_ble(
         &self,
         discriminator: u16,
@@ -373,14 +393,22 @@ impl Controller {
         use crate::btp::BtpConnection;
 
         // 1. BLE scan + GATT connect + BTP handshake
-        let peripheral = crate::ble::find_by_discriminator(discriminator, short_discriminator, std::time::Duration::from_secs(30))
-            .await
-            .context("BLE scan")?;
+        let peripheral = crate::ble::find_by_discriminator(
+            discriminator,
+            short_discriminator,
+            std::time::Duration::from_secs(30),
+        )
+        .await
+        .context("BLE scan")?;
         log::debug!("BLE device found: z2");
-        let btp_conn = BtpConnection::connect(peripheral).await.context("BTP connect")?;
+        let btp_conn = BtpConnection::connect(peripheral)
+            .await
+            .context("BTP connect")?;
 
         // 2. PASE
-        let mut pase_session = auth_spake(btp_conn.as_ref(), pin).await.context("PASE over BLE")?;
+        let mut pase_session = auth_spake(btp_conn.as_ref(), pin)
+            .await
+            .context("PASE over BLE")?;
 
         // 3. BLE-side commissioning phase
         commission::commission_ble_phase(
@@ -404,12 +432,22 @@ impl Controller {
             let addresses = match self.discover_operational_addresses(node_id, mdns).await {
                 Ok(a) => a,
                 Err(e) => {
-                    log::debug!("mDNS discovery failed (attempt {}/{}): {:?}", attempt + 1, 5, e);
+                    log::debug!(
+                        "mDNS discovery failed (attempt {}/{}): {:?}",
+                        attempt + 1,
+                        5,
+                        e
+                    );
                     continue;
                 }
             };
             for address in &addresses {
-                log::debug!("Trying to commission over UDP at {}... (attempt {}/{})", address, attempt + 1, 5);
+                log::debug!(
+                    "Trying to commission over UDP at {}... (attempt {}/{})",
+                    address,
+                    attempt + 1,
+                    5
+                );
                 let udp_conn = self.transport.create_connection(address).await;
                 let ses = commission::commissioning_complete_udp(
                     udp_conn.as_ref(),
@@ -424,11 +462,17 @@ impl Controller {
                         active: ActiveConnection::new(udp_conn, ses),
                     });
                 } else {
-                    log::debug!("Failed to commission over UDP at {}: {:?}", address, ses.err());
+                    log::debug!(
+                        "Failed to commission over UDP at {}: {:?}",
+                        address,
+                        ses.err()
+                    );
                 }
             }
         }
-        Err(anyhow::anyhow!("failed to commission device over UDP at any discovered address"))
+        Err(anyhow::anyhow!(
+            "failed to commission device over UDP at any discovered address"
+        ))
     }
 
     #[cfg(feature = "ble")]
@@ -440,19 +484,29 @@ impl Controller {
         use crate::discover;
 
         let ca_pubkey = self.certmanager.get_ca_public_key()?;
-        let fabric_tmp = fabric::Fabric::new(self.fabric.id, 0, &ca_pubkey, &self.certmanager.get_ipk_epoch_key());
+        let fabric_tmp = fabric::Fabric::new(
+            self.fabric.id,
+            0,
+            &ca_pubkey,
+            &self.certmanager.get_ipk_epoch_key(),
+        );
         let compressed = fabric_tmp.compressed().context("compressed fabric ID")?;
         let instance = format!("{}-{:016X}", hex::encode_upper(&compressed), node_id);
         let expected_target = format!("{}._matter._tcp.local.", instance);
 
-        log::debug!("Discovering operational device via mDNS with target {}", expected_target);
+        log::debug!(
+            "Discovering operational device via mDNS with target {}",
+            expected_target
+        );
         let (_, info) = discover::discover_one(
             mdns,
             "_matter._tcp.local",
             "_matter._tcp.local.",
             std::time::Duration::from_secs(120),
             move |target, _| target == expected_target,
-        ).await.context(format!("operational mDNS timeout for {}", instance))?;
+        )
+        .await
+        .context(format!("operational mDNS timeout for {}", instance))?;
         log::debug!("Operational mDNS discovered device: {:?}", info);
 
         let port = info.port.unwrap_or(5540);
@@ -556,16 +610,13 @@ impl<'a> InvokeRequest<'a> {
 impl Connection {
     /// Build a Connection from a transport-layer connection and an established session.
     pub(crate) fn from_parts(conn: Arc<dyn ConnectionTrait>, session: session::Session) -> Self {
-        Self { active: ActiveConnection::new(conn, session) }
+        Self {
+            active: ActiveConnection::new(conn, session),
+        }
     }
 
     /// Read attribute from device and return parsed matter protocol response.
-    pub async fn read_request(
-        &self,
-        endpoint: u16,
-        cluster: u32,
-        attr: u32,
-    ) -> Result<Message> {
+    pub async fn read_request(&self, endpoint: u16, cluster: u32, attr: u32) -> Result<Message> {
         let exchange: u16 = rand::random();
         let msg = messages::im_read_request(endpoint, cluster, attr, exchange)?;
         self.active.request(exchange, &msg).await
@@ -660,7 +711,9 @@ impl Connection {
             req.command,
             req.timed_ms
         );
-        let mut ex = self.active.open_exchange_with(exchange, req.response_timeout);
+        let mut ex = self
+            .active
+            .open_exchange_with(exchange, req.response_timeout);
 
         if let Some(timeout) = req.timed_ms {
             let tr = messages::im_timed_request(exchange, timeout)?;
@@ -720,7 +773,9 @@ impl Connection {
         command: u32,
         payload: &[u8],
     ) -> Result<TlvItemValue> {
-        let res = self.invoke_request(endpoint, cluster, command, payload).await?;
+        let res = self
+            .invoke_request(endpoint, cluster, command, payload)
+            .await?;
         let o = res.tlv.get(&[1, 0, 1, 1]).context("result not found")?;
         Ok(o.clone())
     }
@@ -751,7 +806,7 @@ impl Connection {
             return Err(anyhow::anyhow!(
                 "write_request failed with status {:?}",
                 res.status_report_info
-            ))
+            ));
         };
         if res.protocol_header.protocol_id
             == messages::ProtocolMessageHeader::PROTOCOL_ID_INTERACTION
@@ -766,7 +821,7 @@ impl Connection {
             return Err(anyhow::anyhow!(
                 "response is not expected status_resp 0x{:x}",
                 stat
-            ))
+            ));
         };
         if res.protocol_header.protocol_id
             != messages::ProtocolMessageHeader::PROTOCOL_ID_INTERACTION
@@ -776,9 +831,12 @@ impl Connection {
             return Err(anyhow::anyhow!(
                 "response is not expected write_resp {:?}",
                 res.protocol_header
-            ))
+            ));
         };
-        let stat = res.tlv.get_int(&[0, 0, 1, 0]).context("status not found in write response")?;
+        let stat = res
+            .tlv
+            .get_int(&[0, 0, 1, 0])
+            .context("status not found in write response")?;
         if stat != 0 {
             return Err(anyhow::anyhow!("write failed with status 0x{:x}", stat));
         }
@@ -803,9 +861,19 @@ impl Connection {
         let exchange: u16 = rand::random();
         log::debug!(
             "subscribe_attrs exch:{} endpoint:{:?} cluster:{:?} attr:{:?} keep:{}",
-            exchange, endpoint, cluster, attr, keep_subscriptions
+            exchange,
+            endpoint,
+            cluster,
+            attr,
+            keep_subscriptions
         );
-        let msg = messages::im_subscribe_request_attr(endpoint, cluster, attr, exchange, keep_subscriptions)?;
+        let msg = messages::im_subscribe_request_attr(
+            endpoint,
+            cluster,
+            attr,
+            exchange,
+            keep_subscriptions,
+        )?;
         self.subscribe_internal(exchange, &msg).await
     }
 
@@ -821,9 +889,19 @@ impl Connection {
         let exchange: u16 = rand::random();
         log::debug!(
             "subscribe_events exch:{} endpoint:{:?} cluster:{:?} event:{:?} keep:{}",
-            exchange, endpoint, cluster, event, keep_subscriptions
+            exchange,
+            endpoint,
+            cluster,
+            event,
+            keep_subscriptions
         );
-        let msg = messages::im_subscribe_request_event(endpoint, cluster, event, exchange, keep_subscriptions)?;
+        let msg = messages::im_subscribe_request_event(
+            endpoint,
+            cluster,
+            event,
+            exchange,
+            keep_subscriptions,
+        )?;
         self.subscribe_internal(exchange, &msg).await
     }
 
@@ -998,7 +1076,10 @@ pub fn pin_to_passcode(pin: u32) -> Result<Vec<u8>> {
     Ok(out)
 }
 
-pub(crate) async fn auth_spake(connection: &dyn ConnectionTrait, pin: u32) -> Result<session::Session> {
+pub(crate) async fn auth_spake(
+    connection: &dyn ConnectionTrait,
+    pin: u32,
+) -> Result<session::Session> {
     let exchange = rand::random();
     log::debug!("start auth_spake");
     let mut session = session::Session::new();
@@ -1117,12 +1198,17 @@ pub(crate) async fn auth_sigma(
     log::debug!("receive sigma2 {}", exchange);
     let sigma2 = retrctx.get_next_message().await?;
     log::debug!("sigma2 received {:?}", sigma2);
-    if sigma2.protocol_header.protocol_id == messages::ProtocolMessageHeader::PROTOCOL_ID_SECURE_CHANNEL
+    if sigma2.protocol_header.protocol_id
+        == messages::ProtocolMessageHeader::PROTOCOL_ID_SECURE_CHANNEL
         && sigma2.protocol_header.opcode == messages::ProtocolMessageHeader::OPCODE_STATUS
     {
-        let sri = sigma2.status_report_info.context("status report info missing")?;
+        let sri = sigma2
+            .status_report_info
+            .context("status report info missing")?;
         if sri.is_busy() {
-            return Err(anyhow::Error::new(SigmaBusy { wait_ms: sri.minimum_wait_time_ms() }));
+            return Err(anyhow::Error::new(SigmaBusy {
+                wait_ms: sri.minimum_wait_time_ms(),
+            }));
         }
         return Err(anyhow::anyhow!("sigma2 not received, status: {}", sri));
     }
@@ -1147,14 +1233,22 @@ pub(crate) async fn auth_sigma(
         cert_matter::convert_x509_bytes_to_matter(&controller_x509, &ca_pubkey)?;
 
     // send sigma3
-    log::debug!("send sigma3 {} with piggyback ack for {}", exchange, sigma2.message_header.message_counter);
+    log::debug!(
+        "send sigma3 {} with piggyback ack for {}",
+        exchange,
+        sigma2.message_header.message_counter
+    );
     sigma::sigma3(
         fabric,
         &mut ctx,
         &controller_private.to_sec1_der()?,
         &controller_matter_cert,
     )?;
-    let sigma3 = messages::sigma3(exchange, &ctx.sigma3_payload, sigma2.message_header.message_counter)?;
+    let sigma3 = messages::sigma3(
+        exchange,
+        &ctx.sigma3_payload,
+        sigma2.message_header.message_counter,
+    )?;
     retrctx.send(&sigma3).await?;
 
     log::debug!("receive result {}", exchange);
@@ -1181,15 +1275,12 @@ pub(crate) async fn auth_sigma(
     let mut salt = fabric.signed_ipk()?;
     salt.extend_from_slice(&transcript_hash);
     let shared = ctx.shared.context("shared secret not in context")?;
-    let shared_bytes: [u8; 32] = shared.raw_secret_bytes().as_slice()
+    let shared_bytes: [u8; 32] = shared
+        .raw_secret_bytes()
+        .as_slice()
         .try_into()
         .map_err(|_| anyhow::anyhow!("shared secret wrong length"))?;
-    let keypack = cryptoutil::hkdf_sha256(
-        &salt,
-        &shared_bytes,
-        "SessionKeys".as_bytes(),
-        16 * 3,
-    )?;
+    let keypack = cryptoutil::hkdf_sha256(&salt, &shared_bytes, "SessionKeys".as_bytes(), 16 * 3)?;
     let mut ses = session::Session::new();
     ses.session_id = ctx.responder_session;
     ses.my_session_id = ctx.session_id;
@@ -1204,8 +1295,10 @@ pub(crate) async fn auth_sigma(
     remote_node.write_u64::<LittleEndian>(node_id)?;
     ses.remote_node = Some(remote_node);
 
-    let resumption = resumption_id
-        .map(|id| sigma::ResumptionRecord { resumption_id: id, shared_secret: shared_bytes });
+    let resumption = resumption_id.map(|id| sigma::ResumptionRecord {
+        resumption_id: id,
+        shared_secret: shared_bytes,
+    });
 
     if resumption.is_none() {
         log::debug!("auth_sigma: responder did not include a NewResumptionID - resumption unavailable for node {}", node_id);
@@ -1440,7 +1533,14 @@ mod tests {
             );
             let exchange = req.protocol_header.exchange_id;
             device
-                .send(&report_data(exchange, FLAGS_RESPONDER, None, &[(1, true)], false, true))
+                .send(&report_data(
+                    exchange,
+                    FLAGS_RESPONDER,
+                    None,
+                    &[(1, true)],
+                    false,
+                    true,
+                ))
                 .await;
             device.expect_silence().await;
         });
@@ -1481,11 +1581,27 @@ mod tests {
             let req = device.recv().await;
             let exchange = req.protocol_header.exchange_id;
             let counter = device
-                .send(&report_data(exchange, FLAGS_RESPONDER, None, &[(1, true)], true, false))
+                .send(&report_data(
+                    exchange,
+                    FLAGS_RESPONDER,
+                    None,
+                    &[(1, true)],
+                    true,
+                    false,
+                ))
                 .await;
-            device.expect_status_response(ACK_AND_INITIATOR, counter).await;
             device
-                .send(&report_data(exchange, FLAGS_RESPONDER, None, &[(2, false)], false, true))
+                .expect_status_response(ACK_AND_INITIATOR, counter)
+                .await;
+            device
+                .send(&report_data(
+                    exchange,
+                    FLAGS_RESPONDER,
+                    None,
+                    &[(2, false)],
+                    false,
+                    true,
+                ))
                 .await;
             device.expect_silence().await;
         });
@@ -1505,18 +1621,43 @@ mod tests {
             );
             let exchange = req.protocol_header.exchange_id;
             let counter = device
-                .send(&report_data(exchange, FLAGS_RESPONDER, Some(7), &[(1, true)], true, false))
+                .send(&report_data(
+                    exchange,
+                    FLAGS_RESPONDER,
+                    Some(7),
+                    &[(1, true)],
+                    true,
+                    false,
+                ))
                 .await;
-            device.expect_status_response(ACK_AND_INITIATOR, counter).await;
+            device
+                .expect_status_response(ACK_AND_INITIATOR, counter)
+                .await;
             let counter = device
-                .send(&report_data(exchange, FLAGS_RESPONDER, Some(7), &[(2, false)], false, false))
+                .send(&report_data(
+                    exchange,
+                    FLAGS_RESPONDER,
+                    Some(7),
+                    &[(2, false)],
+                    false,
+                    false,
+                ))
                 .await;
-            device.expect_status_response(ACK_AND_INITIATOR, counter).await;
+            device
+                .expect_status_response(ACK_AND_INITIATOR, counter)
+                .await;
             device.send(&subscribe_response(exchange, 7, 60)).await;
 
             // device-initiated update on a fresh exchange
             let counter = device
-                .send(&report_data(0x4001, FLAGS_DEVICE_INITIATED, Some(7), &[(1, false)], false, false))
+                .send(&report_data(
+                    0x4001,
+                    FLAGS_DEVICE_INITIATED,
+                    Some(7),
+                    &[(1, false)],
+                    false,
+                    false,
+                ))
                 .await;
             device
                 .expect_status_response(ProtocolMessageHeader::FLAG_ACK, counter)
@@ -1524,7 +1665,10 @@ mod tests {
             device
         });
 
-        let mut sub = conn.subscribe_attrs(Some(1), Some(6), Some(0), false).await.unwrap();
+        let mut sub = conn
+            .subscribe_attrs(Some(1), Some(6), Some(0), false)
+            .await
+            .unwrap();
         assert_eq!(sub.subscription_id, 7);
         assert_eq!(sub.max_interval, 60);
         assert_eq!(sub.priming_attribute_reports.len(), 2);
@@ -1548,27 +1692,53 @@ mod tests {
             let req = device.recv().await;
             let exchange = req.protocol_header.exchange_id;
             let counter = device
-                .send(&report_data(exchange, FLAGS_RESPONDER, Some(9), &[(1, true)], false, false))
+                .send(&report_data(
+                    exchange,
+                    FLAGS_RESPONDER,
+                    Some(9),
+                    &[(1, true)],
+                    false,
+                    false,
+                ))
                 .await;
-            device.expect_status_response(ACK_AND_INITIATOR, counter).await;
+            device
+                .expect_status_response(ACK_AND_INITIATOR, counter)
+                .await;
             device.send(&subscribe_response(exchange, 9, 60)).await;
 
             // chunked device-initiated update
             let counter = device
-                .send(&report_data(0x4002, FLAGS_DEVICE_INITIATED, Some(9), &[(1, false)], true, false))
+                .send(&report_data(
+                    0x4002,
+                    FLAGS_DEVICE_INITIATED,
+                    Some(9),
+                    &[(1, false)],
+                    true,
+                    false,
+                ))
                 .await;
             device
                 .expect_status_response(ProtocolMessageHeader::FLAG_ACK, counter)
                 .await;
             let counter = device
-                .send(&report_data(0x4002, FLAGS_DEVICE_INITIATED, Some(9), &[(2, true)], false, false))
+                .send(&report_data(
+                    0x4002,
+                    FLAGS_DEVICE_INITIATED,
+                    Some(9),
+                    &[(2, true)],
+                    false,
+                    false,
+                ))
                 .await;
             device
                 .expect_status_response(ProtocolMessageHeader::FLAG_ACK, counter)
                 .await;
         });
 
-        let mut sub = conn.subscribe_attrs(Some(1), Some(6), Some(0), false).await.unwrap();
+        let mut sub = conn
+            .subscribe_attrs(Some(1), Some(6), Some(0), false)
+            .await
+            .unwrap();
         let update = sub.next().await.unwrap();
         assert_eq!(update.attribute_reports.len(), 2);
         assert_eq!(update.attribute_reports[0].path.endpoint, Some(1));
@@ -1581,7 +1751,14 @@ mod tests {
         let (conn, mut device) = mock_pair();
 
         let counter = device
-            .send(&report_data(0x4003, FLAGS_DEVICE_INITIATED, Some(99), &[(1, true)], false, false))
+            .send(&report_data(
+                0x4003,
+                FLAGS_DEVICE_INITIATED,
+                Some(99),
+                &[(1, true)],
+                false,
+                false,
+            ))
             .await;
         device
             .expect_status_response(ProtocolMessageHeader::FLAG_ACK, counter)
@@ -1594,7 +1771,14 @@ mod tests {
 
         conn.set_auto_status_response(false);
         device
-            .send(&report_data(0x4004, FLAGS_DEVICE_INITIATED, Some(99), &[(1, true)], false, false))
+            .send(&report_data(
+                0x4004,
+                FLAGS_DEVICE_INITIATED,
+                Some(99),
+                &[(1, true)],
+                false,
+                false,
+            ))
             .await;
         device.expect_silence().await;
         let raw = conn.recv_event().await.unwrap();
@@ -1605,8 +1789,14 @@ mod tests {
     async fn test_duplicate_message_dropped() {
         let (conn, mut device) = mock_pair();
 
-        let payload =
-            report_data(0x4005, FLAGS_DEVICE_INITIATED, Some(99), &[(1, true)], false, false);
+        let payload = report_data(
+            0x4005,
+            FLAGS_DEVICE_INITIATED,
+            Some(99),
+            &[(1, true)],
+            false,
+            false,
+        );
         let encoded = device.session.encode_message(&payload).unwrap();
         let (header, _) = messages::MessageHeader::decode(&encoded).unwrap();
         device.tx.send(encoded.clone()).await.unwrap();
@@ -1631,13 +1821,27 @@ mod tests {
             // device-initiated report colliding with the pending exchange id
             // must not resolve the pending read request
             let counter = device
-                .send(&report_data(exchange, FLAGS_DEVICE_INITIATED, None, &[(5, false)], false, false))
+                .send(&report_data(
+                    exchange,
+                    FLAGS_DEVICE_INITIATED,
+                    None,
+                    &[(5, false)],
+                    false,
+                    false,
+                ))
                 .await;
             device
                 .expect_status_response(ProtocolMessageHeader::FLAG_ACK, counter)
                 .await;
             device
-                .send(&report_data(exchange, FLAGS_RESPONDER, None, &[(1, true)], false, true))
+                .send(&report_data(
+                    exchange,
+                    FLAGS_RESPONDER,
+                    None,
+                    &[(1, true)],
+                    false,
+                    true,
+                ))
                 .await;
         });
         let val = conn.read_request2(1, 6, 0).await.unwrap();
@@ -1771,7 +1975,10 @@ mod tests {
             assert!(
                 gap >= lower - 0.01 && gap <= upper + 0.1,
                 "gap {} = {} not in [{}, {}]",
-                n, gap, lower, upper
+                n,
+                gap,
+                lower,
+                upper
             );
         }
 
@@ -1789,18 +1996,27 @@ mod tests {
         let (conn, mut device) = mock_pair_unreliable(Default::default());
         let _req = tokio::spawn(async move { conn.read_request2(1, 6, 0).await });
 
-        let msg = device.recv_within(Duration::from_secs(5)).await.expect("request");
-        let retr = device.recv_within(Duration::from_secs(5)).await.expect("retransmit");
+        let msg = device
+            .recv_within(Duration::from_secs(5))
+            .await
+            .expect("request");
+        let retr = device
+            .recv_within(Duration::from_secs(5))
+            .await
+            .expect("retransmit");
         assert_eq!(
             msg.message_header.message_counter,
             retr.message_header.message_counter
         );
 
         device
-            .send(&messages::ack(
-                msg.protocol_header.exchange_id,
-                msg.message_header.message_counter as i64,
-            ).unwrap())
+            .send(
+                &messages::ack(
+                    msg.protocol_header.exchange_id,
+                    msg.message_header.message_counter as i64,
+                )
+                .unwrap(),
+            )
             .await;
         assert!(
             device.recv_within(Duration::from_secs(60)).await.is_none(),
@@ -1813,7 +2029,10 @@ mod tests {
         let (conn, mut device) = mock_pair_unreliable(Default::default());
         let _req = tokio::spawn(async move { conn.read_request2(1, 6, 0).await });
 
-        let first = device.recv_within(Duration::from_secs(2)).await.expect("request");
+        let first = device
+            .recv_within(Duration::from_secs(2))
+            .await
+            .expect("request");
         let counter = first.message_header.message_counter;
 
         // keep the read loop busy with inbound messages so it never hits a
@@ -1829,7 +2048,10 @@ mod tests {
                 }
             }
         }
-        assert!(seen_retransmit, "retransmit starved by continuous inbound traffic");
+        assert!(
+            seen_retransmit,
+            "retransmit starved by continuous inbound traffic"
+        );
     }
 
     /// Default deadline with spec MRP defaults: worst case transmission time
@@ -1862,12 +2084,28 @@ mod tests {
             let exchange = req.protocol_header.exchange_id;
             tokio::time::sleep(gap).await;
             let counter = device
-                .send(&report_data(exchange, FLAGS_RESPONDER, None, &[(1, true)], true, false))
+                .send(&report_data(
+                    exchange,
+                    FLAGS_RESPONDER,
+                    None,
+                    &[(1, true)],
+                    true,
+                    false,
+                ))
                 .await;
-            device.expect_status_response(ACK_AND_INITIATOR, counter).await;
+            device
+                .expect_status_response(ACK_AND_INITIATOR, counter)
+                .await;
             tokio::time::sleep(gap).await;
             device
-                .send(&report_data(exchange, FLAGS_RESPONDER, None, &[(2, false)], false, true))
+                .send(&report_data(
+                    exchange,
+                    FLAGS_RESPONDER,
+                    None,
+                    &[(2, false)],
+                    false,
+                    true,
+                ))
                 .await;
         });
 
@@ -1875,7 +2113,10 @@ mod tests {
         let val = conn.read_request2(1, 6, 0).await.unwrap();
 
         assert_eq!(val, TlvItemValue::Bool(true));
-        assert!(start.elapsed() > DEFAULT_DEADLINE, "test did not outlast the deadline");
+        assert!(
+            start.elapsed() > DEFAULT_DEADLINE,
+            "test did not outlast the deadline"
+        );
         task.await.unwrap();
     }
 
@@ -1887,13 +2128,21 @@ mod tests {
 
         let err = conn.read_request(1, 6, 0).await.unwrap_err();
 
-        assert!(err.downcast_ref::<RequestTimeout>().is_some(), "got: {}", err);
+        assert!(
+            err.downcast_ref::<RequestTimeout>().is_some(),
+            "got: {}",
+            err
+        );
         assert_eq!(start.elapsed(), Duration::from_secs(1));
 
         conn.set_response_timeout(None);
         let start = tokio::time::Instant::now();
         let _ = conn.read_request(1, 6, 0).await;
-        assert_eq!(start.elapsed(), DEFAULT_DEADLINE, "None must restore the default");
+        assert_eq!(
+            start.elapsed(),
+            DEFAULT_DEADLINE,
+            "None must restore the default"
+        );
     }
 
     #[tokio::test(start_paused = true)]
@@ -1905,11 +2154,7 @@ mod tests {
         let (conn, _device) = mock_pair_unreliable(sleepy);
 
         // a peer this slow must still be waited for well past the default
-        let res = tokio::time::timeout(
-            DEFAULT_DEADLINE * 4,
-            conn.read_request(1, 6, 0),
-        )
-        .await;
+        let res = tokio::time::timeout(DEFAULT_DEADLINE * 4, conn.read_request(1, 6, 0)).await;
 
         assert!(res.is_err(), "sleepy peer request gave up too early");
     }
@@ -1976,19 +2221,32 @@ mod tests {
             );
             assert_eq!(tr.tlv.get_int(&[0]), Some(1000));
             let exchange = tr.protocol_header.exchange_id;
-            device.send(&status_response(exchange, FLAGS_RESPONDER)).await;
+            device
+                .send(&status_response(exchange, FLAGS_RESPONDER))
+                .await;
 
             let inv = device.recv().await;
             assert_eq!(
                 inv.protocol_header.opcode,
                 ProtocolMessageHeader::INTERACTION_OPCODE_INVOKE_REQ
             );
-            assert_eq!(inv.protocol_header.exchange_id, exchange, "timed interaction must stay on one exchange");
-            assert_eq!(inv.tlv.get_bool(&[1]), Some(true), "invoke not marked as timed");
-            device.send(&status_response(exchange, FLAGS_RESPONDER)).await;
+            assert_eq!(
+                inv.protocol_header.exchange_id, exchange,
+                "timed interaction must stay on one exchange"
+            );
+            assert_eq!(
+                inv.tlv.get_bool(&[1]),
+                Some(true),
+                "invoke not marked as timed"
+            );
+            device
+                .send(&status_response(exchange, FLAGS_RESPONDER))
+                .await;
         });
 
-        conn.invoke(InvokeRequest::new(1, 6, 1).timed(1000)).await.unwrap();
+        conn.invoke(InvokeRequest::new(1, 6, 1).timed(1000))
+            .await
+            .unwrap();
         task.await.unwrap();
     }
 }
