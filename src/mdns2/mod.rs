@@ -431,6 +431,44 @@ impl MdnsService {
     }
 }
 
+// Populate the real DNS cache and answer a single lookup without multicast.
+#[cfg(test)]
+pub(crate) fn isolated_service(
+    reg: ServiceRegistration,
+) -> (Arc<MdnsService>, impl std::future::Future<Output = ()>) {
+    let (send_tx, mut outgoing) = mpsc::unbounded_channel();
+    let (event_tx, _) = broadcast::channel(EVENT_CHANNEL_CAPACITY);
+    let mut cache = RecordCache::new();
+    let records = build_service_records(&reg, &[Ipv4Addr::LOCALHOST], &[]);
+    for record in &records {
+        cache.ingest(record);
+    }
+    let service = Arc::new(MdnsService {
+        inner: Arc::new(Mutex::new(MdnsServiceInner {
+            cache,
+            queries: Vec::new(),
+            services: Vec::new(),
+            local_ips_v4: Vec::new(),
+            local_ips_v6: Vec::new(),
+            link_local_scopes: Default::default(),
+        })),
+        send_tx,
+        event_tx: event_tx.clone(),
+        cancel: CancellationToken::new(),
+    });
+    let answer = async move {
+        outgoing.recv().await.expect("operational lookup");
+        event_tx
+            .send(MdnsEvent::ServiceDiscovered {
+                name: format!("{}.", reg.service_type),
+                target: format!("{}.{}.", reg.instance_name, reg.service_type),
+                records,
+            })
+            .unwrap();
+    };
+    (service, answer)
+}
+
 impl Drop for MdnsService {
     fn drop(&mut self) {
         self.cancel.cancel();

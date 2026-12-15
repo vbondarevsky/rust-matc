@@ -130,8 +130,9 @@ impl Controller {
     }
 
     /// CASE with one caller-owned deadline, including resumption and BUSY waits.
-    /// A deferred BUSY is returned as `connection_budget::ConnectBusy`; it is not
-    /// a stale-address failure and must not trigger immediate rediscovery/retry.
+    /// BUSY returns `connection_budget::ConnectBusy` if the next wait reaches
+    /// the deadline or the retry limit was reached. Honor the last minimum wait
+    /// before retrying; BUSY is not a stale-address failure.
     pub async fn auth_sigma_with_busy_retry_until(
         &self,
         connection: &Arc<dyn ConnectionTrait>,
@@ -150,7 +151,7 @@ impl Controller {
         controller_id: u64,
         deadline: Option<tokio::time::Instant>,
     ) -> Result<session::Session> {
-        use crate::connection_budget::{ConnectStage, ConnectionBudget};
+        use crate::connection_budget::{ConnectBusy, ConnectStage, ConnectionBudget};
         let budget = ConnectionBudget::new(node_id, deadline);
 
         const MAX_BUSY_RETRIES: u32 = 5;
@@ -192,11 +193,11 @@ impl Controller {
                 }
                 Err(e) => {
                     if let Some(busy) = e.downcast_ref::<SigmaBusy>() {
+                        let requested = busy
+                            .wait_ms
+                            .map(|ms| Duration::from_millis(ms.into()))
+                            .unwrap_or(DEFAULT_BUSY_WAIT);
                         if busy_retries < MAX_BUSY_RETRIES {
-                            let requested = busy
-                                .wait_ms
-                                .map(|ms| Duration::from_millis(ms.into()))
-                                .unwrap_or(DEFAULT_BUSY_WAIT);
                             // Bounded callers defer instead of shortening a peer's
                             // minimum wait. Retain the legacy unbounded API cap.
                             let wait = if deadline.is_some() {
@@ -213,6 +214,14 @@ impl Controller {
                             budget.busy_wait(wait).await?;
                             busy_retries += 1;
                             continue;
+                        }
+                        // No retries left, even if the wait fits. Pass the full
+                        // minimum from this response to the next bounded caller.
+                        if deadline.is_some() {
+                            return Err(ConnectBusy {
+                                retry_at: tokio::time::Instant::now() + requested,
+                            }
+                            .into());
                         }
                         return Err(e)
                             .context(format!("still BUSY after {} retries", MAX_BUSY_RETRIES));

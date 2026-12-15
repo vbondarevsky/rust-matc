@@ -125,6 +125,7 @@ pub(crate) enum SyncTarget {
 
 #[cfg(test)]
 thread_local! {
+    pub(crate) static OPEN_ATTEMPTS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     // Fail one actual sync on this test thread, never a parallel writer's.
     pub(crate) static FAIL_SYNC: std::cell::Cell<Option<SyncTarget>> = const { std::cell::Cell::new(None) };
 }
@@ -219,7 +220,6 @@ mod tests {
     // Occupy actual candidates on the calling thread only. The global id
     // counter may advance at any time in a parallel test or writer.
     thread_local! {
-        static OPEN_ATTEMPTS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
         static OCCUPY_FIRST: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     }
 
