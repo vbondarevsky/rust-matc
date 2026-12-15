@@ -69,9 +69,11 @@ pub fn convert_x509_bytes_to_matter(bytes: &[u8], ca_pubkey: &[u8]) -> Result<Ve
 
 /// Validate a local FileCertManager root and its directly issued controller NOC.
 ///
-/// Checks both signatures against the root and converts both certificates to
-/// Matter. The caller must independently bind the root, keys and subject IDs to
-/// its stored identity. This is not peer authentication or a validity clock.
+/// Checks both signatures against the root and requires the signed DER of each
+/// certificate to survive a round trip through Matter TLV byte for byte. This
+/// supports the local [`crate::cert_x509::encode_x509`] profile only. The caller
+/// must independently bind the root, keys and subject IDs to its stored identity.
+/// This is not peer authentication or a validity clock.
 pub fn validate_controller_certificates(ca_der: &[u8], noc_der: &[u8]) -> Result<()> {
     let ca = Certificate::from_der(ca_der)?;
     let noc = Certificate::from_der(noc_der)?;
@@ -91,7 +93,13 @@ pub fn validate_controller_certificates(ca_der: &[u8], noc_der: &[u8]) -> Result
         verifier
             .verify(tbs, &sig)
             .context("invalid local certificate signature")?;
-        convert_x509_to_matter_int(cert, public, &sig)?;
+        // Matter carries the original signature, but not every X.509 field.
+        let matter = convert_x509_to_matter_int(cert, public, &sig)?;
+        let reconstructed = crate::cert_x509::matter_cert_to_x509_tbs(&matter)?;
+        ensure!(
+            reconstructed.as_slice() == tbs,
+            "Matter conversion changed the signed local certificate data"
+        );
     }
     Ok(())
 }

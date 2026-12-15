@@ -138,6 +138,61 @@ fn the_controller_must_be_signed_by_the_local_root() {
     assert!(validate_controller_certificates(&root, &root).is_err());
 }
 
+fn resign(cert: &mut Certificate, ca: &SecretKey) {
+    use ecdsa::signature::Verifier;
+
+    let tbs = cert.tbs_certificate.to_der().unwrap();
+    let signer = ecdsa::SigningKey::from(ca);
+    let (sig, _) = signer.sign_recoverable(&tbs).unwrap();
+    signer.verifying_key().verify(&tbs, &sig).unwrap();
+    cert.signature = x509_cert::der::asn1::BitString::from_bytes(sig.to_der().as_bytes()).unwrap();
+}
+
+fn reject_lossy_conversion(change: impl Fn(&mut Certificate)) {
+    let ca = secret();
+    let public = ca.public_key().to_sec1_bytes();
+    for root in [false, true] {
+        let mut rcac = issue(&ca, &ca, true);
+        let mut noc = issue(&ca, &secret(), false);
+        let cert = if root { &mut rcac } else { &mut noc };
+        change(cert);
+        resign(cert, &ca);
+
+        // A valid signature and successful conversion alone are insufficient.
+        convert_x509_bytes_to_matter(&cert.to_der().unwrap(), &public).unwrap();
+        assert!(
+            validate_controller_certificates(&rcac.to_der().unwrap(), &noc.to_der().unwrap())
+                .is_err(),
+            "accepted a lossy conversion (root={root})"
+        );
+    }
+}
+
+#[test]
+fn local_signatures_must_not_gain_an_authority_key_identifier() {
+    reject_lossy_conversion(|cert| {
+        cert.tbs_certificate
+            .extensions
+            .as_mut()
+            .unwrap()
+            .retain(|ext| ext.extn_id.to_string() != "2.5.29.35");
+    });
+}
+
+#[test]
+fn local_signatures_must_preserve_basic_constraints_criticality() {
+    reject_lossy_conversion(|cert| {
+        extension(cert, "2.5.29.19").critical = false;
+    });
+}
+
+#[test]
+fn local_signatures_must_preserve_extension_order() {
+    reject_lossy_conversion(|cert| {
+        cert.tbs_certificate.extensions.as_mut().unwrap().swap(0, 1);
+    });
+}
+
 #[test]
 fn valid_signatures_do_not_excuse_bad_extensions() {
     let ca = secret();
@@ -146,10 +201,7 @@ fn valid_signatures_do_not_excuse_bad_extensions() {
         let mut noc = issue(&ca, &secret(), false);
         let damaged = if root { &mut rcac } else { &mut noc };
         extension(damaged, "2.5.29.14").extn_value = OctetString::new([4]).unwrap();
-        let tbs = damaged.tbs_certificate.to_der().unwrap();
-        let (sig, _) = ecdsa::SigningKey::from(&ca).sign_recoverable(&tbs).unwrap();
-        damaged.signature =
-            x509_cert::der::asn1::BitString::from_bytes(sig.to_der().as_bytes()).unwrap();
+        resign(damaged, &ca);
         let bad = damaged.to_der().unwrap();
         assert!(convert_x509_bytes_to_matter(&bad, &ca.public_key().to_sec1_bytes()).is_err());
         assert!(
