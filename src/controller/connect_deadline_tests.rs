@@ -33,6 +33,7 @@ impl certmanager::CertManager for Certificates {
 
 enum Reply {
     Busy(u32),
+    BusyWithoutHint,
     Resume,
     Hang,
     Fail,
@@ -75,7 +76,7 @@ impl ConnectionTrait for Responder {
             .unwrap_or((Duration::ZERO, Reply::Hang));
         let header = &message.protocol_header;
         let bytes = match reply {
-            Reply::Busy(ms) => {
+            Reply::Busy(_) | Reply::BusyWithoutHint => {
                 let mut body = crate::device_messages::status_report(
                     header.exchange_id,
                     SecureChannelGeneralCode::Busy as u16,
@@ -83,7 +84,9 @@ impl ConnectionTrait for Responder {
                     SecureChannelProtocolCode::Busy as u16,
                     message.message_header.message_counter as i64,
                 )?;
-                body.extend_from_slice(&ms.to_le_bytes());
+                if let Reply::Busy(ms) = reply {
+                    body.extend_from_slice(&ms.to_le_bytes());
+                }
                 session::Session::new().encode_message(&body)?
             }
             Reply::Resume => {
@@ -260,6 +263,61 @@ async fn expired_deadline_never_sends_and_hung_resume_returns_typed_stage() {
         ConnectStage::Resume
     );
     assert_eq!(Instant::now(), end);
+}
+
+fn repeated_busy(last: Reply) -> Arc<Responder> {
+    let mut replies: Vec<_> = (0..5).map(|_| (Duration::ZERO, Reply::Busy(100))).collect();
+    replies.push((Duration::from_millis(50), last));
+    Responder::new(replies)
+}
+
+#[tokio::test(start_paused = true)]
+async fn exhausted_busy_retries_defer_from_the_last_response() {
+    for resume in [false, true] {
+        for (last, wait_secs) in [
+            (Reply::Busy(60_000), 60),
+            (Reply::Busy(120_000), 120),
+            (Reply::Busy(1_000), 1),
+            (Reply::BusyWithoutHint, 3),
+        ] {
+            let controller = controller(resume).await;
+            let responder = repeated_busy(last);
+            let conn: Arc<dyn ConnectionTrait> = responder.clone();
+            let start = Instant::now();
+            let error = controller
+                .auth_sigma_with_busy_retry_until(&conn, 7, 1, start + Duration::from_secs(10))
+                .await
+                .err()
+                .unwrap();
+            let busy = error.downcast_ref::<ConnectBusy>().expect("deferred BUSY");
+            let now = Instant::now();
+            assert_eq!(busy.retry_at, now + Duration::from_secs(wait_secs));
+            // Five short waits, no sixth wait, no further Sigma1 or fallback.
+            assert!(now - start < Duration::from_secs(1));
+            let sent = responder.requests.lock().unwrap();
+            assert_eq!(sent.len(), 6);
+            assert!(sent.iter().all(|(_, resumed)| *resumed == resume));
+            assert!(now - sent[5].0 >= Duration::from_millis(50));
+        }
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn exhausted_busy_retries_preserve_the_unbounded_error() {
+    let controller = controller(true).await;
+    let responder = repeated_busy(Reply::Busy(60_000));
+    let conn: Arc<dyn ConnectionTrait> = responder.clone();
+    let error = controller
+        .auth_sigma_with_busy_retry(&conn, 7, 1)
+        .await
+        .err()
+        .unwrap();
+    assert_eq!(
+        error.downcast_ref::<SigmaBusy>().unwrap().wait_ms,
+        Some(60_000)
+    );
+    assert!(!error.is::<ConnectBusy>());
+    assert_eq!(responder.requests.lock().unwrap().len(), 6);
 }
 
 #[tokio::test(start_paused = true)]

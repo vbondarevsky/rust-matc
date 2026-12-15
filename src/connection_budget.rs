@@ -39,7 +39,7 @@ impl fmt::Display for ConnectDeadline {
 
 impl std::error::Error for ConnectDeadline {}
 
-/// The responder's minimum wait did not fit in this attempt's deadline.
+/// The deadline or retry limit prevented another attempt after BUSY.
 /// A caller must not start another attempt before `retry_at`.
 #[derive(Clone, Copy, Debug)]
 pub struct ConnectBusy {
