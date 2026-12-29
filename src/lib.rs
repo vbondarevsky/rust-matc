@@ -281,6 +281,8 @@ pub mod cert_x509;
 pub mod certmanager;
 pub mod clusters;
 mod commission;
+#[cfg(all(test, feature = "ble"))]
+mod commission_tests;
 pub use commission::NetworkCreds;
 #[cfg(feature = "ble")]
 pub use commission::retry::{BleSetupFailure, BleSetupStep, verify_empty_fabrics};

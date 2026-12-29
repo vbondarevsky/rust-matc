@@ -1,9 +1,9 @@
 //! One system BLE AddOrUpdateWiFiNetwork response. Retain neither the frame
 //! nor optional DebugText. A successful IM status is NOT a network success.
 use super::observe::Phase;
+use super::response::{self, matches_reply, Request, Response};
 use super::retry::BleSetupFailure as Evidence;
 use crate::messages::ProtocolMessageHeader as Header;
-use crate::tlv::{TlvItem, TlvItemValue};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Kind {
@@ -24,26 +24,34 @@ pub struct AddWifiReply {
     network: Option<u8>,
 }
 
-// Do not accept the first of several competing status or path fields.
-fn field(item: &TlvItem, tag: u8) -> Option<&TlvItem> {
-    let TlvItemValue::List(items) = &item.value else {
-        return None;
+/// Wi-Fi and Thread both require a complete ConnectNetworkResponse.
+/// Protocol success or a reply for the preceding Add is not sufficient.
+pub(super) fn require_connected(
+    header: &Header,
+    payload: &[u8],
+    exchange: u16,
+) -> anyhow::Result<()> {
+    let step = Phase::ConnectNetwork;
+    let status = if matches_reply(header, exchange, Header::INTERACTION_OPCODE_INVOKE_RESP) {
+        match response::invoke(payload, Request::Connect) {
+            Some(Response::Network(code)) => code,
+            _ => None,
+        }
+    } else {
+        None
     };
-    let mut fields = items.iter().filter(|v| v.tag == tag);
-    let value = fields.next()?;
-    fields.next().is_none().then_some(value)
-}
-
-fn number(item: &TlvItem, tag: u8) -> Option<u64> {
-    field(item, tag)?.get_int(&[])
-}
-
-fn status(item: &TlvItem, tag: u8) -> Option<u8> {
-    u8::try_from(number(item, tag)?).ok()
+    step.response(status.map(u64::from));
+    let reason = match status {
+        Some(0) => return Ok(()),
+        Some(n @ 1..=12) => Evidence::Rejected(step, n),
+        _ => Evidence::Other(step),
+    };
+    Err(anyhow::anyhow!("network connection not confirmed").context(reason))
 }
 
 impl AddWifiReply {
-    pub fn inspect(header: &Header, body: &TlvItem, exchange: u16) -> Self {
+    /// Inspect the original message payload, before any lossy TLV conversion.
+    pub fn inspect(header: &Header, payload: &[u8], exchange: u16) -> Self {
         let mut reply = Self {
             kind: Kind::Other,
             same_exchange: header.exchange_id == exchange,
@@ -52,61 +60,27 @@ impl AddWifiReply {
             cluster: None,
             network: None,
         };
-        // Inspect only the closed fields of IM responses; never decode an
-        // unrelated protocol as a status. Correlation is checked separately.
-        if header.protocol_id != Header::PROTOCOL_ID_INTERACTION
-            || header.exchange_flags & Header::FLAG_INITIATOR != 0
-        {
-            return reply;
-        }
-        if header.opcode == Header::INTERACTION_OPCODE_STATUS_RESP {
+        if matches_reply(header, exchange, Header::INTERACTION_OPCODE_STATUS_RESP) {
+            reply.im = response::im_status(payload);
             reply.kind = Kind::Status;
-            reply.im = status(body, 0);
-            return reply;
-        }
-        if header.opcode != Header::INTERACTION_OPCODE_INVOKE_RESP {
-            return reply;
-        }
-        reply.kind = Kind::Invalid;
-        let Some(TlvItem {
-            value: TlvItemValue::List(responses),
-            ..
-        }) = field(body, 1)
-        else {
-            return reply;
-        };
-        let [ib] = responses.as_slice() else {
-            return reply;
-        };
-        let TlvItemValue::List(variants) = &ib.value else {
-            return reply;
-        };
-        let [entry] = variants.as_slice() else {
-            return reply;
-        };
-        let expected = match entry.tag {
-            0 => {
-                reply.kind = Kind::Network;
-                if let Some(fields) = field(entry, 1) {
-                    reply.network = status(fields, 0);
+        } else if matches_reply(header, exchange, Header::INTERACTION_OPCODE_INVOKE_RESP) {
+            reply.matches_path = true;
+            match response::invoke(payload, Request::AddWifi) {
+                Some(Response::Network(status)) => {
+                    reply.kind = Kind::Network;
+                    reply.network = status;
                 }
-                5 // NetworkConfigResponse
-            }
-            1 => {
-                reply.kind = Kind::CommandStatus;
-                if let Some(fields) = field(entry, 1) {
-                    reply.im = status(fields, 0);
-                    reply.cluster = status(fields, 1);
+                Some(Response::CommandStatus(im, cluster)) => {
+                    reply.kind = Kind::CommandStatus;
+                    reply.im = Some(im);
+                    reply.cluster = cluster;
                 }
-                u64::from(super::CMD_NETWORK_ADD_OR_UPDATE_WIFI)
+                None => {
+                    reply.kind = Kind::Invalid;
+                    reply.matches_path = false;
+                }
             }
-            _ => return reply,
-        };
-        reply.matches_path = field(entry, 0).is_some_and(|path| {
-            number(path, 0) == Some(0)
-                && number(path, 1) == Some(u64::from(super::CLUSTER_NETWORK_COMMISSIONING))
-                && number(path, 2) == Some(expected)
-        });
+        }
         reply
     }
 

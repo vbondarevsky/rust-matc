@@ -1,8 +1,9 @@
 //! Evidence from the BLE phase only. UDP completion has not started yet.
 pub use super::observe::Phase as BleSetupStep;
+use super::response::{matches_reply, uint};
 use crate::messages::{self, ProtocolMessageHeader as Header};
 use crate::retransmit::RetrContext;
-use anyhow::{ensure, Result};
+use anyhow::{ensure, Context, Result};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum BleSetupFailure {
@@ -29,74 +30,36 @@ pub(super) fn response_error(e: anyhow::Error, step: BleSetupStep) -> anyhow::Er
     }
 }
 
-fn matches_reply(header: &Header, exchange: u16, opcode: u8) -> bool {
-    header.exchange_id == exchange
-        && header.exchange_flags & Header::FLAG_INITIATOR == 0
-        && header.protocol_id == Header::PROTOCOL_ID_INTERACTION
-        && header.opcode == opcode
-}
-
-pub(super) fn rejected(
-    msg: &messages::Message,
-    exchange: u16,
-    step: BleSetupStep,
-    status: u64,
-) -> anyhow::Error {
-    let command = if step == BleSetupStep::AddWifi { 5 } else { 7 };
-    let path = |field| msg.tlv.get_int(&[1, 0, 0, 0, field]);
-    let reason = if matches_reply(
-        &msg.protocol_header,
-        exchange,
-        Header::INTERACTION_OPCODE_INVOKE_RESP,
-    ) && path(0) == Some(0)
-        && path(1) == Some(0x31)
-        && path(2) == Some(command)
-        && (1..=12).contains(&status)
-    {
-        BleSetupFailure::Rejected(step, status as u8)
-    } else {
-        BleSetupFailure::Other(step)
-    };
-    anyhow::anyhow!("network configuration rejected").context(reason)
-}
-
 pub(super) async fn check_fabrics(ctx: &mut RetrContext<'_>, exchange: u16) -> Result<()> {
     // CommissionedFabrics is the global count, not the fabric-filtered list.
     let req = messages::im_read_request(0, super::CLUSTER_OPERATIONAL_CREDENTIALS, 3, exchange)?;
     ctx.send(&req).await?;
     let reply = ctx.get_next_message().await?;
-    verify_empty_fabrics(&reply.protocol_header, &reply.payload, exchange)
+    if !suppresses_response(&reply.protocol_header, &reply.payload, exchange)? {
+        let flags = messages::im_status_flags_for(reply.protocol_header.exchange_flags);
+        let status =
+            messages::im_status_response(exchange, flags, reply.message_header.message_counter)?;
+        ctx.send(&status).await?;
+    }
+    Ok(())
 }
 
 /// Require a single complete, unambiguous unsigned-zero report. The general
 /// TLV decoder loses signedness and container types and tolerates extra fields.
 pub fn verify_empty_fabrics(header: &Header, payload: &[u8], exchange: u16) -> Result<()> {
+    suppresses_response(header, payload, exchange).map(|_| ())
+}
+
+fn suppresses_response(header: &Header, payload: &[u8], exchange: u16) -> Result<bool> {
     ensure!(
         matches_reply(header, exchange, Header::INTERACTION_OPCODE_REPORT_DATA),
         "unexpected fabrics reply"
     );
-    ensure!(
-        empty_report(payload).is_some(),
-        "unconfirmed empty fabric table"
-    );
-    Ok(())
+    empty_report(payload).context("unconfirmed empty fabric table")
 }
 
-fn empty_report(mut data: &[u8]) -> Option<()> {
-    // Read one context-tagged unsigned integer, without truncating wide values.
-    fn uint(data: &mut &[u8], tag: u8) -> Option<u64> {
-        let [kind @ 0x24..=0x27, t, rest @ ..] = *data else {
-            return None;
-        };
-        if *t != tag {
-            return None;
-        }
-        let len = 1 << (kind - 0x24);
-        let mut bytes = [0; 8];
-        bytes[..len].copy_from_slice(rest.get(..len)?);
-        *data = rest.get(len..)?;
-        Some(u64::from_le_bytes(bytes))
-    }
+// Return the validated report's SuppressResponse bit (absent means false).
+fn empty_report(mut data: &[u8]) -> Option<bool> {
     // ReportData -> AttributeReports[0] -> AttributeDataIB.
     data = data.strip_prefix(&[0x15, 0x36, 1, 0x15, 0x35, 1])?;
     if data.get(1) == Some(&0) {
@@ -112,9 +75,12 @@ fn empty_report(mut data: &[u8]) -> Option<()> {
     }
     data = data.strip_prefix(&[0x18, 0x18, 0x18])?;
     data = data.strip_prefix(&[0x28, 3]).unwrap_or(data); // no more chunks
-    if let [0x28 | 0x29, 4, rest @ ..] = data {
+    let suppressed = if let [kind @ (0x28 | 0x29), 4, rest @ ..] = data {
         data = rest;
-    }
+        *kind == 0x29
+    } else {
+        false
+    };
     u8::try_from(uint(&mut data, 0xff)?).ok()?;
-    (data == [0x18]).then_some(())
+    (data == [0x18]).then_some(suppressed)
 }

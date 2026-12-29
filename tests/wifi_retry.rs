@@ -1,8 +1,8 @@
 #![cfg(feature = "ble")]
 
 use matc::{
-    messages::ProtocolMessageHeader as Header, tlv::decode_tlv, verify_empty_fabrics, AddWifiReply,
-    BleSetupFailure, BleSetupStep,
+    messages::ProtocolMessageHeader as Header, verify_empty_fabrics, AddWifiReply, BleSetupFailure,
+    BleSetupStep,
 };
 
 fn response(opcode: u8) -> Header {
@@ -48,8 +48,7 @@ fn wifi_needs_a_correlated_network_response_not_just_protocol_success() {
     let invoke = response(Header::INTERACTION_OPCODE_INVOKE_RESP);
     let status = response(Header::INTERACTION_OPCODE_STATUS_RESP);
     let reply = |header: &Header, bytes: &[u8]| {
-        let decoded = decode_tlv(bytes).unwrap();
-        AddWifiReply::inspect(header, &decoded, 42)
+        AddWifiReply::inspect(header, bytes, 42)
             .require_accepted()
             .err()
             .map(|err| err.downcast::<BleSetupFailure>().unwrap())
@@ -78,4 +77,43 @@ fn wifi_needs_a_correlated_network_response_not_just_protocol_success() {
         reply(&status, &[0x15, 0x24, 0, 0, 0x24, 0xff, 1, 0x18]),
         unconfirmed
     );
+}
+
+#[test]
+fn wifi_rejects_noncanonical_or_partial_success() {
+    let h = response(Header::INTERACTION_OPCODE_INVOKE_RESP);
+    let ok = [
+        0x15, 0x36, 1, 0x15, 0x35, 0, 0x37, 0, 0x24, 0, 0, 0x24, 1, 0x31, 0x24, 2, 5, 0x18, 0x35,
+        1, 0x24, 0, 0, 0x18, 0x18, 0x18, 0x18, 0x24, 0xff, 1, 0x18,
+    ];
+    let accepts = |body: &[u8]| {
+        AddWifiReply::inspect(&h, body, 42)
+            .require_accepted()
+            .is_ok()
+    };
+    let mut signed = ok;
+    signed[20] = 0x20;
+    let mut chunks = ok.to_vec();
+    chunks.splice(27..27, [0x29, 2]);
+    assert_eq!(
+        [accepts(&ok[..23]), accepts(&signed), accepts(&chunks)],
+        [false; 3]
+    );
+    for cut in 0..ok.len() {
+        assert!(!accepts(&ok[..cut]), "cut at {cut}");
+    }
+    for (at, extra) in [
+        (23, vec![0x24, 0, 0]),
+        (17, vec![0x24, 2, 5]),
+        (26, ok[3..26].to_vec()),
+        (31, vec![0x18]),
+    ] {
+        let mut bad = ok.to_vec();
+        bad.splice(at..at, extra);
+        assert!(!accepts(&bad));
+    }
+    let mut complete = ok.to_vec();
+    complete.splice(27..27, [0x28, 2]);
+    complete.splice(23..23, [0x2c, 1, 2, b'o', b'k', 0x24, 2, 1]);
+    assert!(accepts(&complete));
 }
