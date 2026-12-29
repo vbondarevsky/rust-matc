@@ -1,6 +1,17 @@
 use anyhow::{Context, Result};
 use rand::RngCore;
 
+#[cfg(feature = "ble")]
+mod observe;
+#[cfg(feature = "ble")]
+mod response;
+#[cfg(feature = "ble")]
+pub(crate) mod retry;
+#[cfg(feature = "ble")]
+pub(crate) mod wifi_reply;
+#[cfg(feature = "ble")]
+use observe::Phase;
+
 use crate::{
     cert_matter, cert_x509, certmanager, controller::auth_sigma, fabric::Fabric, messages,
     retransmit, session, tlv, transport::ConnectionTrait,
@@ -32,6 +43,9 @@ const CMD_NETWORK_CONNECT: u32 = 6;
 pub enum NetworkCreds {
     /// Commission a Wi-Fi device: provide SSID and passphrase bytes.
     WiFi { ssid: Vec<u8>, creds: Vec<u8> },
+    /// Retry after an uncompleted Wi-Fi association. Requires a fresh
+    /// CommissionedFabrics read on this very PASE session before any writes.
+    WiFiRetry { ssid: Vec<u8>, creds: Vec<u8> },
     /// Commission a Thread device: provide the operational dataset bytes.
     Thread { dataset: Vec<u8> },
     /// Device is already on the IP network (Ethernet or pre-provisioned); skip
@@ -369,11 +383,11 @@ async fn add_or_update_wifi(
         false,
     )?;
     retrctx.send(&req).await?;
-    let resp = retrctx.get_next_message().await?;
-    let status = resp.tlv.get_int(&[1, 0, 0, 1, 0]).context("AddOrUpdateWifiNetwork: status missing")?;
-    if status != 0 {
-        return Err(anyhow::anyhow!("AddOrUpdateWifiNetwork failed with status {}", status));
-    }
+    Phase::AddWifi.queued();
+    let resp = retrctx.get_next_message().await.map_err(|e| retry::response_error(e, Phase::AddWifi))?;
+    let reply = wifi_reply::AddWifiReply::inspect(&resp.protocol_header, &resp.payload, exchange_id);
+    reply.observe();
+    reply.require_accepted()?;
     Ok(ssid.to_vec())
 }
 
@@ -442,12 +456,9 @@ async fn connect_network(
         false,
     )?;
     retrctx.send(&req).await?;
-    let resp = retrctx.get_next_message().await?;
-    let status = resp.tlv.get_int(&[1, 0, 0, 1, 0]).context("ConnectNetwork: status missing")?;
-    if status != 0 {
-        return Err(anyhow::anyhow!("ConnectNetwork failed with status {}", status));
-    }
-    Ok(())
+    Phase::ConnectNetwork.queued();
+    let resp = retrctx.get_next_message().await.map_err(|e| retry::response_error(e, Phase::ConnectNetwork))?;
+    wifi_reply::require_connected(&resp.protocol_header, &resp.payload, exchange_id)
 }
 
 #[cfg(feature = "ble")]
@@ -472,7 +483,10 @@ pub(crate) async fn commission_ble_phase(
     let e_net1     = base.wrapping_add(8);
     let e_net2     = base.wrapping_add(9);
 
-    arm_failsafe(&mut retrctx, 60, e_arm).await.context("ArmFailSafe")?;
+    if matches!(network_creds, NetworkCreds::WiFiRetry { .. }) {
+        Phase::ReadFabrics.run(retry::check_fabrics(&mut retrctx, base.wrapping_add(10))).await?;
+    }
+    Phase::ArmFailSafe.run(arm_failsafe(&mut retrctx, 60, e_arm)).await.context("ArmFailSafe")?;
     log::debug!("Failsafe armed for 60 seconds");
 
     //set_regulatory_config(&mut retrctx, e_reg).await.context("SetRegulatoryConfig")?;
@@ -481,24 +495,36 @@ pub(crate) async fn commission_ble_phase(
     //run_attestation(&mut retrctx, e_attest).await.context("Attestation")?;
     //log::debug!("Attestation completed");
 
-    let csrd = send_csr(&mut retrctx, e_csr).await?;
+    let csrd = Phase::RequestCsr.run(send_csr(&mut retrctx, e_csr)).await?;
     log::debug!("CSR received");
-    push_ca_cert(&mut retrctx, cm, e_ca).await?;
+    Phase::AddRoot.run(push_ca_cert(&mut retrctx, cm, e_ca)).await?;
     log::debug!("CA certificate pushed");
-    push_device_cert(&mut retrctx, cm, csrd, node_id, controller_id, fabric, e_noc).await?;
+    Phase::AddNoc
+        .run(push_device_cert(&mut retrctx, cm, csrd, node_id, controller_id, fabric, e_noc))
+        .await?;
     log::debug!("Device certificate pushed");
 
+    provision_network(&mut retrctx, network_creds, e_net1, e_net2).await
+}
+
+#[cfg(feature = "ble")]
+pub(crate) async fn provision_network(
+    retrctx: &mut retransmit::RetrContext<'_>,
+    network_creds: &NetworkCreds,
+    e_net1: u16,
+    e_net2: u16,
+) -> Result<()> {
     match network_creds {
-        NetworkCreds::WiFi { ssid, creds } => {
-            let net_id = add_or_update_wifi(&mut retrctx, ssid, creds, e_net1).await?;
-            connect_network(&mut retrctx, &net_id, e_net2).await?;
+        NetworkCreds::WiFi { ssid, creds } | NetworkCreds::WiFiRetry { ssid, creds } => {
+            let net_id = Phase::AddWifi.run(add_or_update_wifi(retrctx, ssid, creds, e_net1)).await?;
+            Phase::ConnectNetwork.run(connect_network(retrctx, &net_id, e_net2)).await?;
             log::debug!("WiFi network connected");
             // Give the device time to join the network before the caller probes mDNS.
             //tokio::time::sleep(std::time::Duration::from_secs(5)).await;
         }
         NetworkCreds::Thread { dataset } => {
-            let net_id = add_or_update_thread(&mut retrctx, dataset, e_net1).await?;
-            connect_network(&mut retrctx, &net_id, e_net2).await?;
+            let net_id = add_or_update_thread(retrctx, dataset, e_net1).await?;
+            connect_network(retrctx, &net_id, e_net2).await?;
             log::debug!("Thread network connected");
             //tokio::time::sleep(std::time::Duration::from_secs(5)).await;
         }
