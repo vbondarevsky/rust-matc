@@ -55,7 +55,7 @@ pub(super) enum Request {
     Connect,
 }
 
-// Validate optional fields without retaining any device-supplied text.
+// Validate response fields without retaining any device-supplied text.
 fn network_fields(data: &mut &[u8], request: Request) -> Option<Response> {
     let status = if data.starts_with(&[0x18]) || data.get(1) != Some(&0) {
         None
@@ -68,24 +68,28 @@ fn network_fields(data: &mut &[u8], request: Request) -> Option<Response> {
         std::str::from_utf8(data.get(..size)?).ok()?;
         *data = data.get(size..)?;
     }
-    if !data.starts_with(&[0x18]) {
-        match request {
-            Request::AddWifi => {
-                byte(data, 2)?;
-            } // NetworkIndex
-            Request::Connect => match *data {
-                [0x34, 2, rest @ ..] => *data = rest, // nullable ErrorValue
-                [kind @ 0x20..=0x23, 2, rest @ ..] => {
-                    let width = 1 << (kind - 0x20);
-                    *data = rest;
-                    let raw = read_le(data, width)?;
-                    if width == 8 {
-                        i32::try_from(raw as i64).ok()?;
-                    }
-                }
-                _ => return None,
-            },
+    match request {
+        Request::AddWifi => {
+            // NetworkIndex is required on success and must be below MaxNetworks.
+            // Without reading that uint8 attribute, only 255 is always impossible.
+            let needs_index = status == Some(0) || !data.starts_with(&[0x18]);
+            if needs_index && byte(data, 2)? == u8::MAX {
+                return None;
+            }
         }
+        // ErrorValue is mandatory even on rejection; null is an explicit value.
+        Request::Connect => match *data {
+            [0x34, 2, rest @ ..] => *data = rest, // nullable ErrorValue
+            [kind @ 0x20..=0x23, 2, rest @ ..] => {
+                let width = 1 << (kind - 0x20);
+                *data = rest;
+                let raw = read_le(data, width)?;
+                if width == 8 {
+                    i32::try_from(raw as i64).ok()?;
+                }
+            }
+            _ => return None,
+        },
     }
     Some(Response::Network(status))
 }

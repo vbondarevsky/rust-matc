@@ -53,23 +53,24 @@ fn wifi_needs_a_correlated_network_response_not_just_protocol_success() {
             .err()
             .map(|err| err.downcast::<BleSetupFailure>().unwrap())
     };
-    let mut network = [
+    let mut network = vec![
         0x15, 0x36, 1, 0x15, 0x35, 0, 0x37, 0, 0x24, 0, 0, 0x24, 1, 0x31, 0x24, 2, 5, 0x18, 0x35,
-        1, 0x24, 0, 0, 0x18, 0x18, 0x18, 0x18, 0x24, 0xff, 1, 0x18,
+        1, 0x24, 0, 0, 0x24, 2, 0, 0x18, 0x18, 0x18, 0x18, 0x24, 0xff, 1, 0x18,
     ];
     assert_eq!(reply(&invoke, &network), None);
     let other = Some(BleSetupFailure::Other(BleSetupStep::AddWifi));
     let mut wrong = response(Header::INTERACTION_OPCODE_INVOKE_RESP);
     wrong.exchange_id += 1;
     assert_eq!(reply(&wrong, &network), other);
+    network.drain(23..26); // NetworkIndex is not required on rejection.
     network[22] = 2;
     assert_eq!(
         reply(&invoke, &network),
         Some(BleSetupFailure::Rejected(BleSetupStep::AddWifi, 2))
     );
-    network[22] = 0;
     network[16] = 2;
     assert_eq!(reply(&invoke, &network), other);
+    network[22] = 0;
     network[5] = 1; // CommandStatusIB instead of CommandDataIB
     let unconfirmed = Some(BleSetupFailure::WifiNotConfirmed);
     assert_eq!(reply(&invoke, &network), unconfirmed);
@@ -84,7 +85,7 @@ fn wifi_rejects_noncanonical_or_partial_success() {
     let h = response(Header::INTERACTION_OPCODE_INVOKE_RESP);
     let ok = [
         0x15, 0x36, 1, 0x15, 0x35, 0, 0x37, 0, 0x24, 0, 0, 0x24, 1, 0x31, 0x24, 2, 5, 0x18, 0x35,
-        1, 0x24, 0, 0, 0x18, 0x18, 0x18, 0x18, 0x24, 0xff, 1, 0x18,
+        1, 0x24, 0, 0, 0x24, 2, 0, 0x18, 0x18, 0x18, 0x18, 0x24, 0xff, 1, 0x18,
     ];
     let accepts = |body: &[u8]| {
         AddWifiReply::inspect(&h, body, 42)
@@ -94,7 +95,7 @@ fn wifi_rejects_noncanonical_or_partial_success() {
     let mut signed = ok;
     signed[20] = 0x20;
     let mut chunks = ok.to_vec();
-    chunks.splice(27..27, [0x29, 2]);
+    chunks.splice(30..30, [0x29, 2]);
     assert_eq!(
         [accepts(&ok[..23]), accepts(&signed), accepts(&chunks)],
         [false; 3]
@@ -105,15 +106,46 @@ fn wifi_rejects_noncanonical_or_partial_success() {
     for (at, extra) in [
         (23, vec![0x24, 0, 0]),
         (17, vec![0x24, 2, 5]),
-        (26, ok[3..26].to_vec()),
-        (31, vec![0x18]),
+        (29, ok[3..29].to_vec()),
+        (ok.len(), vec![0x18]),
     ] {
         let mut bad = ok.to_vec();
         bad.splice(at..at, extra);
         assert!(!accepts(&bad));
     }
     let mut complete = ok.to_vec();
-    complete.splice(27..27, [0x28, 2]);
-    complete.splice(23..23, [0x2c, 1, 2, b'o', b'k', 0x24, 2, 1]);
+    complete.splice(30..30, [0x28, 2]);
+    complete.splice(23..26, [0x2c, 1, 2, b'o', b'k', 0x24, 2, 1]);
     assert!(accepts(&complete));
+}
+
+#[test]
+fn wifi_success_requires_a_possible_unsigned_network_index() {
+    let h = response(Header::INTERACTION_OPCODE_INVOKE_RESP);
+    let result = |index: &[u8]| {
+        let mut body = vec![
+            0x15, 0x36, 1, 0x15, 0x35, 0, 0x37, 0, 0x24, 0, 0, 0x24, 1, 0x31, 0x24, 2, 5, 0x18,
+            0x35, 1, 0x24, 0, 0,
+        ];
+        body.extend(index);
+        body.extend([0x18, 0x18, 0x18, 0x18, 0x24, 0xff, 1, 0x18]);
+        AddWifiReply::inspect(&h, &body, 42).require_accepted()
+    };
+    for index in [0, 1, 254] {
+        result(&[0x24, 2, index]).unwrap();
+    }
+    for field in [
+        &[][..],
+        &[0x24, 2, 255],
+        &[0x25, 2, 0, 1],
+        &[0x20, 2, 0],
+        &[0x34, 2],
+        &[0x24, 2, 0, 0x24, 2, 1],
+    ] {
+        let failure = result(field).unwrap_err();
+        assert_eq!(
+            failure.downcast_ref::<BleSetupFailure>(),
+            Some(&BleSetupFailure::Other(BleSetupStep::AddWifi))
+        );
+    }
 }

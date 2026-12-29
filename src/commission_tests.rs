@@ -32,10 +32,22 @@ fn header(opcode: u8, exchange_id: u16) -> Header {
 }
 
 fn network(command: u8, status: u8) -> Vec<u8> {
-    vec![
+    let field: &[u8] = match (command, status) {
+        (5, 0) => &[0x24, 2, 0], // NetworkIndex
+        (7, _) => &[0x34, 2],    // ErrorValue: null
+        _ => &[],
+    };
+    network_with_field(command, status, field)
+}
+
+fn network_with_field(command: u8, status: u8, field: &[u8]) -> Vec<u8> {
+    let mut body = vec![
         0x15, 0x28, 0, 0x36, 1, 0x15, 0x35, 0, 0x37, 0, 0x24, 0, 0, 0x24, 1, 0x31, 0x24, 2,
-        command, 0x18, 0x35, 1, 0x24, 0, status, 0x18, 0x18, 0x18, 0x18, 0x24, 0xff, 10, 0x18,
-    ]
+        command, 0x18, 0x35, 1, 0x24, 0, status,
+    ];
+    body.extend(field);
+    body.extend([0x18, 0x18, 0x18, 0x18, 0x24, 0xff, 10, 0x18]);
+    body
 }
 
 #[async_trait::async_trait]
@@ -124,6 +136,17 @@ async fn connect_requires_one_correlated_network_result_for_wifi_and_thread() {
         assert_eq!(check(header(invoke, 22), network(5, 0)).await, other);
         for code in [0, 7] {
             let body = network(7, code);
+            for invalid in [
+                &[][..],                               // missing ErrorValue (not the same as null)
+                &[0x24, 2, 0],                         // unsigned
+                &[0x23, 2, 0, 0, 0, 0x80, 0, 0, 0, 0], // i32::MAX + 1
+                &[0x34, 2, 0x34, 2],                   // duplicate
+            ] {
+                assert_eq!(
+                    check(header(invoke, 22), network_with_field(7, code, invalid)).await,
+                    other
+                );
+            }
             assert_eq!(check(header(invoke, 21), body.clone()).await, other);
             assert_eq!(
                 check(
@@ -147,16 +170,23 @@ async fn connect_requires_one_correlated_network_result_for_wifi_and_thread() {
         }
         for (at, extra) in [
             (25, vec![0x24, 0, 1]),
-            (28, ok[5..28].to_vec()),
-            (29, vec![0x29, 2]),
+            (30, ok[5..30].to_vec()),
+            (31, vec![0x29, 2]),
         ] {
             let mut bad = ok.clone();
             bad.splice(at..at, extra);
             assert_eq!(check(header(invoke, 22), bad).await, other);
         }
         let mut optional = ok.clone();
-        optional.splice(25..25, [0x2c, 1, 0, 0x34, 2]);
+        optional.splice(25..25, [0x2c, 1, 0]);
         assert_eq!(check(header(invoke, 22), optional).await, None);
+        let zero = network_with_field(7, 0, &[0x20, 2, 0]);
+        assert_eq!(check(header(invoke, 22), zero).await, None);
+        let signed = network_with_field(7, 7, &[0x22, 2, 0xff, 0xff, 0xff, 0xff]);
+        assert_eq!(
+            check(header(invoke, 22), signed).await,
+            Some(BleSetupFailure::Rejected(BleSetupStep::ConnectNetwork, 7))
+        );
         assert_eq!(
             check(header(invoke, 22), network(7, 7)).await,
             Some(BleSetupFailure::Rejected(BleSetupStep::ConnectNetwork, 7))
@@ -239,8 +269,14 @@ async fn incomplete_add_never_sends_connect_network() {
     let mut signed = ok.clone();
     signed[22] = 0x20;
     let mut chunked = ok.clone();
-    chunked.splice(29..29, [0x29, 2]);
-    for body in [signed, chunked, ok[..25].to_vec()] {
+    chunked.splice(32..32, [0x29, 2]);
+    for body in [
+        signed,
+        chunked,
+        ok[..25].to_vec(),
+        network_with_field(5, 0, &[]),
+        network_with_field(5, 0, &[0x24, 2, 255]),
+    ] {
         let link = Link {
             add: Some(body),
             ..Link::default()
